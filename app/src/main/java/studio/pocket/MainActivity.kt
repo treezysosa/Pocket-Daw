@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
+    private val library by viewModels<Library>()
     private var rate by mutableIntStateOf(0)
     private var held by mutableStateOf(false)
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        library.flush()
         stopClick()
         super.onPause()
     }
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White, surface = Panel, onSurface = Color.White
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Studio(rate, held, ::toggle, ::stopClick)
+                    LibraryHost(library) { Studio(rate, held, ::toggle, ::stopClick, library) }
                 }
             }
         }

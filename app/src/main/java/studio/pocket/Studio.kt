@@ -30,13 +30,11 @@ private val Lilac = Color(0xFFC7B5FF)
 private val Corners = RoundedCornerShape(18.dp)
 
 @Composable
-internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () -> Unit) {
+internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () -> Unit, library: Library) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var advanced by rememberSaveable { mutableStateOf(false) }
-    var bpm by rememberSaveable { mutableIntStateOf(120) }
-    var beats by rememberSaveable { mutableIntStateOf(4) }
-    var volume by rememberSaveable { mutableIntStateOf(80) }
-    var mute by rememberSaveable { mutableStateOf(false) }
+    val project = library.current
+    val (_, bpm, beats, volume, mute) = project
     var frame by remember(rate) { mutableLongStateOf(0) }
     var disconnected by remember { mutableStateOf(false) }
     val open = rate > 0
@@ -54,8 +52,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
         }
     }
     val beat = if (open) frame * bpm / (60.0 * rate) else 0.0
-    val names = listOf("Home", "Mixer", "Settings")
-    val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings)
+    val names = listOf("Home", "Mixer", "Settings", "Projects")
+    val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu)
     BoxWithConstraints(Modifier.safeDrawingPadding().fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxHeight < 450.dp
         val dual = maxWidth >= 760.dp
@@ -80,8 +78,11 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         }
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Column(Modifier.weight(1f).clickable { page = 3 }) {
+                        Text(stringResource(R.string.app_name), fontSize = 12.sp, color = Mist)
+                        Text(project.name, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                     TextButton({ advanced = !advanced }) {
                         Text(if (advanced) "Advanced" else "Simple")
                     }
@@ -95,7 +96,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                     if (dual) Text("$bpm BPM    $beats/4    ", color = Mist)
-                    FilledIconButton({ mute = !mute }, Modifier.size(48.dp),
+                    FilledIconButton({ library.edit(project.copy(mute = !mute)) }, Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {
                         Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
@@ -117,13 +118,14 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 }
                 if (rate < 0 || disconnected) Text("Audio unavailable. Check the output and press Play to retry.",
                     Modifier.padding(12.dp), color = Color(0xFFFFA69D))
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(page, project.id) { rememberScrollState() })
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (page) {
+                        3 -> Projects(library, stop)
                         0 -> {
                             Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                             val pulse = @Composable { Pulse(beat, beats, open, held, bpm) }
-                            val tempo = @Composable { TempoPanel(bpm, beats, !open, { bpm = it }, { beats = it }) }
+                            val tempo = @Composable { TempoPanel(bpm, beats, !open, { library.edit(project.copy(bpm = it)) }, { library.edit(project.copy(beats = it)) }) }
                             if (dual) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Box(Modifier.weight(1f)) { pulse() }
                                 Box(Modifier.weight(1f)) { tempo() }
@@ -137,8 +139,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             Block {
                                 Label("METRONOME   /   STEREO")
                                 Text("$volume%", fontSize = 36.sp)
-                                Slider(volume.toFloat(), { volume = it.roundToInt() }, valueRange = 0f..100f)
-                                Button({ mute = !mute }) { Text(if (mute) "Unmute" else "Mute") }
+                                Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
+                                Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
                             }
                         }
                         2 -> {
@@ -153,7 +155,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             Text(stringResource(R.string.tagline), color = Mint)
                         }
                     }
-                    if (advanced) Diagnostics(rate, beats, bpm, frame)
+                    if (advanced && page != 3) Diagnostics(rate, beats, bpm, frame)
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
                     names.forEachIndexed { i, name ->
@@ -168,13 +170,13 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
 }
 
 @Composable
-private fun Block(content: @Composable ColumnScope.() -> Unit) {
+internal fun Block(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Panel, Corners).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 @Composable
-private fun Label(title: String) {
+internal fun Label(title: String) {
     Text(title, fontSize = 12.sp, letterSpacing = 1.3.sp, color = Mist, fontWeight = FontWeight.Bold)
 }
 

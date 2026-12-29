@@ -1,0 +1,132 @@
+package studio.pocket
+
+import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.compose.runtime.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+class Library(app: Application) : AndroidViewModel(app) {
+    private val resolver = app.contentResolver
+    private val store by lazy { ProjectStore(File(app.filesDir, "studio")) }
+    private val writer = Mutex()
+    private var pending: Job? = null
+    var items by mutableStateOf(emptyList<Project>())
+        private set
+    val current get() = items.first()
+    var missing by mutableStateOf(emptySet<Asset>())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var dirty by mutableStateOf(false)
+        private set
+    var message by mutableStateOf("")
+    val ready get() = items.isNotEmpty()
+
+    init { load() }
+
+    fun load() = transaction("") {
+        val loaded = store.load()
+        if (store.recovered) recovered = true
+        loaded
+    }
+
+    private var recovered = false
+
+    fun edit(p: Project) {
+        if (busy || current == p) return
+        items = listOf(p) + items.drop(1)
+        dirty = true
+        schedule(400)
+    }
+
+    fun flush() {
+        if (dirty && !busy) schedule(0)
+    }
+
+    private fun schedule(wait: Long) {
+        pending?.cancel()
+        val snapshot = items
+        pending = viewModelScope.launch {
+            delay(wait)
+            try {
+                withContext(Dispatchers.IO) { writer.withLock { store.save(snapshot) } }
+                dirty = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "Autosave failed. Use Save to retry. ${e.message.orEmpty()}"
+            }
+        }
+    }
+
+    // Serialize operations with autosaves, and publish changes only after committing.
+    private fun transaction(success: String, change: (List<Project>) -> List<Project>) {
+        if (busy) return
+        busy = true
+        pending?.cancel()
+        val before = items
+        val unsaved = dirty
+        viewModelScope.launch {
+            try {
+                val (next, lost) = withContext(Dispatchers.IO) {
+                    writer.withLock {
+                        if (unsaved) store.save(before)
+                        val result = change(before)
+                        if (before.isNotEmpty()) store.save(result)
+                        result to result.first().assets.filterNot(store::available).toSet()
+                    }
+                }
+                items = next
+                missing = lost
+                dirty = false
+                message = if (recovered) "Recovered the previous backup. Review it and tap Save." else success
+                recovered = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "Project operation failed. " + (e.message ?: "Check storage and file format.")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun save() = transaction("Saved on this device.") { it }
+    fun create(p: Project) = transaction("Created ${p.name}") { listOf(p) + it }
+    fun open(p: Project) = transaction("") { listOf(p) + (it - p) }
+    fun remove() = transaction("Project deleted.") { it.drop(1).ifEmpty { listOf(Project()) } }
+    fun update(p: Project) = transaction("Changes saved.") { listOf(p) + it.drop(1) }
+
+    fun importFile(uri: Uri) = transaction("Imported as a new project.") { old ->
+        val project = requireNotNull(resolver.openInputStream(uri)).use(store::importProject)
+        listOf(project) + old
+    }
+
+    fun exportFile(uri: Uri) = transaction("Portable project exported.") { old ->
+        val temp = File(getApplication<Application>().cacheDir, "portable.tmp")
+        try {
+            temp.outputStream().use { store.export(old.first(), it) }
+            requireNotNull(resolver.openOutputStream(uri, "wt")).use { output ->
+                temp.inputStream().use { it.copyTo(output) }
+            }
+        } finally { temp.delete() }
+        old
+    }
+
+    fun attach(uri: Uri, hash: String?) = transaction("Media saved.") { old ->
+        val project = old.first()
+        val expected = hash?.let { id -> project.assets.single { it.hash == id } }
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Media"
+        val next = requireNotNull(resolver.openInputStream(uri)).use {
+            store.attach(project, name, it, expected)
+        }
+        listOf(next) + old.drop(1)
+    }
+}
