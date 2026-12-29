@@ -10,7 +10,7 @@
 | 6 | Piano roll | Core note editor, playback and clip MIDI verified |
 | 7 | Channel rack | Live rack, sequencing, routing and conversion verified |
 | 8 | Instruments | Eight core engines, release and preset recall verified |
-| 9 | Library | Pending |
+| 9 | Library | Offline catalog, audio hashes, search and pack validation passed |
 | 10 | Effects | Pending |
 | 11 | Mixer | Pending |
 | 12 | Recording | Pending |
@@ -59,3 +59,9 @@ All 23 local JVM tests passed, including probability, swing, routing, version 3 
 On the Android 15 x86_64 emulator all eight default patches produced nonzero PCM and silent tails. Tests checked WAV slicing, pitch analysis and Oboe playback after an isolated preview. The UI walkthrough auditioned Flux Mini and inserted a Volt step clip. See [debug APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52596643907/artifacts/18176568778) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52596643907/artifacts/18177487652) while retained.
 
 This verifies core instrument acceptance. See KNOWN_ISSUES.md for remaining advanced features and hardware testing. Phase 9 library work is pending.
+
+## Phase 9 Sound library
+
+[Verification of 7dcc653](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036) passed. The Android 15 x86_64 test compared SHA-256 digests of 950 native C4 renders and the PCM payloads of 250 original WAV files. All 1200 were nonzero and distinct. The UI walkthrough found the full catalog, auditioned a sound and loaded Prism. Local signing verification, native tests and 28 JVM tests passed, including search, distribution, ZIP round trips, deduplication and malicious entry rejection.
+
+[Debug APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036/artifacts/18179095251) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036/artifacts/18177728591) are available while retained. See KNOWN_ISSUES.md for listening review and device limitations. Phase 10 effects remain pending.
