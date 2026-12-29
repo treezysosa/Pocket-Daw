@@ -25,3 +25,5 @@
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
+
+[Android verification for 3a20e9a](https://github.com/treezysosa/Pocket-Daw/actions/runs/52476386906) passed on the API 35 x86_64 emulator, including JNI timing and sustained Oboe callback checks. Physical ARM64 testing is outstanding.
