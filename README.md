@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. The studio currently plays a metronome with a live transport and output controls. Song editors, instruments, recording and export are still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Arrange synth patterns and PCM WAV clips alongside a metronome. The piano roll, full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -46,6 +46,20 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 **Export .psdaw** bundles the current project and audio into one portable archive using Android’s file picker. Choose a new filename and keep backups outside the app before uninstalling or changing debug signing keys. **Import** opens a new copy and preserves existing projects. For offline use choose local device storage.
 
-### File format v1
+### Project formats v1 and v2
+
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 2. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
+
+## Playlist
+
+1. Open **Playlist** and tap a lane to set the insertion cursor. The grid starts at bar 1. Swipe horizontally to scroll, pinch to zoom, or use the zoom buttons. Snap cycles through quarter, eighth and sixteenth notes.
+2. Choose **+ Pattern**, toggle steps in the 4×4 grid, pick a MIDI pitch and choose **Add pattern**. The first step is enabled initially. Each clip starts one bar long. Its single-pitch synth pattern cycles every 16 steps. Shorter clips play only the steps within their length.
+3. For audio, use **Projects → Attach audio** and select a mono or stereo 16-bit PCM WAV. Return to **Playlist → + Audio** to place the attached file. Its initial length rounds up to a sixteenth. Extend it with Repeat source enabled to loop the audio.
+4. Press Play to hear the arrangement from the start. The bell mutes only the metronome. The playhead follows the audio clock. Pause holds the current position. Stop rewinds and enables editing.
+5. Tap a clip to select it. Hold and drag to move it between lanes. Swipe the tool rows for copy, delete, move, resize and merge. Duplicate places a copy directly after the clip. Paste uses the selected lane and cursor. Split uses the cursor inside the clip or its midpoint otherwise. Select the left part to merge matching contiguous sections with the same source offset progression.
+6. Use **Edit** for gain, reverse, edge fades and pattern or loop options. Use **Track settings** to rename, recolor, reorder, mute, solo, pan, adjust level or remove a lane.
+7. Choose **Marker** at the cursor for a section name or custom label. At the same position you can rename or remove it. Undo and redo cover the last 64 arrangement changes during the session. Switching projects or changing the media list resets history.
+
+Project autosave and .psdaw export include the arrangement. Media referenced by a clip stays attached until the clip is removed.

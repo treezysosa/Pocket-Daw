@@ -4,7 +4,7 @@
 - [ ] 2. Oboe transport. Compare live and offline float stereo renders, measure xruns, focus loss, 44.1/48 kHz and supported buffers.
 - [x] 3. Transport and navigation. Exercise both modes in portrait, landscape, tablet and foldable layouts.
 - [x] 4. Versioned .psdaw files. Round-trip assets, recover interrupted atomic saves and relink missing media.
-- [ ] 5. Playlist. Arrange, resize, split and undo audio and pattern clips against a snapped timeline with markers.
+- [x] 5. Playlist. Arrange, resize, split and undo audio and pattern clips against a snapped timeline with markers.
 - [ ] 6. Piano roll. Verify all pitches, scale lock, expressive controls and type 0/1 MIDI round trips.
 - [ ] 7. Channel rack. Check variable lengths, swing, ratchets, probability and note conversion.
 - [ ] 8. Instruments. Audition subtractive, multisample, GM, acid, saw ensemble, slicer, triple oscillator and drum engines. Check note release and preset recall.

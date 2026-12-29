@@ -6,7 +6,7 @@
 | 2 | Oboe transport | In progress |
 | 3 | Transport and navigation | Studio shell verified on Android 15 emulator |
 | 4 | Versioned .psdaw projects | Storage tests and Android 15 restart walkthrough passed |
-| 5 | Playlist | Pending |
+| 5 | Playlist | Core editor and playback verified on Android 15 emulator |
 | 6 | Piano roll | Pending |
 | 7 | Channel rack | Pending |
 | 8 | Instruments | Pending |
@@ -35,3 +35,7 @@ Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 an
 ## Phase 4 project library
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52482565581) passed. Android 15 exercised Save, Save as, editing, force-stop, autosave restoration and reopening the unchanged original. JVM tests covered portable archive round trips, missing media, exact relinking, malformed input, interrupted saves and backup recovery. Android document provider interactions and physical hardware remain unverified.
+
+## Phase 5 playlist
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52485822363) passed for 0fc379c. The emulator exercised pattern creation, duplication, splitting, undo, redo, playback, adding a marker and resizing a second lane’s clip. Instrumentation verified a known WAV signal level in the native callback after a split and archive round trip. Host tests cover block-size consistency, stereo pan, reverse, looping, project migration, marker persistence and cross-track movement. Physical speaker output, latency and multitouch behavior require device testing. See KNOWN_ISSUES.md for advanced features still pending.
