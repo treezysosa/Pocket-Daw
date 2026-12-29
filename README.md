@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. Arrange synth patterns and PCM WAV clips alongside a metronome. The Piano Roll adds polyphonic notes and MIDI file exchange. The full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. The full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -28,7 +28,7 @@ See [development plan](DEVELOPMENT_PLAN.md), [milestones](PHASE_STATUS.md), [acc
 
 - **Home** — set 20–400 BPM with the slider, one-BPM buttons or two taps. Swipe across the meter choices for 2/4 through 7/4. The first click of each bar is higher.
 - **Transport** — press Play, Pause to hold your position, or Stop to rewind and unlock tempo and meter changes. The bell mutes the metronome while the clock keeps running.
-- **Mixer** — adjust the metronome level during playback. The slider and mute work independently.
+- **Mixer** — adjust the metronome and four rack buses during playback. The slider and mute work independently.
 - **Settings** — toggle Advanced here or tap the mode name in the header. Scroll down for frame counts, sample rate, buffer size, device ID and available underrun counts.
 - **Layout** — navigation moves to a rail on wide or short screens. Wide workspaces put beat and tempo panels side by side.
 
@@ -46,9 +46,9 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 **Export .psdaw** bundles the current project and audio into one portable archive using Android’s file picker. Choose a new filename and keep backups outside the app before uninstalling or changing debug signing keys. **Import** opens a new copy and preserves existing projects. For offline use choose local device storage.
 
-### Project formats v1–v3
+### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 3. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 4. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -74,3 +74,15 @@ Project autosave and .psdaw export include the arrangement. Media referenced by 
 6. Select notes to copy, duplicate, transpose, quantize, adjust length, mute or delete. Tap the ruler to set the paste point. **Tools** offers swing, humanization, half or double time, strumming and arpeggiation. Undo and redo share the playlist history.
 7. Choose **MIDI** to merge a Standard MIDI File into the current clip, or export its audible notes as type 0 or 1. Import starts at the clip origin. Type 1 export uses a timing track and one note track per active MIDI channel. Import uses project tempo and meter.
 8. Play starts the arrangement from the beginning. Return to the playlist with the back arrow. Project autosave includes your note edits.
+
+## Channel Rack
+
+Open **Rack** and tap steps on the Kick, Snare, Hat, Open hat, Clap, Tom, Bass and Keys rows. All eight voices are synthesized locally. Press Play to run the chain from bar one alongside the playlist. You can change hits, channel levels and routing while it plays. The bell controls the metronome separately. **Rack on** enables or bypasses the whole rack. **Loop** repeats the chain without restarting the playlist.
+
+- Hold a step or select **Step** to set velocity, probability, pitch, pan, timing and 1–8 repeats. Apply hit also activates an empty cell. A step and its repeats share one probability decision. The result can change each pass and is reproducible from the start.
+- Tap the channel name to open mute, solo, gain, pan, bus assignment and quick fills. Fills replace that channel’s visible pattern range. Choose **Mixer** to adjust the four stereo buses. Channel and bus mutes override solos.
+- Tap the length to choose 16, 32, 64, 128 or a custom 1–128 steps. Each step is a sixteenth note. Prev and Next page through longer patterns. Shortening hides later hits until you extend the pattern again. Swing delays every second step by up to half a step. Timing offsets use 960 ticks per quarter note.
+- Open **Pattern A** to duplicate, create, delete or switch patterns. New patterns append to the chain. Selecting a pattern changes the editor, while **Chain** determines what plays. Tap a chain entry to remove it and a pattern letter below to append it. Use **Use only** to audition a single pattern.
+- With playback stopped, choose **To piano roll → Create clips** to copy the first pass into new playlist tracks at bar one. The rack switches off to prevent doubled playback. Select a new clip and open **Piano roll** to edit individual hits. Use Undo to reverse the conversion.
+
+Version 4 of .psdaw stores the rack after timeline markers and adds a voice and pan value to each note. Versions 1–3 load with an empty rack and their previous note sound. Export a separate backup before moving projects to a new build.

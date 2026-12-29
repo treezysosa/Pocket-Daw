@@ -62,4 +62,61 @@ class RackTest {
             assertEquals(p.arrangement, store.importProject(file.toByteArray().inputStream()).arrangement)
         } finally { root.deleteRecursively() }
     }
+
+    @Test fun lateRollAndDenseConversion() {
+        val delayed = Pattern(2, 50).put(2, 1, Strike(repeats = 8, shift = 120))
+        val rack = Rack(listOf(delayed))
+        val hits = rack.triggers()
+        assertEquals(8, hits.size)
+        assertEquals(480, hits.last().note.end)
+        assertTrue(hits.all { it.note.duration >= 12 })
+        assertEquals(64, rack.packet().size)
+        assertEquals(0, rack.copy(bypass = true).packet().size)
+        val dense = Rack(listOf(Pattern(128).fill(2,1,repeats = 8)), List(9) { 0 })
+        val clips = dense.tracks().single().clips
+        assertEquals(2, clips.size)
+        val absolute = clips.flatMap { clip -> clip.rollNotes().map { it.tick + clip.start * STEP } }
+        assertEquals(dense.triggers().map { it.note.tick }, absolute)
+    }
+
+    @Test fun versionThreeNotesDefaultToOriginalVoice() {
+        val bytes = ByteArrayOutputStream()
+        java.io.DataOutputStream(bytes).use { data ->
+            with(data) {
+                writeInt(1)
+                writeUTF("Keys")
+                writeInt(0)
+                writeBoolean(false)
+                writeBoolean(false)
+                writeInt(100)
+                writeInt(0)
+                writeInt(1)
+                writeInt(0)
+                writeInt(16)
+                writeUTF("")
+                writeInt(0)
+                writeInt(60)
+                writeInt(0)
+                writeInt(80)
+                repeat(4) { writeBoolean(false) }
+                writeInt(1)
+                writeInt(240)
+                writeInt(480)
+                writeByte(72)
+                writeByte(100)
+                writeByte(3)
+                writeShort(-30)
+                writeByte(42)
+                writeByte(8)
+                writeBoolean(false)
+                writeInt(1)
+                writeInt(0)
+                writeUTF("Intro")
+            }
+        }
+        val old = SongLayout.read(java.io.DataInputStream(bytes.toByteArray().inputStream()), 3)
+        assertEquals(Rack(), old.rack)
+        assertEquals("Intro", old.markers[0])
+        assertEquals(Note(240,480,72,100,3,-30,42,8), old.tracks.single().clips.single().rollNotes().single())
+    }
 }

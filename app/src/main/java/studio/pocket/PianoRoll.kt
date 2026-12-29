@@ -91,9 +91,14 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             }
         }
     }
+    val template = remember(notes) { notes.firstOrNull()?.takeIf { first ->
+        first.voice != 0 && notes.all { it.voice == first.voice }
+    } }
+    fun inherit(n: Note) = if (template == null || n.voice != 0) n else
+        n.copy(voice = template.voice, channel = template.channel, pan = template.pan)
     fun allowed(key: Int) = key in 0..127 && (!lock || inScale(key, root, intervals))
     fun hear(n: Note) {
-        if (!open) runCatching { preview.play(n) }.onFailure { library.message = "Note preview unavailable." }
+        if (!open) runCatching { preview.play(inherit(n)) }.onFailure { library.message = "Note preview unavailable." }
     }
     fun commit(next: List<Note>, selection: Set<Int>) {
         if (open) return
@@ -161,7 +166,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     RollGrid(notes, ghosts, selected, first, span, low, lane, root, intervals, position,
         open, mode, grid, length, insert, p.beats, ::allowed, ::hear,
         { i, n -> replace(i, n) },
-        { n -> append(listOf(n)); hear(n) },
+        { n -> append(listOf(inherit(n))); hear(n) },
         { i ->
             if (mode == "Erase") commit(notes.filterIndexed { j, _ -> j != i }, emptySet())
             else {

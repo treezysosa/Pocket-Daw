@@ -4,7 +4,7 @@
 - This machine lacks /dev/kvm. Device tests must run separately. Host tests cannot establish Android audio routing, interruption behavior or latency.
 - The timing calculator uses 48 kHz when stopped and the stream rate during playback. Stop before changing tempo. Disconnect recovery and latency measurement remain pending.
 - Production signing, compatibility checks and distribution remain pending. No VST3, FLP, IAA or Audiobus support.
-- The Mixer tab controls only the metronome. Playlist tracks have separate level and pan controls. Recording and transport loop ranges are pending. Advanced mode exposes stream diagnostics.
+- The Mixer tab controls the metronome and four rack buses. Playlist tracks have separate level and pan controls. Recording and transport loop ranges are pending. Advanced mode exposes stream diagnostics.
 - Layout checks used Android 15 emulator window sizes. Physical fold hinges, audio latency and interruption handling on real devices are unverified. Short landscape windows require vertical scrolling.
 - Phase 4 stores the settings the app currently edits. Phase 5 adds timeline playback for supported WAV files.
 - Limits are 64 media files and 64 MiB total per project, 1,000 projects and a 4 MiB metadata index. Import rejects files outside the supported schema. Local backups retain one previous index, so very recent changes can be lost on a crash.
@@ -15,7 +15,7 @@
 - Editing requires stopping playback. The insertion cursor does not seek the transport. Playback continues after the last clip until stopped.
 - Current limits are 64 tracks, 2048 clips, 512 markers and 16 million sixteenth notes per arrangement. The metadata and media limits above still apply. The engine preloads referenced audio before playback. Large arrangements and many overlapping clips need performance testing on physical phones.
 - The audio reader accepts standard little-endian PCM WAV, 16-bit, mono or stereo at 8–192 kHz. Other attachments remain portable but cannot play on the timeline. Sample-rate conversion uses linear interpolation. Changing project tempo moves grid boundaries without stretching the source audio.
-- Step patterns use one pitch until converted in the Piano Roll. Piano Roll notes use a polyphonic sine voice. Advanced features including grouped tracks, freezing, bouncing, independent clip pitch and time stretching, automatic crossfades, automation lanes and dedicated full-screen editing remain pending.
+- Step patterns use one pitch until converted in the Piano Roll. Piano Roll notes use a polyphonic sine voice or a converted rack voice. Advanced features including grouped tracks, freezing, bouncing, independent clip pitch and time stretching, automatic crossfades, automation lanes and dedicated full-screen editing remain pending.
 
 ## Piano Roll limits
 
@@ -23,3 +23,10 @@
 - MIDI import accepts metrical type 0 and 1 files up to 8 MiB of track data. Imported tracks merge into one clip, retaining note channels. Tempo maps, bank and program selection, sustain, arbitrary CC curves, SysEx, text, SMPTE and type 2 are not imported. Export covers the current clip. Back up the source MIDI for full fidelity.
 - Pitch bend assumes ±2 semitones. Modulation (CC1), channel pressure and bend are note-on snapshots. They do not capture continuous gestures. MIDI channels share controller state, so overlapping notes with different expression on one channel can sound different in other software. The preview uses pitch and velocity. Audition the full arrangement for modulation and pressure.
 - Scale and view settings are editor preferences for the current session. Scale lock leaves existing and imported notes unchanged. A split sustained note retriggers at the split. Editing a trimmed clip converts only the visible section.
+
+## Channel Rack limits
+
+- Eight fixed synthesized channels share four level and pan buses. Sample layering, effects routing and a full mixer are later phases.
+- Projects hold 16 rack patterns and a 32-entry chain. The rack starts at bar one. The loop toggle affects the rack only. Live changes apply on an audio buffer boundary and can change a sounding hit.
+- Timing is constrained to the pattern so all ratchets fit. Conversion captures one pass with probability, mute, solo, level and pan applied. It supports up to 65,536 hits subject to playlist, project metadata and playback limits. Dense lanes split across clips after 8192 notes. MIDI export preserves notes but does not embed the native rack sounds.
+- ARM64 phones, hardware latency, touch response and sustained playback under heavy load remain unverified.

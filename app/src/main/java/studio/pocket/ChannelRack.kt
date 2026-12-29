@@ -286,7 +286,7 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
                     val tracks = rack.tracks()
                     require(tracks.isNotEmpty()) { "No audible hits in the first pass." }
                     require(song.tracks.size + tracks.size <= 64 &&
-                        song.tracks.sumOf { it.clips.size } + tracks.size <= 2048) { "Playlist is full." }
+                        song.tracks.sumOf { it.clips.size } + tracks.sumOf { it.clips.size } <= 2048) { "Playlist is full." }
                     library.arrange(song.copy(tracks = tracks + song.tracks, rack = rack.copy(bypass = true)))
                     playlist()
                 }.onFailure { library.message = it.message ?: "Shorten the chain and retry." }

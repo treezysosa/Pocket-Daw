@@ -81,7 +81,8 @@ data class Rack(
         return null
     }
 
-    fun triggers(): List<Trigger> = buildList {
+    // Stream the events into the native packet without building a second note list.
+    private inline fun visit(emit: (Int, Int, Int, Int, Int, Int, Int, Int) -> Unit) {
         val solo = channels.any { it.solo }
         val soloBus = buses.any { it.solo }
         var base = 0
@@ -96,7 +97,9 @@ data class Rack(
                     val velocity = (hit.velocity * channel.gain * bus.gain + 5000) / 10000
                     if (velocity == 0) continue
                     val delay = if (step % 2 == 1) STEP * pattern.swing / 100 else 0
-                    val start = (step * STEP + delay + hit.shift).coerceIn(0, pattern.size * STEP - 1)
+                    // Preserve room for each repeat even at maximum swing and positive shift.
+                    val latest = pattern.size * STEP - 12 * hit.repeats
+                    val start = (step * STEP + delay + hit.shift).coerceIn(0, latest)
                     val window = minOf(STEP, pattern.size * STEP - start)
                     val voiceLength = if (hit.repeats > 1) window / hit.repeats else when (voice) {
                         Voice.KICK, Voice.OPEN, Voice.TOM -> 480
@@ -107,10 +110,9 @@ data class Rack(
                         val tick = start + repeat * window / hit.repeats
                         val duration = minOf(voiceLength, pattern.size * STEP - tick)
                         if (duration < 1) continue
-                        val n = Note(base * STEP + tick, duration, voice.key + hit.pitch,
-                            velocity.coerceAtMost(127), if (lane < 6) 9 else lane,
-                            voice = lane + 1, pan = (channel.pan + bus.pan + hit.pan).coerceIn(-100, 100))
-                        add(Trigger(n, hit.chance, (base + step) * 8 + lane))
+                        emit(base * STEP + tick, duration, lane + 1, voice.key + hit.pitch,
+                            velocity.coerceAtMost(127), (channel.pan + bus.pan + hit.pan).coerceIn(-100, 100),
+                            hit.chance, (base + step) * 8 + lane)
                     }
                 }
             }
@@ -118,30 +120,56 @@ data class Rack(
         }
     }
 
-    fun publish() {
-        val events = if (bypass) emptyList() else triggers()
-        val data = IntArray(events.size * 8)
+    fun triggers(): List<Trigger> = buildList {
+        visit { tick, duration, voice, key, velocity, pan, chance, group ->
+            add(Trigger(Note(tick, duration, key, velocity, if (voice <= 6) 9 else voice - 1,
+                voice = voice, pan = pan), chance, group))
+        }
+    }
+
+    internal fun packet(): IntArray {
+        if (bypass) return IntArray(0)
+        var count = 0
+        visit { _, _, _, _, _, _, _, _ -> count++ }
+        val data = IntArray(count * 8)
         var i = 0
-        for ((note, chance, group) in events) {
-            data[i++] = note.tick
-            data[i++] = note.duration
-            data[i++] = note.voice
-            data[i++] = note.key
-            data[i++] = note.velocity
-            data[i++] = note.pan
+        visit { tick, duration, voice, key, velocity, pan, chance, group ->
+            data[i++] = tick
+            data[i++] = duration
+            data[i++] = voice
+            data[i++] = key
+            data[i++] = velocity
+            data[i++] = pan
             data[i++] = chance
             data[i++] = group
         }
-        NativeEngine.rack(data, length * STEP, loop)
+        return data
     }
 
+    fun publish() = NativeEngine.rack(packet(), length * STEP, loop)
+
     // The same deterministic probability draw as the first pass of the native player.
-    fun tracks(): List<Track> = triggers().filter {
-        chanceRoll(it.group, 0) < it.chance
-    }.groupBy { it.note.voice }.toSortedMap().map { (voice, hits) ->
-        val notes = hits.map { it.note }.sortedBy { it.tick }
-        Track(Voice.entries[voice - 1].label, voice - 1,
-            listOf(Clip(0, length, steps = 0, gain = 100, notes = notes)), gain = 100)
+    fun tracks(): List<Track> {
+        val lanes = List(8) { mutableListOf<Note>() }
+        var total = 0
+        visit { tick, duration, voice, key, velocity, pan, chance, group ->
+            if (chanceRoll(group, 0) < chance) {
+                require(++total <= 65536) { "Shorten the chain to 65,536 hits before conversion." }
+                lanes[voice - 1].add(Note(tick, duration, key, velocity, if (voice <= 6) 9 else voice - 1,
+                    voice = voice, pan = pan))
+            }
+        }
+        return lanes.mapIndexedNotNull { index, notes ->
+            if (notes.isEmpty()) return@mapIndexedNotNull null
+            // Dense rolls may need several clips. Keep their absolute note times intact.
+            val clips = notes.sortedBy { it.tick }.chunked(NOTE_LIMIT).map { part ->
+                val first = if (notes.size <= NOTE_LIMIT) 0 else part.first().tick / STEP
+                val last = if (notes.size <= NOTE_LIMIT) length else (part.maxOf { it.end } + STEP - 1) / STEP
+                Clip(first, last-first, steps = 0, gain = 100,
+                    notes = part.map { it.copy(tick = it.tick - first * STEP) })
+            }
+            Track(Voice.entries[index].label, index, clips, gain = 100)
+        }
     }
 
     internal fun write(out: DataOutputStream) = with(out) {
