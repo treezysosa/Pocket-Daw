@@ -2,6 +2,10 @@ package studio.pocket
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import androidx.test.platform.app.InstrumentationRegistry
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.file.Files
 
 class BridgeTest {
     @Test fun outputProcessesBuffers() {
@@ -27,6 +31,39 @@ class BridgeTest {
             error("No sustained Android output callbacks")
         } finally {
             NativeEngine.stop()
+        }
+    }
+
+    @Test fun archivedWavReachesOutput() {
+        val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val dir = Files.createTempDirectory(cache.toPath(), "wave").toFile()
+        try {
+            val store = ProjectStore(dir)
+            val data = ByteBuffer.allocate(44 + 96000).order(ByteOrder.LITTLE_ENDIAN)
+            data.put("RIFF".toByteArray()).putInt(96036).put("WAVEfmt ".toByteArray()).putInt(16)
+                .putShort(1).putShort(1).putInt(48000).putInt(96000).putShort(2).putShort(16)
+                .put("data".toByteArray()).putInt(96000)
+            repeat(48000) { data.putShort((8192 * kotlin.math.sin(it * Math.PI / 48)).toInt().toShort()) }
+            val p = store.attach(Project(), "test.wav", data.array().inputStream())
+            val source = p.assets.single().hash
+            val original = Clip(0, 8, source, gain = 100)
+            val track = Track("Wave", 1, original.split(4), gain = 100)
+            val song = p.copy(arrangement = SongLayout(listOf(track), mapOf(0 to "Intro")))
+            val archive = java.io.ByteArrayOutputStream()
+            store.export(song, archive)
+            val imported = store.importProject(archive.toByteArray().inputStream())
+            store.prepare(imported)
+            NativeEngine.configure(4, 0)
+            check(NativeEngine.start(120) > 0)
+            repeat(100) {
+                if (NativeEngine.info(3) in 2480..2501) return
+                Thread.sleep(20)
+            }
+            error("Expected a -12 dBFS test signal. Peak was ${NativeEngine.info(3)} / 10000")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4, 100)
+            dir.deleteRecursively()
         }
     }
 

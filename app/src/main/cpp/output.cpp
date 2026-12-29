@@ -9,7 +9,7 @@
 
 namespace {
 // Only the Android main thread opens and closes the stream.
-std::atomic<int> callbacks{0};
+std::atomic<int> callbacks{0}, peak{0};
 static_assert(std::atomic<int>::is_always_lock_free);
 std::atomic<int> volume{100}, meter{4}, paused{0};
 std::atomic<int64_t> position{0};
@@ -29,6 +29,12 @@ public:
             const auto first = clock.position();
             clock.render(samples, count, volume.load() / 100.f);
             song.mix(samples, count, first);
+            float maximum = 0.f;
+            for (int i = 0; i < count * 2; ++i)
+                maximum = std::max(maximum, std::abs(samples[i]));
+            const int level = int(maximum * 10000);
+            if (level > peak.load(std::memory_order_relaxed))
+                peak.store(level, std::memory_order_relaxed);
             position.store(clock.position());
         }
         callbacks.fetch_add(1, std::memory_order_relaxed);
@@ -46,6 +52,7 @@ public:
     int info(int field) {
         if (!stream || stream->getState() == oboe::StreamState::Disconnected) return -1;
         if (field == 0) return stream->getBufferSizeInFrames();
+        if (field == 3) return peak.load();
         if (field == 1) return stream->getDeviceId();
         auto result = stream->getXRunCount();
         return result ? result.value() : -1;
@@ -63,6 +70,7 @@ public:
         if (builder.openStream(stream) != oboe::Result::OK) return 0;
         const int rate = stream->getSampleRate();
         callbacks.store(0);
+        peak.store(0);
         paused.store(0);
         position.store(0);
         clock = pocket::Metronome(rate, bpm, meter.load());

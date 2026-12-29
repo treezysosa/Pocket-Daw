@@ -252,6 +252,9 @@ private fun Diagnostics(rate: Int, beats: Int, bpm: Int, frame: Long) {
             Text("Device ID ${NativeEngine.info(1)}   ·   Buffer ${NativeEngine.info(0)} frames")
             val xruns = NativeEngine.info(2)
             Text("Underruns  ${if (xruns < 0) "Unavailable" else xruns.toString()}")
+            val peak = NativeEngine.info(3)
+            Text(if (peak <= 0) "Sample peak  —" else
+                "Sample peak  %.1f dBFS".format(20 * kotlin.math.log10(peak / 10000.0)))
             Text("Rendered  $frame frames")
         }
     }
