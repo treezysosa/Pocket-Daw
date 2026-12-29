@@ -48,7 +48,7 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 ### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 5. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 6. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -96,7 +96,7 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 5. In Mosaic select the source for a zone, then choose equal slices, detected transients or cuts at the project beat interval. These operations replace the entire slice map. Tap a pad to select a slice, then adjust its start, end, pitch, gain or playback direction. Start and end run from 0 to 10000 across the file.
 6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
 
-Save a backup before opening an older project. This build reads schemas 1–5 and writes version 5. Earlier builds cannot open version 5.
+Save a backup before opening an older project. This build reads schemas 1–6 and writes version 6. Earlier builds cannot open version 6.
 
 ## Browse the offline library
 
@@ -107,3 +107,15 @@ The factory catalog contains 950 editable Prism patches and 250 mono PCM WAVs. T
 Load a drum to add its WAV to project media and play it through Atlas at C2. To build a kit, select Volt, tap a pad, then select an attached WAV in its zone controls. For imported WAVs, choose **My WAVs** under Categories. Scroll the toolbar horizontally on narrow phones to reach **Import ZIP** and **Export WAVs**.
 
 A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 64 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.
+
+## Playlist effects
+
+Open **Mixer → Effects** with playback stopped. Tap **Add effect**, pick a family and select a processor. Repeat to chain up to eight inserts. They run in numbered order on the summed Playlist tracks. The Channel Rack and metronome bypass this chain. For a quick test, place a short note on a Playlist track, add Stereo delay and press Play. The sound browser and keyboard preview also bypass the effects.
+
+- Tap a slot to select it. Adjust either control or Wet while listening. Changes apply on slider release with a short smoothing interval. Bypass fades to dry while the processor continues updating its internal state. Stop to remove or reorder slots.
+- Subtle and Full recall factory settings at two mix levels. Reset restores that processor's default settings. Save preset stores the current settings, including bypass and ramp, in this project. Use a unique name. Each project holds up to 128 effect presets.
+- Automate first control ramps from the first slider's value to Target over 1–128 beats from the start of the song. The target holds after the ramp. Disable the ramp to return to manual control.
+- Use Sidechain compressor with a playing Channel Rack pattern. The combined rack output controls gain reduction on the Playlist. Autoduck instead uses a beat-synced envelope.
+- Pitch shifter spans one octave down to one octave up. Pitch correction targets the nearest chromatic semitone at A4 = 440 Hz. For best results use an isolated, clearly pitched mono WAV and mute other Playlist tracks.
+
+Project version 6 appends the insert chain and effect presets after instrument presets. Earlier projects start with an empty effects chain. Keep a separate export before upgrading.

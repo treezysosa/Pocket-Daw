@@ -11,7 +11,7 @@
 | 7 | Channel rack | Live rack, sequencing, routing and conversion verified |
 | 8 | Instruments | Eight core engines, release and preset recall verified |
 | 9 | Library | Offline catalog, audio hashes, search and pack validation passed |
-| 10 | Effects | Pending |
+| 10 | Effects | 40 Playlist processors verified with fixtures and live bypass tested |
 | 11 | Mixer | Pending |
 | 12 | Recording | Pending |
 | 13 | Sample editor | Pending |
@@ -65,3 +65,9 @@ This verifies core instrument acceptance. See KNOWN_ISSUES.md for remaining adva
 [Verification of 7dcc653](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036) passed. The Android 15 x86_64 test compared SHA-256 digests of 950 native C4 renders and the PCM payloads of 250 original WAV files. All 1200 were nonzero and distinct. The UI walkthrough found the full catalog, auditioned a sound and loaded Prism. Local signing verification, native tests and 28 JVM tests passed, including search, distribution, ZIP round trips, deduplication and malicious entry rejection.
 
 [Debug APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036/artifacts/18179095251) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52599880036/artifacts/18177728591) are available while retained. See KNOWN_ISSUES.md for listening review and device limitations. Phase 10 effects remain pending.
+
+## Phase 10 Effects
+
+[Android verification for 00a4c58](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521) passed. Native tests checked 40 processors at 44.1 and 48 kHz, dry bypass, finite changed output, tempo delay, sidechain response, a limiter ramp and smoothed bypass. At 48 kHz, octave shifting 220 Hz and correcting 432 Hz both measured 440 Hz. The 29 JVM tests included project recall of eight slots and all 40 preset types.
+
+Android 15 x86_64 verified the limiter and live bypass through the output callback. The walkthrough added Stereo delay and toggled bypass during playback. The local debug APK signature passed verification. [GitHub APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521/artifacts/18179446750) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521/artifacts/18179803454) are available while retained. See KNOWN_ISSUES.md for processor and hardware limitations. Per-track mixing remains Phase 11 work.

@@ -16,3 +16,5 @@ Phase 8 uses original oscillator, percussion, filter, sample analysis and playba
 ## Phase 9 factory sound provenance
 
 The 950 Prism configurations are defined in engine/src/main/kotlin/studio/pocket/Sounds.kt. The 250 WAVs under app/src/main/assets/drums are original synthesized one-shots. No commercial samples, external recordings, downloaded sound banks or third-party preset files were used. Run `python3 tools/drums.py` from the repository root with NumPy installed to regenerate the samples. NumPy is an optional build-time authoring tool under the [BSD 3-Clause license](https://numpy.org/doc/stable/license.html) and is absent from the APK. The Android build uses the committed WAVs directly.
+
+Phase 10 adds original C++ DSP, Kotlin control models and generated test signals. No new runtime libraries, impulse responses, recordings, third-party plugins or preset packs are included.

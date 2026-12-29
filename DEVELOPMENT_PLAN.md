@@ -38,3 +38,7 @@ Check version 5 patch and zone persistence, MIDI program snapshots, note stealin
 ## Library validation
 
 Count catalog entries by family. Reject duplicate preset configurations. Compare SHA-256 digests of the decoded one-shot PCM and fixed-note native renders. Verify offline filtering, project WAV pack round trips, duplicate handling and rejection of unsafe archive paths and malformed WAV files. Test preview and loading in the installed app. Retain listening review as a separate quality check.
+
+## Effects validation
+
+Exercise each processor at 44.1 and 48 kHz with stereo fixtures and a key signal. Test dry bypass, nonzero processing and finite samples. Check impulse timing, key-driven compression, ramp response, note correction and octave shifting separately. Validate project recall of eight inserts and presets for all 40 types. Test live limiter bypass through Oboe and the installed Mixer editor. Defer per-track routing to Phase 11.

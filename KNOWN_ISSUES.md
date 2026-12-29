@@ -44,3 +44,11 @@
 - The 22 genre collections use synthesis profiles and percussion mappings. Placement has not been assessed by ear. Distinct PCM hashes identify exact duplicates only. Some related patches may sound similar. Guitar, orchestral and keyboard sounds are synthetic approximations.
 - Search covers sound names, categories and genre tags. BPM, key and loop metadata, custom folder management, downloadable packs and drag-and-drop remain pending. WAV packs are project-scoped. Import uses the existing project capacity and accepts WAV-only ZIP archives.
 - Drum previews play the original one-shot at reduced level. Atlas playback applies the track envelope, tuning and gain. A short note may truncate a long sample. A preview uses one note at a time.
+
+## Phase 10 effects
+
+- Processing is shared across Playlist tracks. Track-specific effects, arbitrary key routing and latency compensation are pending. Channel Rack playback remains dry and serves as the sidechain source. Stop before changing slot order. Stopping transport cuts tails.
+- Automation currently covers one linear ramp per slot, starting at the first beat. Recording gestures and multisegment curves remain Phase 15 work.
+- These are compact DSP implementations. Graphic EQ has two adjustable shelves and fixed mids. Reverbs use synthetic reflection networks. The limiter controls sample peaks without lookahead or true-peak detection. Tempo delay caps at 990 ms. Tape stop repeats each beat.
+- Pitch correction uses filtered zero crossings and overlapping delay windows for a single sustained tone around 65–1050 Hz. Chords, noise, consonants and unstable pitch can cause tracking errors. Pitch effects introduce latency and may color the sound. Microphone monitoring, scale selection and formant preservation are unavailable.
+- No physical Android device, sustained eight-effect stress test or critical listening review has been completed. Start with low playback volume, especially for resonant, nonlinear or feedback processors.
