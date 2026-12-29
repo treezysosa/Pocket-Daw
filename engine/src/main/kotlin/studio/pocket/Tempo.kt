@@ -16,6 +16,7 @@ object NativeEngine {
     external fun builtin(): Int
     external fun previewMode(enabled: Boolean)
     external fun preview(samples: ShortArray)
+    external fun effects(values: LongArray)
     external fun clearSong()
     external fun rack(events: IntArray, ticks: Int, loop: Boolean)
     external fun wave(path: String, offset: Long, bytes: Int, channels: Int, rate: Int): Int

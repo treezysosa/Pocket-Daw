@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 flags=(-std=c++17 -Wall -Wextra -Werror -Iengine/native)
+g++ "${flags[@]}" -O2 engine/native/effects_test.cpp -o "$out/effects"
+"$out/effects"
 g++ "${flags[@]}" engine/native/test.cpp -o "$out/test"
 "$out/test"
 g++ "${flags[@]}" engine/native/instrument_test.cpp -o "$out/instrument"

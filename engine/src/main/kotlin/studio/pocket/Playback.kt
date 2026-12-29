@@ -47,6 +47,7 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 fun ProjectStore.prepare(p: Project, preview: Boolean = false) {
     NativeEngine.clearSong()
     if (!preview) p.arrangement.rack.publish()
+    if (!preview) p.arrangement.effects.publish()
     val sources = mutableMapOf<String, Int>()
     fun load(hash: String): Int = sources.getOrPut(hash) {
                 val asset = p.assets.firstOrNull { it.hash == hash } ?: error("Missing media reference")

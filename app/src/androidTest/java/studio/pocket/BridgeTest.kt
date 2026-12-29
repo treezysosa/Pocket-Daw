@@ -8,6 +8,27 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun liveEffectBypassReachesOutput() {
+        val store = ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
+        val clip = Clip(0,32,gain=100,notes=listOf(Note(0,PPQ*8,69,127)))
+        val fx = Effects(listOf(Insert(2,100,50,100)))
+        try {
+            store.prepare(Project(arrangement=SongLayout(listOf(Track("Test",0,listOf(clip),gain=100)),effects=fx)))
+            NativeEngine.configure(4,0)
+            check(NativeEngine.start(120)>0)
+            repeat(100) { if (NativeEngine.info(3)<650) Thread.sleep(10) }
+            check(NativeEngine.info(3) in 650..710)
+            Effects(listOf(fx.inserts.single().copy(enabled=false))).publish()
+            repeat(100) {
+                if (NativeEngine.info(3)>2450) return
+                Thread.sleep(10)
+            }
+            error("Limiter bypass failed")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4,100)
+        }
+    }
     @Test fun eightInstrumentsRenderAndRelease() {
         val store = ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
         for (kind in Instrument.entries) {

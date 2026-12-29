@@ -4,6 +4,7 @@
 #include <oboe/Oboe.h>
 #include "metronome.hpp"
 #include "song.hpp"
+#include "effects.hpp"
 #include <fstream>
 #include <mutex>
 
@@ -20,10 +21,12 @@ thread_local bool previewMode = false;
 pocket::Song transportStage;
 pocket::Song& staging() { return previewMode ? previewStage : transportStage; }
 pocket::RackPlayer rack;
+std::array<std::atomic<uint64_t>,8> settings{};
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
     pocket::Song song;
+    std::array<pocket::fx::Processor,8> inserts;
     int outputRate = 48000, tempo = 120;
 public:
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
@@ -33,8 +36,22 @@ public:
         } else {
             const auto first = clock.position();
             clock.render(samples, count, volume.load() / 100.f);
-            rack.render(samples, count, first, outputRate, tempo);
-            song.mix(samples, count, first);
+            std::array<float,512> bus{}, key{};
+            for(int offset=0;offset<count;offset+=256) {
+                const int n=std::min(256,count-offset);
+                std::fill_n(bus.data(),2*n,0.f);
+                std::fill_n(key.data(),2*n,0.f);
+                rack.render(key.data(),n,first+offset,outputRate,tempo);
+                song.mix(bus.data(),n,first+offset);
+                for(size_t j=0;j<inserts.size();++j) {
+                    pocket::fx::Controls p(settings[j].load(std::memory_order_relaxed));
+                    inserts[j].process(bus.data(),key.data(),n,first+offset,p);
+                }
+                for(int i=0;i<2*n;++i) {
+                    float& v=samples[2*offset+i];
+                    v=std::clamp(v+bus[i]+key[i],-1.f,1.f);
+                }
+            }
             float maximum = 0.f;
             for (int i = 0; i < count * 2; ++i)
                 maximum = std::max(maximum, std::abs(samples[i]));
@@ -87,6 +104,7 @@ public:
             song = std::move(staging());
         }
         song.setup(rate, bpm);
+        for(auto& insert:inserts) insert.prepare(rate,bpm);
         if (stream->requestStart() == oboe::Result::OK) return rate;
         close();
         return 0;
@@ -135,7 +153,10 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(stagingLock);
     staging() = {};
-    if (!previewMode) rack.publish({});
+    if (!previewMode) {
+        rack.publish({});
+        for(auto& word:settings) word.store(0);
+    }
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -267,4 +288,12 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_previewMode(JNIEnv*, jobject, jboolean enabled) {
     previewMode = enabled;
     previewStage = {};
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_effects(JNIEnv* env, jobject, jlongArray values) {
+    if(env->GetArrayLength(values)!=8) return;
+    jlong words[8];
+    env->GetLongArrayRegion(values,0,8,words);
+    for(int i=0;i<8;++i) settings[i].store(uint64_t(words[i]),std::memory_order_relaxed);
 }

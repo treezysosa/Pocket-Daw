@@ -53,6 +53,9 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     }
     val beat = if (open) frame * bpm / (60.0 * rate) else 0.0
     val rack = project.arrangement.rack
+    LaunchedEffect(open, project.arrangement.effects) {
+        if (open) project.arrangement.effects.publish()
+    }
     LaunchedEffect(rate, rack) {
         if (open) library.refreshRack(rack)
     }
@@ -141,7 +144,12 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             }
                         }
                         1 -> {
-                            Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                            var showFx by rememberSaveable { mutableStateOf(false) }
+                            if (showFx) EffectsPanel(library,open) { showFx = false } else {
+                            Tools {
+                                Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                Tool("Effects") { showFx = true }
+                            }
                             Block {
                                 Label("METRONOME   /   STEREO")
                                 Text("$volume%", fontSize = 36.sp)
@@ -149,6 +157,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                 Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
                             }
                             RackMixer(library)
+                            }
                         }
                         2 -> {
                             Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)

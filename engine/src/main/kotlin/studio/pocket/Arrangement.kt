@@ -41,7 +41,8 @@ data class Track(
 data class SongLayout(
     val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
     val markers: Map<Int, String> = emptyMap(),
-    val rack: Rack = Rack(), val presets: Map<String, Patch> = emptyMap()
+    val rack: Rack = Rack(), val presets: Map<String, Patch> = emptyMap(),
+    val effects: Effects = Effects()
 ) {
     init {
         require(presets.size <= 64 && presets.keys.all { it.isNotBlank() && it.length <= 40 })
@@ -96,6 +97,7 @@ data class SongLayout(
         rack.write(out)
         writeInt(presets.size)
         presets.forEach { (name, patch) -> writeUTF(name); patch.write(out) }
+        effects.write(out)
     }
 
     companion object {
@@ -121,7 +123,8 @@ data class SongLayout(
             }
             SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap(),
                 if (version >= 4) Rack.read(input) else Rack(),
-                if (version >= 5) List(count(64)) { readUTF() to Patch.read(input) }.toMap() else emptyMap())
+                if (version >= 5) List(count(64)) { readUTF() to Patch.read(input) }.toMap() else emptyMap(),
+                if (version >= 6) Effects.read(input) else Effects())
         }
     }
 }
