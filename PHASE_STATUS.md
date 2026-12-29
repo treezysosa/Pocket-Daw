@@ -4,8 +4,8 @@
 |---|---|---|
 | 1 | Foundation | Local build and host tests passed |
 | 2 | Oboe transport | In progress |
-| 3 | Transport and navigation | Pending |
-| 4 | Versioned  | Pending |
+| 3 | Transport and navigation | Studio shell verified on Android 15 emulator |
+| 4 | Versioned .psdaw projects | Pending |
 | 5 | Playlist | Pending |
 | 6 | Piano roll | Pending |
 | 7 | Channel rack | Pending |
@@ -27,3 +27,7 @@
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
 
 [Android verification for 3a20e9a](https://github.com/treezysosa/Pocket-Daw/actions/runs/52476386906) passed on the API 35 x86_64 emulator, including JNI timing and sustained Oboe callback checks. Physical ARM64 testing is outstanding.
+
+## Phase 3 studio shell
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52480345102) passed for e75e564. The emulator exercised tempo, mode changes, transport pause and resume, mute, navigation and configuration changes. The studio-screens artifact includes phone, mixer, landscape, tablet and foldable-sized captures. The Phase 2 hardware checks remain open. Only implemented destinations are shown. Additional editor navigation and transport controls will arrive alongside those features.

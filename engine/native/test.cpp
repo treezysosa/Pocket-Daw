@@ -30,4 +30,16 @@ int main() {
             assert(reference[onset + 2] > 0);
         }
     }
+
+    // In 3/4 the fourth click repeats the first accent exactly.
+    std::vector<float> triple(2 * 96000);
+    pocket::Metronome click(48000, 120, 3);
+    click.render(triple.data(), 96000);
+    assert(click.position() == 96000);
+    assert(triple[2] != triple[48000 + 2]);
+    assert(triple[2] == triple[144000 + 2]);
+    click.render(triple.data(), 96000, 0.f);
+    assert(std::abs(triple[144000 + 2]) < 1e-6f);
+    click.render(triple.data(), 96000, 1.f);
+    assert(triple[144000 + 2] > 0.01f);
 }
