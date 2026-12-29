@@ -1,0 +1,32 @@
+# Pocket Studio DAW delivery plan
+
+Build in numerical order. At each milestone run native tests, JVM tests, an Android debug build and applicable integration tests. Record failures, hardware coverage and artifact locations before advancing. Preserve previous projects and test fixtures through migrations. Commit each verified increment.
+
+| Phase | Work and exit evidence |
+| --- | --- |
+| 1 | Foundation. Reproduce APK, run timing tests and verify JNI packaging. |
+| 2 | Oboe transport. Compare live and offline float stereo renders, measure xruns, focus loss, 44.1/48 kHz and supported buffers. |
+| 3 | Transport and navigation. Exercise both modes in portrait, landscape, tablet and foldable layouts. |
+| 4 | Versioned .psdaw files. Round-trip assets, recover interrupted atomic saves and relink missing media. |
+| 5 | Playlist. Arrange, resize, split and undo audio and pattern clips against a snapped timeline with markers. |
+| 6 | Piano roll. Verify all pitches, scale lock, expressive controls and type 0/1 MIDI round trips. |
+| 7 | Channel rack. Check variable lengths, swing, ratchets, probability and note conversion. |
+| 8 | Instruments. Audition subtractive, multisample, GM, acid, saw ensemble, slicer, triple oscillator and drum engines. Check note release and preset recall. |
+| 9 | Library. Audit provenance and uniqueness of 1200 sounds. Test offline search, preview and safe ZIP handling. |
+| 10 | Effects. Validate all 40 processors with audio fixtures, bypass, smoothing, automation and state recall. |
+| 11 | Mixer. Test eight inserts, sends, buses, sidechains, delay alignment, freeze and cycle rejection. |
+| 12 | Recording. Compare dry takes with monitored correction. Measure timing and test USB, punch and loop modes. |
+| 13 | Sample editor. Verify nondestructive edits, slicing, independent pitch and time, warp and transient accuracy. |
+| 14 | Performance. Test chords, multitouch, pads, USB/BLE MIDI, mapping and disconnect cleanup. |
+| 15 | Automation. Compare rendered curves across read, write, touch and latch modes. |
+| 16 | Plugins. Document SDK, validate modules and isolation, investigate Android hosting and inter-app routes. |
+| 17 | Mastering. Check FFT, scope, tuning, stereo, BS.1770 loudness and true peak against references. |
+| 18 | Delivery. Reimport encoded mixes, stems, MIDI and desktop bundles. Verify paired LAN transfer, integrity and cancellation. |
+| 19 | Personalization. Check 12 themes, accessible sizing, project-linked lyrics, tutorial and editable templates. |
+| 20 | Release. Run full creation-to-transfer workflow on diverse hardware, audit licenses, prepare manual, signed APK and AAB. |
+
+## Boundaries
+
+The app owns Android lifecycles, device access, JNI bindings and Compose. The engine module owns timing and portable DSP. Keep UI, storage, locks and allocation out of callbacks. Pass immutable state or bounded commands to the render thread. Request permissions at point of use. Keep projects local unless explicitly shared.
+
+Require verified Android ARM64 integration before offering VST3 and verified desktop interoperability before offering FLP. Use native modules and stems plus MIDI as planned alternatives. IAA and Audiobus are Apple-specific.

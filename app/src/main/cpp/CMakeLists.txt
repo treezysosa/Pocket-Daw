@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(pocket LANGUAGES CXX)
+add_library(pocket SHARED bridge.cpp)
+target_compile_features(pocket PRIVATE cxx_std_17)
+target_include_directories(pocket PRIVATE ../../../../engine/native)
+target_link_options(pocket PRIVATE "-Wl,-z,max-page-size=16384")

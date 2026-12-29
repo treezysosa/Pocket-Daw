@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+flags=(-std=c++17 -Wall -Wextra -Werror -Iengine/native)
+g++ "${flags[@]}" engine/native/test.cpp -o "$out/test"
+"$out/test"
+g++ "${flags[@]}" -shared -fPIC -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+    app/src/main/cpp/bridge.cpp -o "$out/libpocket.so"
+javac -d "$out" tests/NativeEngine.java
+java -Djava.library.path="$out" -cp "$out" studio.pocket.NativeEngine
