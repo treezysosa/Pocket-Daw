@@ -21,6 +21,8 @@ struct Region {
 struct Song {
     std::vector<Wave> waves;
     std::vector<Region> regions;
+    // Monotone prefix lets the callback skip expired events without a cursor or allocation.
+    std::vector<int64_t> latestEnd;
     int rate = 48000;
     double stepFrames = 6000;
 
@@ -40,10 +42,18 @@ struct Song {
             c.phase = 6.283185307179586 * 440 * std::exp2((c.note - 69) / 12.0) / hz;
         }
         std::sort(regions.begin(), regions.end(), [](auto& a, auto& b) { return a.begin < b.begin; });
+        latestEnd.resize(regions.size());
+        int64_t last = 0;
+        for (size_t i = 0; i < regions.size(); ++i) {
+            last = std::max(last, regions[i].end);
+            latestEnd[i] = last;
+        }
     }
 
     void mix(float* out, int count, int64_t frame) const noexcept {
-        for (const auto& c : regions) {
+        const auto first = std::upper_bound(latestEnd.begin(), latestEnd.end(), frame);
+        for (size_t k = first - latestEnd.begin(); k < regions.size(); ++k) {
+            const auto& c = regions[k];
             if (c.begin >= frame + count) break;
             if (c.end <= frame) continue;
             const float gain = c.gain / 10000.f;

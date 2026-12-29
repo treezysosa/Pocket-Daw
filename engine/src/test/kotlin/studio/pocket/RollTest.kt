@@ -49,4 +49,63 @@ class RollTest {
             assertEquals(p, store.load().single())
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun phraseEdits() {
+        val chord = listOf(Note(240, 960, 67), Note(240, 960, 60), Note(240, 960, 64))
+        assertEquals(listOf(720,240,480), PhraseEdit.Arpeggio.applyTo(chord, 240).map { it.tick })
+        assertEquals(listOf(304,240,272), PhraseEdit.Strum.applyTo(chord, 240).map { it.tick })
+        assertEquals(288, PhraseEdit.Swing.applyTo(chord, 240).first().tick)
+        val half = PhraseEdit.Half.applyTo(chord, 240)
+        assertEquals(chord, PhraseEdit.Double.applyTo(half, 240))
+        val loose = PhraseEdit.Humanize.applyTo(chord, 240, kotlin.random.Random(1))
+        assertTrue(loose.all { it.tick in 226..254 && it.velocity in 90..102 })
+    }
+
+    @Test fun phaseFiveProjectLoadsWithoutEditingItsSteps() {
+        val dir = Files.createTempDirectory("v2").toFile()
+        try {
+            val legacy = Project()
+            val bytes = ByteArrayOutputStream()
+            DataOutputStream(bytes).use { out ->
+                with(out) {
+                    writeUTF("PSDAW")
+                    writeInt(2)
+                    writeInt(1)
+                    writeUTF(legacy.id)
+                    writeUTF("Legacy")
+                    writeInt(120)
+                    writeInt(4)
+                    writeInt(80)
+                    writeBoolean(false)
+                    writeInt(0)
+                    writeInt(1)
+                    writeUTF("Keys")
+                    writeInt(1)
+                    writeBoolean(false)
+                    writeBoolean(false)
+                    writeInt(90)
+                    writeInt(0)
+                    writeInt(1)
+                    writeInt(0)
+                    writeInt(16)
+                    writeUTF("")
+                    writeInt(17)
+                    writeInt(64)
+                    writeInt(0)
+                    writeInt(80)
+                    repeat(4) { writeBoolean(false) }
+                    writeInt(0)
+                    writeLong(java.util.zip.CRC32().apply { update(bytes.toByteArray()) }.value)
+                }
+            }
+            File(dir, "projects").writeBytes(bytes.toByteArray())
+            val store = ProjectStore(dir)
+            val old = store.load()
+            val clip = old.single().arrangement.tracks.single().clips.single()
+            assertNull(clip.notes)
+            assertEquals(listOf(Note(0,240,64), Note(960,240,64)), clip.rollNotes())
+            store.save(old)
+            assertEquals(old, store.load())
+        } finally { dir.deleteRecursively() }
+    }
 }

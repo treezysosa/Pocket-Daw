@@ -181,6 +181,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
                 "${pitchLabel(it.key)}   ·   ${it.duration} ticks   ·   Velocity ${it.velocity}"
             } else "${chosen.size} notes selected")
             Tools {
+                Tool("Tools") { dialog = "Note tools" }
                 Tool("Shorter") { transform { it.copy(duration = max(1, it.duration - step)) } }
                 Tool("Longer", chosen.all { it.end + step <= maxTick }) { transform { it.copy(duration = it.duration + step) } }
                 Tool("Quantize", grid > 1) { transform { it.quantize(grid) } }
@@ -216,6 +217,21 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     }
     val close = { dialog = "" }
     when (dialog) {
+        "Note tools" -> Editor("Note tools", close) {
+            Text("Apply to the selection. Strum and arpeggiate spread notes that start together.")
+            for (edit in PhraseEdit.entries) {
+                OutlinedButton({
+                    try {
+                        val result = edit.applyTo(chosen, step)
+                        val changes = selected.zip(result).toMap()
+                        commit(notes.mapIndexed { i, n -> changes[i] ?: n }, selected)
+                        close()
+                    } catch (_: IllegalArgumentException) {
+                        library.message = "Select notes within the clip duration limit."
+                    }
+                }, enabled = chosen.isNotEmpty()) { Text(edit.label) }
+            }
+        }
         "Snap", "Length" -> Editor(dialog, close) {
             grids.forEach { (name, ticks) ->
                 if (dialog == "Snap" || ticks > 1) TextButton({
@@ -225,9 +241,11 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             }
         }
         "Scale" -> Editor("Key and scale", close) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(lock, { lock = it })
-                Text("  Scale lock")
+            Row(Modifier.fillMaxWidth().clickable { lock = !lock },
+                verticalAlignment = Alignment.CenterVertically) {
+                Switch(lock, null)
+                Spacer(Modifier.width(10.dp))
+                Text("Scale lock")
             }
             Tools { pitchNames.forEachIndexed { i, name -> Tool(if (i == root) "✓ $name" else name) { root = i } } }
             Tools { (scales.keys + "Custom").forEach { name -> Tool(name) { scale = name } } }
@@ -355,6 +373,7 @@ private fun RollGrid(
             drawContext.canvas.nativeCanvas.drawText(value, x, y, paint)
         }
         label("KEY", 9*d, 17*d, Color.LightGray)
+        val chord = notes.filter { !it.muted && insert in it.tick until it.end }.map { it.key }.toSet()
         for (pitch in low..top) {
             val dark = pitch % 12 in listOf(1, 3, 6, 8, 10)
             val tonic = pitch % 12 == root
@@ -364,8 +383,8 @@ private fun RollGrid(
                 else -> Color(0xff141820)
             }
             drawRect(color, Offset(keys, y(pitch)), Size(size.width - keys, row - 1))
-            drawRect(if (dark) Ink else Color(0xffd7e0ed), Offset(0f, y(pitch)), Size(keys - 2*d, row - 1))
-            label(pitchLabel(pitch), 7*d, y(pitch) + row*.68f, if (dark) Color.White else Ink)
+            drawRect(if (pitch in chord) Mint else if (dark) Ink else Color(0xffd7e0ed), Offset(0f, y(pitch)), Size(keys - 2*d, row - 1))
+            label(pitchLabel(pitch), 7*d, y(pitch) + row*.68f, if (dark && pitch !in chord) Color.White else Ink)
         }
         val spacing = if (grid == 1) STEP else grid
         for (time in (left / spacing * spacing)..left + span step spacing) {

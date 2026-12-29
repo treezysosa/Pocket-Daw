@@ -93,3 +93,34 @@ fun audition(note: Note, rate: Int = 48000): ShortArray {
         (60 * note.velocity * envelope * sin(2 * PI * hz * i / rate)).toInt().toShort()
     }
 }
+
+enum class PhraseEdit(val label: String) {
+    Swing("Swing 60%"), Humanize("Humanize"), Half("Half time"),
+    Double("Double time"), Strum("Strum"), Arpeggio("Arpeggiate")
+}
+
+// Return the selection in its original list order, even for reordered attacks.
+fun PhraseEdit.applyTo(notes: List<Note>, grid: Int, random: kotlin.random.Random = kotlin.random.Random.Default): List<Note> {
+    require(notes.isNotEmpty() && grid in 1..PPQ)
+    val anchor = notes.minOf { it.tick }
+    val ranks = IntArray(notes.size)
+    if (this == PhraseEdit.Strum || this == PhraseEdit.Arpeggio) {
+        for (chord in notes.indices.groupBy { notes[it].tick }.values) {
+            chord.sortedBy { notes[it].key }.forEachIndexed { rank, index -> ranks[index] = rank }
+        }
+    }
+    return notes.mapIndexed { i, n ->
+        when (this) {
+            PhraseEdit.Swing -> {
+                val nearest = snapTick(n.tick, grid)
+                if (nearest / grid % 2 == 1) n.copy(tick = nearest + grid / 5) else n
+            }
+            PhraseEdit.Humanize -> n.copy(tick = max(0, n.tick + random.nextInt(-14, 15)),
+                velocity = (n.velocity + random.nextInt(-6, 7)).coerceIn(1, 127))
+            PhraseEdit.Half -> n.copy(tick = anchor + 2 * (n.tick - anchor), duration = 2 * n.duration)
+            PhraseEdit.Double -> n.copy(tick = anchor + (n.tick - anchor) / 2, duration = max(1, n.duration / 2))
+            PhraseEdit.Strum -> n.copy(tick = n.tick + ranks[i] * 32)
+            PhraseEdit.Arpeggio -> n.copy(tick = n.tick + ranks[i] * grid, duration = grid)
+        }
+    }
+}
