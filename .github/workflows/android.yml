@@ -12,6 +12,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - run: tests/native.sh
       - run: ./gradlew :engine:test :app:assembleDebug :app:assembleDebugAndroidTest
