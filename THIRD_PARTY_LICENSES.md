@@ -2,6 +2,7 @@
 
 | Component | Use | License and source |
 |---|---|---|
+| Oboe 1.9.3 | Android audio output | [Apache 2.0](https://github.com/google/oboe/blob/1.9.3/LICENSE) |
 | Kotlin 2.1.20 | Standard library and build plugins | [Apache 2.0](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt) |
 | AndroidX Activity, Compose Material 3 and AndroidX Test | Android UI and testing | [Apache 2.0](https://source.android.com/docs/setup/about/licenses) |
 | Gradle 8.11.1 wrapper | Build launcher | [Apache 2.0](https://github.com/gradle/gradle/blob/v8.11.1/LICENSE) |

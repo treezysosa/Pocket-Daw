@@ -23,3 +23,6 @@ adb shell am start -n studio.pocket.daw/studio.pocket.MainActivity
 The debug APK is app/build/outputs/apk/debug/app-debug.apk. At 120 BPM verify 2 seconds and 96000 frames. Rotate the screen and check that tempo persists.
 
 See [development plan](DEVELOPMENT_PLAN.md), [milestones](PHASE_STATUS.md), [acceptance criteria](FEATURE_CHECKLIST.md), [limitations](KNOWN_ISSUES.md) and [licenses](THIRD_PARTY_LICENSES.md).
+
+## Metronome
+Set a tempo and press Start metronome. The first beat of each four-beat bar has a higher pitch. Stop before changing the tempo. Leaving the activity stops playback. The current build has no song editor or recording yet.

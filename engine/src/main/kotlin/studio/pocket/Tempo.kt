@@ -11,5 +11,8 @@ value class Tempo(val bpm: Int) {
 
 object NativeEngine {
     init { System.loadLibrary("pocket") }
+    external fun start(bpm: Int): Int
+    external fun stop()
+    external fun callbackCount(): Int
     external fun frameAtTick(tick: Long, bpm: Int, rate: Int): Long
 }

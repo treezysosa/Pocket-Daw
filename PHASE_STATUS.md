@@ -22,3 +22,6 @@
 | 18 | Delivery | Pending |
 | 19 | Personalization | Pending |
 | 20 | Release | Pending |
+
+## Phase 2 checks
+Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
