@@ -22,17 +22,22 @@ def capture(name):
     (out / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-def find(label):
+def find(label, retry=True):
     adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
     xml = adb("exec-out", "cat", "/sdcard/window.xml")
-    for node in ET.fromstring(xml).iter("node"):
+    nodes = list(ET.fromstring(xml).iter("node"))
+    if retry and any(n.get("package") == "android" and "Quickstep" in n.get("text", "") for n in nodes):
+        tap("Wait", retry=False)
+        time.sleep(2)
+        return find(label, retry=False)
+    for node in nodes:
         if label in (node.get("text"), node.get("content-desc")):
             return [int(x) for x in re.findall(r"\d+", node.get("bounds"))]
     raise AssertionError(f"Missing {label}: {xml!r}")
 
 
-def tap(label):
-    x, y, right, bottom = find(label)
+def tap(label, retry=True):
+    x, y, right, bottom = find(label, retry)
     adb("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
     time.sleep(.6)
 
@@ -43,6 +48,7 @@ try:
     layout("600x1320")
     adb("shell", "am", "start", "-W", "-n", "studio.pocket.daw/studio.pocket.MainActivity")
     time.sleep(3)
+    find("Increase tempo")
     capture("phone")
     tap("Increase tempo")
     find("121")
@@ -88,6 +94,10 @@ try:
     tap("Open")
     tap("Home")
     find("121")
+except Exception:
+    capture("failure")
+    print(adb("logcat", "-d", "-b", "crash").decode()[-4000:])
+    raise
 finally:
     adb("shell", "wm", "size", "reset")
     adb("shell", "wm", "density", "reset")
