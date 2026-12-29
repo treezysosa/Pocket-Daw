@@ -69,6 +69,11 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
         selected = index
         cursor = time
     }
+    var instruments by rememberSaveable { mutableStateOf(false) }
+    if (instruments) {
+        InstrumentEditor(library, r, open, cursor, ::add) { instruments = false }
+        return
+    }
     var roll by rememberSaveable { mutableStateOf(false) }
     if (roll && c != null && c.source.isEmpty() && (c.notes != null || c.length <= NOTE_LIMIT)) {
         PianoRoll(library, r, selected, c, beat, open, { roll = false }, ::update)
@@ -89,6 +94,7 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
     }
     if (!open) Tools {
         Tool("+ Pattern", canAdd && cursor <= END - bar) { dialog = "Pattern" }
+        Tool("Instruments") { instruments = true }
         Tool("+ Audio", canAdd) { dialog = "Audio" }
         Tool("+ Track", a.tracks.size < 64) {
             val n = a.tracks.size

@@ -6,6 +6,8 @@ trap 'rm -rf "$out"' EXIT
 flags=(-std=c++17 -Wall -Wextra -Werror -Iengine/native)
 g++ "${flags[@]}" engine/native/test.cpp -o "$out/test"
 "$out/test"
+g++ "${flags[@]}" engine/native/instrument_test.cpp -o "$out/instrument"
+"$out/instrument"
 g++ "${flags[@]}" -shared -fPIC -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
     app/src/main/cpp/bridge.cpp -o "$out/libpocket.so"
 javac -d "$out" tests/NativeEngine.java

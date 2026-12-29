@@ -13,11 +13,12 @@ data class Note @JvmOverloads constructor(
     val tick: Int, val duration: Int, val key: Int, val velocity: Int = 96,
     val channel: Int = 0, val bend: Int = 0, val modulation: Int = 0,
     val pressure: Int = 0, val muted: Boolean = false,
-    val voice: Int = 0, val pan: Int = 0
+    val voice: Int = 0, val pan: Int = 0, val program: Int = -1, val bank: Int = -1
 ) {
     val end get() = tick + duration
     init {
         require(tick in 0 until MAX_TICK && duration in 1..MAX_TICK - tick)
+        require(program in -1..127 && bank in -1..127)
         require(voice in 0..8 && pan in -100..100)
         require(key in 0..127 && velocity in 1..127 && channel in 0..15)
         require(bend in -8192..8191 && modulation in 0..127 && pressure in 0..127)
@@ -35,6 +36,8 @@ data class Note @JvmOverloads constructor(
         writeBoolean(muted)
         writeByte(voice)
         writeByte(pan)
+        writeByte(program)
+        writeByte(bank)
     }
 
     fun quantize(grid: Int) = copy(tick = snapTick(tick, grid).coerceAtMost(MAX_TICK - duration))
@@ -43,7 +46,8 @@ data class Note @JvmOverloads constructor(
         internal fun read(input: DataInputStream, version: Int) = with(input) {
             Note(readInt(), readInt(), readUnsignedByte(), readUnsignedByte(), readUnsignedByte(),
                 readShort().toInt(), readUnsignedByte(), readUnsignedByte(), readBoolean(),
-                if (version >= 4) readUnsignedByte() else 0, if (version >= 4) readByte().toInt() else 0)
+                if (version >= 4) readUnsignedByte() else 0, if (version >= 4) readByte().toInt() else 0,
+                if (version >= 5) readByte().toInt() else -1, if (version >= 5) readByte().toInt() else -1)
         }
     }
 }

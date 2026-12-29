@@ -1,21 +1,17 @@
 #pragma once
 #include "clock.hpp"
-#include "rack.hpp"
+#include "instrument.hpp"
 #include <algorithm>
 #include <vector>
 
 namespace pocket {
-struct Wave {
-    int channels, rate;
-    std::vector<int16_t> data;
-};
-
 struct Region {
     int step, length, offset, source, mask, note, gain, pan;
     bool reverse, loop, fade;
     int64_t begin = 0, end = 0;
     double phase = 0;
     int64_t tick = 0;
+    int synth = -1;
     int velocity = 0, bend = 0, modulation = 0, pressure = 0, voice = 0;
 };
 
@@ -27,10 +23,34 @@ struct Song {
     int rate = 48000;
     double stepFrames = 6000;
 
+    std::vector<instrument::VoiceState> voices;
+    void addInstrument(int64_t tick, instrument::Packet packet) {
+        using namespace instrument;
+        Region c{0,packet[Duration],0,-3,0,packet[Key],packet[Gain],packet[Pan],false,false,bool(packet[Fade])};
+        c.tick = tick;
+        c.synth = int(voices.size());
+        voices.emplace_back();
+        voices.back().p = packet;
+        regions.push_back(c);
+    }
+    const Wave* sourceFor(const instrument::Packet& p) const {
+        int index = p[instrument::Sample];
+        return index < 0 ? nullptr : &waves[index];
+    }
+
     void setup(int hz, int tempo) {
         rate = hz;
         stepFrames = 15.0 * hz / tempo;
         for (auto& c : regions) {
+            if (c.synth >= 0) {
+                auto& v = voices[c.synth];
+                c.begin = frameAtTick(c.tick, tempo, hz);
+                int limit = v.p[instrument::Limit];
+                v.setup(hz, frameAtTick(c.tick+c.length,tempo,hz)-c.begin,
+                    limit ? frameAtTick(c.tick+limit,tempo,hz)-c.begin : INT64_MAX, sourceFor(v.p));
+                c.end = c.begin + v.total;
+                continue;
+            }
             if (c.source == -2) {
                 c.begin = frameAtTick(c.tick, tempo, hz);
                 c.end = frameAtTick(c.tick + c.length, tempo, hz);
@@ -51,7 +71,7 @@ struct Song {
         }
     }
 
-    void mix(float* out, int count, int64_t frame) const noexcept {
+    void mix(float* out, int count, int64_t frame) noexcept {
         const auto first = std::upper_bound(latestEnd.begin(), latestEnd.end(), frame);
         for (size_t k = first - latestEnd.begin(); k < regions.size(); ++k) {
             const auto& c = regions[k];
@@ -64,7 +84,10 @@ struct Song {
             for (auto f = std::max(c.begin, frame); f < stop; ++f) {
                 const double pos = f - c.begin + c.offset * stepFrames;
                 float l, r;
-                if (c.voice != 0) {
+                if (c.synth >= 0) {
+                    auto& v = voices[c.synth];
+                    v.render(f-c.begin, sourceFor(v.p), l, r);
+                } else if (c.voice != 0) {
                     l = r = voiceSample(c.voice, c.phase * rate / 6.283185307179586,
                         f - c.begin, c.end - f - 1, rate) * c.velocity / 127.f;
                 } else if (c.source == -2) {

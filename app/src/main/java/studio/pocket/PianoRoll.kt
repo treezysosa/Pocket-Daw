@@ -49,8 +49,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     BackHandler(onBack = exit)
     val p = library.current
     val notes = remember(clip) { clip.rollNotes() }
-    val preview = remember { Audition() }
-    DisposableEffect(open) { onDispose { preview.close() } }
+    val auditionNote = rememberPreview(library, open)
     var mode by rememberSaveable { mutableStateOf("Draw") }
     var gridName by rememberSaveable { mutableStateOf("1/16") }
     val grid = grids.getValue(gridName)
@@ -98,7 +97,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
         n.copy(voice = template.voice, channel = template.channel, pan = template.pan)
     fun allowed(key: Int) = key in 0..127 && (!lock || inScale(key, root, intervals))
     fun hear(n: Note) {
-        if (!open) runCatching { preview.play(inherit(n)) }.onFailure { library.message = "Note preview unavailable." }
+        auditionNote(p.arrangement.tracks[row].patch, inherit(n))
     }
     fun commit(next: List<Note>, selection: Set<Int>) {
         if (open) return

@@ -15,7 +15,10 @@ std::atomic<int> volume{100}, meter{4}, paused{0};
 std::atomic<int64_t> position{0};
 static_assert(std::atomic<int64_t>::is_always_lock_free);
 std::mutex stagingLock;
-pocket::Song staging;
+thread_local pocket::Song previewStage;
+thread_local bool previewMode = false;
+pocket::Song transportStage;
+pocket::Song& staging() { return previewMode ? previewStage : transportStage; }
 pocket::RackPlayer rack;
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
@@ -81,7 +84,7 @@ public:
         clock = pocket::Metronome(rate, bpm, meter.load());
         {
             std::lock_guard<std::mutex> lock(stagingLock);
-            song = std::move(staging);
+            song = std::move(staging());
         }
         song.setup(rate, bpm);
         if (stream->requestStart() == oboe::Result::OK) return rate;
@@ -131,8 +134,8 @@ Java_studio_pocket_NativeEngine_info(JNIEnv*, jobject, jint field) {
 extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(stagingLock);
-    staging = {};
-    rack.publish({});
+    staging() = {};
+    if (!previewMode) rack.publish({});
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -149,8 +152,11 @@ Java_studio_pocket_NativeEngine_wave(JNIEnv* env, jobject, jstring path, jlong o
         pocket::Wave wave{channels, rate, std::vector<int16_t>(bytes / 2)};
         if (!file.read(reinterpret_cast<char*>(wave.data.data()), bytes)) return -1;
         std::lock_guard<std::mutex> lock(stagingLock);
-        staging.waves.push_back(std::move(wave));
-        return jint(staging.waves.size() - 1);
+        int peak = 1;
+        for (auto x : wave.data) peak = std::max(peak,std::abs(int(x)));
+        wave.normal = 32767.f/peak;
+        staging().waves.push_back(std::move(wave));
+        return jint(staging().waves.size() - 1);
     } catch (const std::bad_alloc&) { return -1; }
 }
 
@@ -158,8 +164,8 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_clip(JNIEnv*, jobject, jint start, jint length, jint offset,
     jint source, jint steps, jint note, jint gain, jint pan, jboolean reverse, jboolean loop, jboolean fade) {
     std::lock_guard<std::mutex> lock(stagingLock);
-    if (source >= int(staging.waves.size())) return;
-    staging.regions.push_back({start, length, offset, source, steps, note, gain, pan,
+    if (source >= int(staging().waves.size())) return;
+    staging().regions.push_back({start, length, offset, source, steps, note, gain, pan,
                                bool(reverse), bool(loop), bool(fade)});
 }
 
@@ -174,7 +180,7 @@ Java_studio_pocket_NativeEngine_tone(JNIEnv*, jobject, jlong tick, jint duration
     tone.modulation = modulation;
     tone.pressure = pressure;
     tone.voice = voice;
-    staging.regions.push_back(tone);
+    staging().regions.push_back(tone);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -213,4 +219,52 @@ Java_studio_pocket_NativeEngine_auditionVoice(JNIEnv* env, jobject, jint voice, 
         samples[i] = jshort(pocket::voiceSample(voice, hz, i, size-i-1, 48000) * velocity * 200);
     }
     env->ReleaseShortArrayElements(target, samples, 0);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_instrument(JNIEnv* env, jobject, jlong tick, jintArray values) {
+    using namespace pocket::instrument;
+    Packet p{};
+    if (env->GetArrayLength(values) != Fields) return;
+    env->GetIntArrayRegion(values,0,Fields,p.data());
+    std::lock_guard<std::mutex> lock(stagingLock);
+    if (p[Sample] >= int(staging().waves.size()) || p[Start]<0 || p[Start]>=p[End] ||
+        p[End]>10000 || p[Voices]<1 || p[Voices]>7 || p[Program]<0 || p[Program]>127 ||
+        p[Key]<0 || p[Key]>127 || p[Kind]<Flux || p[Kind]>Volt) return;
+    staging().addInstrument(tick,p);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_builtin(JNIEnv*, jobject) {
+    using namespace pocket::instrument;
+    pocket::Wave w{1,48000,{}};
+    for (int i=0;i<96000;++i) {
+        double t = i/48000., x = tau*pitch(60)*t;
+        w.data.push_back(int16_t(18000*std::exp(-t)*(std::sin(x)+.5*std::sin(3.01*x)*std::exp(-2*t))));
+    }
+    std::lock_guard<std::mutex> lock(stagingLock);
+    staging().waves.push_back(std::move(w));
+    return jint(staging().waves.size()-1);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_preview(JNIEnv* env, jobject, jshortArray target) {
+    pocket::Song song;
+    {
+        std::lock_guard<std::mutex> lock(stagingLock);
+        song = std::move(staging());
+    }
+    int size = env->GetArrayLength(target);
+    std::vector<float> audio(size);
+    song.setup(48000,120);
+    song.mix(audio.data(),size/2,0);
+    std::vector<jshort> pcm(size);
+    for (int i=0;i<size;++i) pcm[i] = jshort(audio[i]*32767);
+    env->SetShortArrayRegion(target,0,size,pcm.data());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_previewMode(JNIEnv*, jobject, jboolean enabled) {
+    previewMode = enabled;
+    previewStage = {};
 }

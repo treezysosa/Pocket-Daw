@@ -30,7 +30,7 @@ data class Clip(
 
 data class Track(
     val name: String, val color: Int, val clips: List<Clip> = emptyList(),
-    val mute: Boolean = false, val solo: Boolean = false, val gain: Int = 90, val pan: Int = 0
+    val mute: Boolean = false, val solo: Boolean = false, val gain: Int = 90, val pan: Int = 0, val patch: Patch? = null
 ) {
     init {
         require(name.isNotBlank() && name.length <= 40 && color in 0..7)
@@ -41,9 +41,10 @@ data class Track(
 data class SongLayout(
     val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
     val markers: Map<Int, String> = emptyMap(),
-    val rack: Rack = Rack()
+    val rack: Rack = Rack(), val presets: Map<String, Patch> = emptyMap()
 ) {
     init {
+        require(presets.size <= 64 && presets.keys.all { it.isNotBlank() && it.length <= 40 })
         require(tracks.size in 1..64 && tracks.sumOf { it.clips.size } <= 2048)
         require(markers.size <= 512 && markers.all { it.key in 0 until END && it.value.isNotBlank() && it.value.length <= 40 })
     }
@@ -60,7 +61,7 @@ data class SongLayout(
             .replace(dest, target.copy(clips = target.clips + moved))
     }
 
-    fun uses(hash: String) = tracks.any { t -> t.clips.any { it.source == hash } }
+    fun uses(hash: String) = presets.values.any { it.uses(hash) } || tracks.any { t -> t.patch?.uses(hash) == true || t.clips.any { it.source == hash } }
 
     internal fun write(out: DataOutputStream) = with(out) {
         writeInt(tracks.size)
@@ -87,10 +88,14 @@ data class SongLayout(
                 writeInt(c.notes?.size ?: -1)
                 c.notes?.forEach { it.write(out) }
             }
+            writeBoolean(t.patch != null)
+            t.patch?.write(out)
         }
         writeInt(markers.size)
         markers.forEach { (at, name) -> writeInt(at); writeUTF(name) }
         rack.write(out)
+        writeInt(presets.size)
+        presets.forEach { (name, patch) -> writeUTF(name); patch.write(out) }
     }
 
     companion object {
@@ -112,10 +117,11 @@ data class SongLayout(
                             else -> error("Invalid note count")
                         })
                 }
-                Track(name, color, clips, mute, solo, gain, pan)
+                Track(name, color, clips, mute, solo, gain, pan, if (version >= 5 && readBoolean()) Patch.read(input) else null)
             }
             SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap(),
-                if (version >= 4) Rack.read(input) else Rack())
+                if (version >= 4) Rack.read(input) else Rack(),
+                if (version >= 5) List(count(64)) { readUTF() to Patch.read(input) }.toMap() else emptyMap())
         }
     }
 }

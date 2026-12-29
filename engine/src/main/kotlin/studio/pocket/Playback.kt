@@ -44,15 +44,37 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 }
 
 // Build a complete snapshot off the callback thread. Media is shared between duplicate clips.
-fun ProjectStore.prepare(p: Project) {
+fun ProjectStore.prepare(p: Project, preview: Boolean = false) {
     NativeEngine.clearSong()
-    p.arrangement.rack.publish()
+    if (!preview) p.arrangement.rack.publish()
     val sources = mutableMapOf<String, Int>()
+    fun load(hash: String): Int = sources.getOrPut(hash) {
+                val asset = p.assets.firstOrNull { it.hash == hash } ?: error("Missing media reference")
+                require(available(asset)) { "Relink ${asset.name} in Projects." }
+                val file = mediaFile(asset)
+                val w = Wave.inspect(file)
+                NativeEngine.wave(file.path, w.offset, w.bytes, w.channels, w.rate)
+                    .also { check(it >= 0) { "Cannot load ${asset.name}" } }
+            }
     var count = 0
     val solo = p.arrangement.tracks.any { it.solo }
     for (track in p.arrangement.tracks) {
         if (track.mute || (solo && !track.solo)) continue
+        track.patch?.let { patch ->
+            for (hit in instrumentHits(track, patch)) {
+                require(++count <= 65536) { "Too many instrument voices" }
+                val zone = hit.zone
+                val source = when {
+                    zone.sample.isNotEmpty() -> load(zone.sample)
+                    patch.kind == Instrument.ATLAS || patch.kind == Instrument.MOSAIC ->
+                        sources.getOrPut("") { NativeEngine.builtin() }
+                    else -> -1
+                }
+                NativeEngine.instrument(hit.tick, hit.packet(track, patch, source))
+            }
+        }
         for (c in track.clips) {
+            if (track.patch != null && c.source.isEmpty()) continue
             if (c.muted) continue
             if (c.notes != null) {
                 for (n in c.rollNotes()) {
@@ -64,16 +86,21 @@ fun ProjectStore.prepare(p: Project) {
                 }
                 continue
             }
-            val index = if (c.source.isEmpty()) -1 else sources.getOrPut(c.source) {
-                val asset = p.assets.firstOrNull { it.hash == c.source } ?: error("Missing media reference")
-                require(available(asset)) { "Relink ${asset.name} in Projects." }
-                val file = mediaFile(asset)
-                val w = Wave.inspect(file)
-                NativeEngine.wave(file.path, w.offset, w.bytes, w.channels, w.rate)
-                    .also { check(it >= 0) { "Cannot load ${asset.name}" } }
-            }
+            val index = if (c.source.isEmpty()) -1 else load(c.source)
             NativeEngine.clip(c.start, c.length, c.offset, index, c.steps, c.note,
                 track.gain * c.gain, track.pan, c.reverse, c.loop, c.fade)
         }
+    }
+}
+
+fun ProjectStore.auditionPatch(p: Project, patch: Patch, n: Note): ShortArray {
+    val clip = Clip(0, 4, notes = listOf(n.copy(tick = 0, duration = PPQ)))
+    val track = Track("Preview", 0, listOf(clip), patch = patch)
+    NativeEngine.previewMode(true)
+    try {
+        prepare(p.copy(arrangement = SongLayout(listOf(track))), preview = true)
+        return ShortArray(144000).also { NativeEngine.preview(it) }
+    } finally {
+        NativeEngine.previewMode(false)
     }
 }

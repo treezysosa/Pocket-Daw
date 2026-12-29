@@ -14,6 +14,9 @@ import kotlinx.coroutines.sync.withLock
 class Library(app: Application) : AndroidViewModel(app) {
     private val resolver = app.contentResolver
     private val store by lazy { ProjectStore(File(app.filesDir, "studio")) }
+    suspend fun analyze(asset: Asset) = withContext(Dispatchers.IO) { analyzeSample(store.mediaFile(asset)) }
+    suspend fun renderPreview(project: Project, patch: Patch, note: Note) =
+        withContext(Dispatchers.IO) { writer.withLock { store.auditionPatch(project, patch, note) } }
     private val writer = Mutex()
     private var pending: Job? = null
     var items by mutableStateOf(emptyList<Project>())

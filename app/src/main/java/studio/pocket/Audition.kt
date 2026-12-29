@@ -19,12 +19,17 @@ internal class Audition {
         val samples = if (n.voice == 0) audition(n) else ShortArray(9600).also {
             NativeEngine.auditionVoice(n.voice, n.key, n.velocity, it)
         }
+        play(samples, false)
+    }
+
+    fun play(samples: ShortArray, stereo: Boolean) {
+        close()
         val audio = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(48000)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setChannelMask(if (stereo) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO).build())
             .setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(samples.size * 2)
             .build()

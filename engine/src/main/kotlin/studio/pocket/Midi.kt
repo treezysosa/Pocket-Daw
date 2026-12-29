@@ -54,6 +54,8 @@ object Midi {
         var time = 0L
         var running = 0
         val active = mutableMapOf<Int, ArrayDeque<Note>>()
+        val programs = IntArray(16) { -1 }
+        val banks = IntArray(16) { -1 }
         val bend = IntArray(16)
         val mod = IntArray(16)
         val pressure = IntArray(16)
@@ -84,11 +86,13 @@ object Midi {
                 command == 9 && value > 0 -> {
                     require(++started <= NOTE_LIMIT) { "Maximum 8192 notes per clip" }
                     active.getOrPut(id) { ArrayDeque() }.addLast(Note(tick, 1, key, value,
-                        channel, bend[channel], mod[channel], pressure[channel]))
+                        channel, bend[channel], mod[channel], pressure[channel], program = programs[channel], bank = banks[channel]))
                 }
                 command == 8 || command == 9 -> active[id]?.pollFirst()?.let {
                     result.add(it.copy(duration = maxOf(1, tick - it.tick)))
                 }
+                command == 12 -> programs[channel] = key
+                command == 11 && key == 0 -> banks[channel] = value
                 command == 11 && key == 1 -> mod[channel] = value
                 command == 13 -> pressure[channel] = key
                 command == 14 -> bend[channel] = (key or (value shl 7)) - 8192
@@ -129,6 +133,8 @@ object Midi {
                     events += Event(if (off) n.end else n.tick, if (off) 0 else 1, bytes)
                 }
                 val bend = n.bend + 8192
+                if (n.bank >= 0) event(176, 0, n.bank)
+                if (n.program >= 0) event(192, n.program)
                 event(224, bend and 127, bend shr 7)
                 event(176, 1, n.modulation)
                 event(208, n.pressure)

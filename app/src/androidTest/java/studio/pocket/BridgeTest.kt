@@ -8,6 +8,35 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun eightInstrumentsRenderAndRelease() {
+        val store = ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
+        for (kind in Instrument.entries) {
+            val patch = factory(kind).values.first()
+            val key = if (kind == Instrument.VOLT || kind == Instrument.MOSAIC) 36 else 60
+            val pcm = store.auditionPatch(Project(),patch,Note(0,STEP,key))
+            check(pcm.any { it.toInt() != 0 }) { "$kind silent" }
+            check(pcm.takeLast(4096).all { it.toInt() == 0 }) { "$kind stuck" }
+        }
+    }
+    @Test fun instrumentReachesCallback() {
+        val store = ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
+        val clip = Clip(0,8,notes = listOf(Note(0,PPQ,60)))
+        val track = Track("Lead",0,listOf(clip),patch = factory(Instrument.FLUX).values.first())
+        try {
+            store.prepare(Project(arrangement = SongLayout(listOf(track))))
+            store.auditionPatch(Project(),factory(Instrument.VOLT).values.first(),Note(0,STEP,36))
+            NativeEngine.configure(4,0)
+            check(NativeEngine.start(120) > 0)
+            repeat(100) {
+                if (NativeEngine.info(3) > 50) return
+                Thread.sleep(20)
+            }
+            error("Instrument track was silent after preview")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4,100)
+        }
+    }
     @Test fun outputProcessesBuffers() {
         try {
             NativeEngine.clearSong()
@@ -46,6 +75,10 @@ class BridgeTest {
             repeat(48000) { data.putShort((8192 * kotlin.math.sin(it * Math.PI / 48)).toInt().toShort()) }
             val p = store.attach(Project(), "test.wav", data.array().inputStream())
             val source = p.assets.single().hash
+            val sample = analyzeSample(store.mediaFile(p.assets.single()))
+            check(sample.peaks.max() > .24f && sample.root == 71)
+            val patch = Patch(Instrument.MOSAIC, zones = slices(source, divisions(8)))
+            check(store.auditionPatch(p,patch,Note(0,STEP,37)).any { it.toInt() != 0 })
             val original = Clip(0, 8, source, gain = 100)
             val track = Track("Wave", 1, original.split(4), gain = 100)
             val song = p.copy(arrangement = SongLayout(listOf(track), mapOf(0 to "Intro")))
