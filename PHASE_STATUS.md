@@ -8,7 +8,7 @@
 | 4 | Versioned .psdaw projects | Storage tests and Android 15 restart walkthrough passed |
 | 5 | Playlist | Core editor and playback verified on Android 15 emulator |
 | 6 | Piano roll | Core note editor, playback and clip MIDI verified |
-| 7 | Channel rack | Pending |
+| 7 | Channel rack | Live rack, sequencing, routing and conversion verified |
 | 8 | Instruments | Pending |
 | 9 | Library | Pending |
 | 10 | Effects | Pending |
@@ -45,3 +45,9 @@ Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 an
 [Android 15 verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52491750558) passed for the app at 59951b9. The walkthrough exercised note drawing, overlapping notes, length, history, scale lock, velocity, half time, reopening, MIDI options and transport playback. Instrumentation checked the output level of a type 1 MIDI note through the native audio callback. Phone and tablet captures are in studio-screens.
 
 All 17 local JVM tests passed, including independent Java Sound interoperability checks for MIDI types 0 and 1, conversion from 480 PPQ, all 128 pitches, expression snapshots and prior project versions. Native tests compared polyphonic output across block sizes. Physical devices, Android document-provider file selection and external DAW playback still need testing. Continuous controller curves are pending.
+
+## Phase 7 Channel Rack
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52590121611) passed for 00b0f60. The Android 15 walkthrough covered step entry, repeat editing, quick fills, pattern duplication, chain playback, length changes, paging, mixer access and conversion into playlist clips. Instrumentation verified live rack output with the metronome muted. Phone and tablet screenshots are in studio-screens.
+
+All 23 local JVM tests passed, including probability, swing, routing, version 3 note migration, project archives, late repeats and a 9216-hit conversion. Native tests verified eight voices, loop timing, buffer consistency and switching live sequences. Physical device latency and sustained high-load performance are still unverified.
