@@ -1,0 +1,72 @@
+"""Exercise the installed build on a disposable CI emulator."""
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+out = Path("screens")
+out.mkdir(exist_ok=True)
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args])
+
+
+def layout(size):
+    adb("shell", "wm", "size", size)
+    time.sleep(2)
+
+
+def capture(name):
+    (out / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def find(label):
+    adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
+    xml = adb("exec-out", "cat", "/sdcard/window.xml")
+    for node in ET.fromstring(xml).iter("node"):
+        if label in (node.get("text"), node.get("content-desc")):
+            return [int(x) for x in re.findall(r"\d+", node.get("bounds"))]
+    raise AssertionError(f"Missing {label}: {xml!r}")
+
+
+def tap(label):
+    x, y, right, bottom = find(label)
+    adb("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+    time.sleep(.6)
+
+
+adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk")
+try:
+    adb("shell", "wm", "density", "240")
+    layout("600x1320")
+    adb("shell", "am", "start", "-W", "-n", "studio.pocket.daw/studio.pocket.MainActivity")
+    time.sleep(3)
+    capture("phone")
+    tap("Increase tempo")
+    find("121")
+    tap("Simple")
+    tap("Play")
+    tap("Mixer")
+    capture("mixer")
+    tap("Mute")
+    find("Unmute")
+    tap("Pause")
+    tap("Resume")
+    find("Pause")
+    tap("Settings")
+    find("Advanced mode")
+    tap("Home")
+    find("121")
+    layout("1320x600")
+    capture("landscape")
+    layout("1800x1200")
+    find("Advanced")
+    find("121")
+    capture("tablet")
+    layout("1050x1150")
+    capture("foldable-size")
+finally:
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
