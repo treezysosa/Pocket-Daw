@@ -34,3 +34,7 @@ Require verified Android ARM64 integration before offering VST3 and verified des
 ## Instrument validation
 
 Check version 5 patch and zone persistence, MIDI program snapshots, note stealing, round robin and all eight native audio paths. Exercise sample playback with generated PCM, verify preview isolation from the transport and insert a pad sequence in Playlist. Track remaining mapping, performance and time-stretch work in KNOWN_ISSUES.md. Audit the larger library separately during Phase 9.
+
+## Library validation
+
+Count catalog entries by family. Reject duplicate preset configurations. Compare SHA-256 digests of the decoded one-shot PCM and fixed-note native renders. Verify offline filtering, project WAV pack round trips, duplicate handling and rejection of unsafe archive paths and malformed WAV files. Test preview and loading in the installed app. Retain listening review as a separate quality check.

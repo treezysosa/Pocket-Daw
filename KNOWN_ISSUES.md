@@ -38,3 +38,9 @@
 - Each track has one patch with up to 128 zones. Projects allow 64 named presets. Assigning a patch to a legacy step pattern longer than 8192 steps requires splitting it first. Playback has a 65,536 event budget including layers.
 - WAVs load into memory. Analysis estimates pitch from the opening 125 ms and tempo from median transient spacing. Silence, chords and irregular attacks can mislead these estimates. Beat slicing starts at file zero. Pitch changes use resampling. Independent time stretching, automatic tempo sync and dragging slices to the timeline remain pending.
 - The 19 starter settings and original synthesis models are separate from the planned Phase 9 sound library. Physical device latency, instrument timbre and high-polyphony performance need listening and stress tests.
+
+## Factory library limits
+
+- The 22 genre collections use synthesis profiles and percussion mappings. Placement has not been assessed by ear. Distinct PCM hashes identify exact duplicates only. Some related patches may sound similar. Guitar, orchestral and keyboard sounds are synthetic approximations.
+- Search covers sound names, categories and genre tags. BPM, key and loop metadata, custom folder management, downloadable packs and drag-and-drop remain pending. WAV packs are project-scoped. Import uses the existing project capacity and accepts WAV-only ZIP archives.
+- Drum previews play the original one-shot at reduced level. Atlas playback applies the track envelope, tuning and gain. A short note may truncate a long sample. A preview uses one note at a time.

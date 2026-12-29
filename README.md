@@ -97,3 +97,13 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
 
 Save a backup before opening an older project. This build reads schemas 1–5 and writes version 5. Earlier builds cannot open version 5.
+
+## Browse the offline library
+
+Stop playback and select a Playlist track. Tap **Instruments → Sounds**. Search by name or genre, choose a category, then tap **Hear**. The star saves a favorite on the device. Recent lists the last 24 successful previews. Use **Load** to replace the selected instrument. The track keeps its existing notes. Try a new track to keep the previous sound.
+
+The factory catalog contains 950 editable Prism patches and 250 mono PCM WAVs. The patches include 150 bass, 100 bells, 150 keys, 100 plucks, 100 pads, 100 leads, 75 guitar-like, 75 orchestral and 100 effects sounds. The guitar, orchestral and keyboard sounds use synthesis. Edit the oscillators, filter and envelope after loading, then save a project preset. Genre collections use distinct brightness, release and vibrato settings alongside selected percussion families.
+
+Load a drum to add its WAV to project media and play it through Atlas at C2. To build a kit, select Volt, tap a pad, then select an attached WAV in its zone controls. For imported WAVs, choose **My WAVs** under Categories. Scroll the toolbar horizontally on narrow phones to reach **Import ZIP** and **Export WAVs**.
+
+A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 64 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.

@@ -12,3 +12,7 @@
 No bundled recordings, musical works or third-party presets. Before distribution review the resolved release runtime classpath, include applicable notices and license texts, and record provenance for each future sound pack.
 
 Phase 8 uses original oscillator, percussion, filter, sample analysis and playback code. The built-in pluck is synthesized in memory. The starter patch settings and Meridian program models use no external samples, SoundFonts or third-party DSP dependencies.
+
+## Phase 9 factory sound provenance
+
+The 950 Prism configurations are defined in engine/src/main/kotlin/studio/pocket/Sounds.kt. The 250 WAVs under app/src/main/assets/drums are original synthesized one-shots. No commercial samples, external recordings, downloaded sound banks or third-party preset files were used. Run `python3 tools/drums.py` from the repository root with NumPy installed to regenerate the samples. NumPy is an optional build-time authoring tool under the [BSD 3-Clause license](https://numpy.org/doc/stable/license.html) and is absent from the APK. The Android build uses the committed WAVs directly.
