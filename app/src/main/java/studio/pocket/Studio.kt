@@ -52,8 +52,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
         }
     }
     val beat = if (open) frame * bpm / (60.0 * rate) else 0.0
-    val names = listOf("Home", "Mixer", "Settings", "Projects")
-    val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu)
+    val names = listOf("Home", "Mixer", "Settings", "Projects", "Playlist")
+    val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu, Icons.Default.Edit)
     BoxWithConstraints(Modifier.safeDrawingPadding().fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxHeight < 450.dp
         val dual = maxWidth >= 760.dp
@@ -122,6 +122,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (page) {
                         3 -> Projects(library, stop)
+                        4 -> key(project.id) { Playlist(library, beat, open) }
                         0 -> {
                             Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                             val pulse = @Composable { Pulse(beat, beats, open, held, bpm) }
@@ -155,7 +156,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             Text(stringResource(R.string.tagline), color = Mint)
                         }
                     }
-                    if (advanced && page != 3) Diagnostics(rate, beats, bpm, frame)
+                    if (advanced && page < 3) Diagnostics(rate, beats, bpm, frame)
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
                     names.forEachIndexed { i, name ->

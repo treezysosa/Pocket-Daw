@@ -1,0 +1,109 @@
+package studio.pocket
+
+import java.io.*
+
+const val END = 16_000_000
+
+// One unit is a sixteenth note. Splits keep the source phase in offset.
+data class Clip(
+    val start: Int, val length: Int, val source: String = "",
+    val steps: Int = 1, val note: Int = 60, val offset: Int = 0,
+    val gain: Int = 80, val muted: Boolean = false, val reverse: Boolean = false,
+    val loop: Boolean = false, val fade: Boolean = false
+) {
+    val end get() = start + length
+    init {
+        require(start in 0 until END && length in 1..END - start && offset in 0..END)
+        require(steps in 0..65535 && note in 0..127 && gain in 0..150)
+        require(source.isEmpty() || source.matches(Regex("[a-f0-9]{64}")))
+    }
+    fun split(at: Int): List<Clip> {
+        require(at in start + 1 until end)
+        return listOf(copy(length = at - start),
+            copy(start = at, length = end - at, offset = offset + at - start))
+    }
+    fun joins(next: Clip) = end == next.start && offset + length == next.offset &&
+        next.copy(start = start, length = length, offset = offset) == this
+}
+
+data class Track(
+    val name: String, val color: Int, val clips: List<Clip> = emptyList(),
+    val mute: Boolean = false, val solo: Boolean = false, val gain: Int = 90, val pan: Int = 0
+) {
+    init {
+        require(name.isNotBlank() && name.length <= 40 && color in 0..7)
+        require(clips.size <= 2048 && gain in 0..150 && pan in -100..100)
+    }
+}
+
+data class SongLayout(
+    val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
+    val markers: Map<Int, String> = emptyMap()
+) {
+    init {
+        require(tracks.size in 1..64 && tracks.sumOf { it.clips.size } <= 2048)
+        require(markers.size <= 512 && markers.all { it.key in 0 until END && it.value.isNotBlank() && it.value.length <= 40 })
+    }
+
+    fun replace(index: Int, track: Track) = copy(tracks = tracks.toMutableList().apply { set(index, track) })
+
+    fun move(row: Int, index: Int, dest: Int, at: Int): SongLayout {
+        val source = tracks[row]
+        val clip = source.clips[index]
+        val moved = clip.copy(start = at.coerceIn(0, END - clip.length))
+        if (row == dest) return replace(row, source.copy(clips = source.clips.toMutableList().apply { set(index, moved) }))
+        val target = tracks[dest]
+        return replace(row, source.copy(clips = source.clips.toMutableList().apply { removeAt(index) }))
+            .replace(dest, target.copy(clips = target.clips + moved))
+    }
+
+    fun uses(hash: String) = tracks.any { t -> t.clips.any { it.source == hash } }
+
+    internal fun write(out: DataOutputStream) = with(out) {
+        writeInt(tracks.size)
+        for (t in tracks) {
+            writeUTF(t.name)
+            writeInt(t.color)
+            writeBoolean(t.mute)
+            writeBoolean(t.solo)
+            writeInt(t.gain)
+            writeInt(t.pan)
+            writeInt(t.clips.size)
+            for (c in t.clips) {
+                writeInt(c.start)
+                writeInt(c.length)
+                writeUTF(c.source)
+                writeInt(c.steps)
+                writeInt(c.note)
+                writeInt(c.offset)
+                writeInt(c.gain)
+                writeBoolean(c.muted)
+                writeBoolean(c.reverse)
+                writeBoolean(c.loop)
+                writeBoolean(c.fade)
+            }
+        }
+        writeInt(markers.size)
+        markers.forEach { (at, name) -> writeInt(at); writeUTF(name) }
+    }
+
+    companion object {
+        internal fun read(input: DataInputStream): SongLayout = with(input) {
+            fun count(max: Int) = readInt().also { require(it in 0..max) }
+            val tracks = List(count(64)) {
+                val name = readUTF()
+                val color = readInt()
+                val mute = readBoolean()
+                val solo = readBoolean()
+                val gain = readInt()
+                val pan = readInt()
+                val clips = List(count(2048)) {
+                    Clip(readInt(), readInt(), readUTF(), readInt(), readInt(), readInt(),
+                        readInt(), readBoolean(), readBoolean(), readBoolean(), readBoolean())
+                }
+                Track(name, color, clips, mute, solo, gain, pan)
+            }
+            SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap())
+        }
+    }
+}

@@ -36,6 +36,12 @@ class MainActivity : ComponentActivity() {
             NativeEngine.pause(held)
             return
         }
+        library.preparePlayback {
+            if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) startOutput(bpm)
+        }
+    }
+
+    private fun startOutput(bpm: Int) {
         rate = if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             NativeEngine.start(bpm)
         } else 0

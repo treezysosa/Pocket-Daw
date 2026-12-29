@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <oboe/Oboe.h>
 #include "metronome.hpp"
+#include "song.hpp"
+#include <fstream>
+#include <mutex>
 
 namespace {
 // Only the Android main thread opens and closes the stream.
@@ -11,16 +14,21 @@ static_assert(std::atomic<int>::is_always_lock_free);
 std::atomic<int> volume{100}, meter{4}, paused{0};
 std::atomic<int64_t> position{0};
 static_assert(std::atomic<int64_t>::is_always_lock_free);
+std::mutex stagingLock;
+pocket::Song staging;
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
+    pocket::Song song;
 public:
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
         auto* samples = static_cast<float*>(data);
         if (paused.load()) {
             std::fill_n(samples, count * 2, 0.f);
         } else {
+            const auto first = clock.position();
             clock.render(samples, count, volume.load() / 100.f);
+            song.mix(samples, count, first);
             position.store(clock.position());
         }
         callbacks.fetch_add(1, std::memory_order_relaxed);
@@ -58,6 +66,11 @@ public:
         paused.store(0);
         position.store(0);
         clock = pocket::Metronome(rate, bpm, meter.load());
+        {
+            std::lock_guard<std::mutex> lock(stagingLock);
+            song = std::move(staging);
+        }
+        song.setup(rate, bpm);
         if (stream->requestStart() == oboe::Result::OK) return rate;
         close();
         return 0;
@@ -100,4 +113,38 @@ Java_studio_pocket_NativeEngine_position(JNIEnv*, jobject) {
 extern "C" JNIEXPORT jint JNICALL
 Java_studio_pocket_NativeEngine_info(JNIEnv*, jobject, jint field) {
     return output.info(field);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(stagingLock);
+    staging = {};
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_wave(JNIEnv* env, jobject, jstring path, jlong offset,
+                                    jint bytes, jint channels, jint rate) {
+    if (channels < 1 || channels > 2 || bytes <= 0 || bytes > 67108864 ||
+        bytes % (channels * 2) || rate <= 0) return -1;
+    const char* name = env->GetStringUTFChars(path, nullptr);
+    if (!name) return -1;
+    std::ifstream file(name, std::ios::binary);
+    env->ReleaseStringUTFChars(path, name);
+    if (!file.seekg(offset)) return -1;
+    try {
+        pocket::Wave wave{channels, rate, std::vector<int16_t>(bytes / 2)};
+        if (!file.read(reinterpret_cast<char*>(wave.data.data()), bytes)) return -1;
+        std::lock_guard<std::mutex> lock(stagingLock);
+        staging.waves.push_back(std::move(wave));
+        return jint(staging.waves.size() - 1);
+    } catch (const std::bad_alloc&) { return -1; }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_clip(JNIEnv*, jobject, jint start, jint length, jint offset,
+    jint source, jint steps, jint note, jint gain, jint pan, jboolean reverse, jboolean loop, jboolean fade) {
+    std::lock_guard<std::mutex> lock(stagingLock);
+    if (source >= int(staging.waves.size())) return;
+    staging.regions.push_back({start, length, offset, source, steps, note, gain, pan,
+                               bool(reverse), bool(loop), bool(fade)});
 }

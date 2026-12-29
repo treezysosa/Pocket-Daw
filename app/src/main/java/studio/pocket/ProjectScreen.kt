@@ -89,7 +89,8 @@ internal fun Projects(library: Library, stop: () -> Unit) {
                     relink = file.hash
                     audio.launch(arrayOf("*/*"))
                 }) { Text("Relink") }
-                TextButton({ library.update(p.copy(assets = p.assets - file)) }) { Text("Detach") }
+                if (p.arrangement.uses(file.hash)) Text("In use", color = Mint)
+                else TextButton({ library.update(p.copy(assets = p.assets - file)) }) { Text("Detach") }
             }
         }
         OutlinedButton({ relink = null; audio.launch(arrayOf("audio/*")) },

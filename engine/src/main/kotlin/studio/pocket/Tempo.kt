@@ -11,6 +11,10 @@ value class Tempo(val bpm: Int) {
 
 object NativeEngine {
     init { System.loadLibrary("pocket") }
+    external fun clearSong()
+    external fun wave(path: String, offset: Long, bytes: Int, channels: Int, rate: Int): Int
+    external fun clip(start: Int, length: Int, offset: Int, wave: Int, steps: Int, note: Int,
+        gain: Int, pan: Int, reverse: Boolean, loop: Boolean, fade: Boolean)
     external fun start(bpm: Int): Int
     external fun configure(beats: Int, level: Int)
     external fun pause(hold: Boolean)

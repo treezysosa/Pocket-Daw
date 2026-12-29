@@ -37,6 +37,55 @@ class Library(app: Application) : AndroidViewModel(app) {
     }
 
     private var recovered = false
+    private val past = mutableStateListOf<SongLayout>()
+    private val future = mutableStateListOf<SongLayout>()
+    val canUndo get() = past.isNotEmpty()
+    val canRedo get() = future.isNotEmpty()
+
+    fun arrange(next: SongLayout) {
+        if (busy || current.arrangement == next) return
+        if (past.size == 64) past.removeAt(0)
+        past.add(current.arrangement)
+        future.clear()
+        edit(current.copy(arrangement = next))
+    }
+
+    fun history(undo: Boolean) {
+        val from = if (undo) past else future
+        val to = if (undo) future else past
+        if (busy || from.isEmpty()) return
+        to.add(current.arrangement)
+        edit(current.copy(arrangement = from.removeAt(from.lastIndex)))
+    }
+
+    private fun <T> background(task: () -> T, done: (T) -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { writer.withLock { task() } }
+                busy = false
+                done(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = e.message ?: "Cannot read audio. Choose a 16-bit PCM WAV."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun preparePlayback(done: () -> Unit) {
+        val snapshot = current
+        background({ store.prepare(snapshot) }) { done() }
+    }
+
+    fun waveLength(asset: Asset, done: (Int) -> Unit) {
+        val bpm = current.bpm
+        background({ Wave.inspect(store.mediaFile(asset)).steps(bpm) }, done)
+    }
+
 
     fun edit(p: Project) {
         if (busy || current == p) return
@@ -81,6 +130,11 @@ class Library(app: Application) : AndroidViewModel(app) {
                         if (before.isNotEmpty()) store.save(result)
                         result to result.first().assets.filterNot(store::available).toSet()
                     }
+                }
+                if (before.firstOrNull()?.id != next.first().id ||
+                    before.firstOrNull()?.assets != next.first().assets) {
+                    past.clear()
+                    future.clear()
                 }
                 items = next
                 missing = lost

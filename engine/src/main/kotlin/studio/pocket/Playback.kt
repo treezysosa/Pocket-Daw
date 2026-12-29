@@ -1,0 +1,67 @@
+package studio.pocket
+
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.math.ceil
+
+data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: Int) {
+    fun steps(bpm: Int) = ceil(bytes.toDouble() * bpm / (2 * channels * rate * 15)).toInt().coerceIn(1, END)
+
+    companion object {
+        fun inspect(file: File): Wave = RandomAccessFile(file, "r").use { f ->
+            fun int() = Integer.reverseBytes(f.readInt())
+            fun short() = java.lang.Short.reverseBytes(f.readShort()).toInt()
+            val error = "Choose a 16-bit PCM WAV file (mono or stereo)."
+            require(f.readInt() == 0x52494646) { error }
+            int()
+            require(f.readInt() == 0x57415645) { error }
+            var rate = 0
+            var channels = 0
+            while (f.filePointer + 8 <= f.length()) {
+                val tag = f.readInt()
+                val size = int()
+                val pos = f.filePointer
+                require(size >= 0 && pos + size <= f.length()) { "Damaged WAV file" }
+                when (tag) {
+                    0x666d7420 -> {
+                        require(size >= 16 && short() == 1) { error }
+                        channels = short()
+                        rate = int()
+                        int()
+                        require(channels in 1..2 && rate in 8000..192000 &&
+                            short() == channels * 2 && short() == 16) { error }
+                    }
+                    0x64617461 -> {
+                        require(channels > 0 && size in 1..67108864 && size % (2 * channels) == 0) { error }
+                        return Wave(rate, channels, pos, size)
+                    }
+                }
+                f.seek(pos + size + size % 2)
+            }
+            error(error)
+        }
+    }
+}
+
+// Build a complete snapshot off the callback thread. Media is shared between duplicate clips.
+fun ProjectStore.prepare(p: Project) {
+    NativeEngine.clearSong()
+    val sources = mutableMapOf<String, Int>()
+    val solo = p.arrangement.tracks.any { it.solo }
+    for (track in p.arrangement.tracks) {
+        if (track.mute || (solo && !track.solo)) continue
+        for (c in track.clips) {
+            if (c.muted) continue
+            val index = if (c.source.isEmpty()) -1 else sources.getOrPut(c.source) {
+                val asset = p.assets.firstOrNull { it.hash == c.source } ?: error("Missing media reference")
+                require(available(asset)) { "Relink ${asset.name} in Projects." }
+                val file = mediaFile(asset)
+                val w = Wave.inspect(file)
+                NativeEngine.wave(file.path, w.offset, w.bytes, w.channels, w.rate)
+                    .also { check(it >= 0) { "Cannot load ${asset.name}" } }
+            }
+            NativeEngine.clip(c.start, c.length, c.offset, index, c.steps, c.note,
+                track.gain * c.gain, track.pan, c.reverse, c.loop, c.fade)
+        }
+    }
+}

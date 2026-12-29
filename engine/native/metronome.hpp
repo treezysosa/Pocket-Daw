@@ -13,6 +13,7 @@ public:
     Metronome(int rate, int bpm, int beats = 4) : rate(rate), bpm(bpm), meter(beats) {}
     int64_t position() const { return frame; }
     void render(float* stereo, int count, float target = 1.f) noexcept {
+        if (frame == 0) gain = target;
         const int length = rate / 40;
         for (int i = 0; i < count; ++i, ++frame) {
             if (frame == next) {

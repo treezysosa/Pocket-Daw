@@ -21,7 +21,8 @@ data class Project(
     val volume: Int = 80,
     val mute: Boolean = false,
     val assets: List<Asset> = emptyList(),
-    val id: String = UUID.randomUUID().toString()
+    val id: String = UUID.randomUUID().toString(),
+    val arrangement: SongLayout = SongLayout()
 ) {
     init {
         require(name.isNotBlank() && name.length <= 60 && name.none { it.isISOControl() })
@@ -42,7 +43,7 @@ private fun encode(items: List<Project>): ByteArray {
     val bytes = ByteArrayOutputStream()
     DataOutputStream(bytes).use { out ->
         out.writeUTF("PSDAW")
-        out.writeInt(1)
+        out.writeInt(2)
         out.writeInt(items.size)
         for (p in items) {
             out.writeUTF(p.id)
@@ -53,6 +54,7 @@ private fun encode(items: List<Project>): ByteArray {
             out.writeBoolean(p.mute)
             out.writeInt(p.assets.size)
             p.assets.forEach { out.writeUTF(it.name); out.writeUTF(it.hash) }
+            p.arrangement.write(out)
             require(bytes.size() <= MAX_METADATA - 8) { "Project index is full" }
         }
         out.writeLong(CRC32().apply { update(bytes.toByteArray()) }.value)
@@ -67,11 +69,13 @@ private fun decode(bytes: ByteArray): List<Project> {
     val input = DataInputStream(bytes.inputStream())
     with(input) {
         require(readUTF() == "PSDAW")
-        if (readInt() != 1) throw FutureVersion()
+        val version = readInt()
+        if (version !in 1..2) throw FutureVersion()
         val items = List(readInt().also { require(it in 1..1000) }) {
             val id = readUTF()
             Project(readUTF(), readInt(), readInt(), readInt(), readBoolean(),
-                List(readInt().also { require(it in 0..64) }) { Asset(readUTF(), readUTF()) }, id)
+                List(readInt().also { require(it in 0..64) }) { Asset(readUTF(), readUTF()) }, id,
+                if (version == 1) SongLayout() else SongLayout.read(input))
         }
         require(readLong() == crc && read() == -1 && items.distinctBy { it.id }.size == items.size)
         return items
@@ -126,6 +130,8 @@ class ProjectStore(private val root: File) {
             media.listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
         }
     }
+
+    fun mediaFile(asset: Asset) = File(media, asset.hash)
 
     fun available(asset: Asset) = File(media, asset.hash).isFile
 

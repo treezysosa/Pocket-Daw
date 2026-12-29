@@ -1,3 +1,4 @@
+#include "song.hpp"
 #include "metronome.hpp"
 #include <vector>
 #include <algorithm>
@@ -42,4 +43,18 @@ int main() {
     assert(std::abs(triple[144000 + 2]) < 1e-6f);
     click.render(triple.data(), 96000, 1.f);
     assert(triple[144000 + 2] > 0.01f);
+    pocket::Song song;
+    song.waves.push_back({1, 48000, {16384, -8192, 0}});
+    song.regions.push_back({1, 1, 0, 0, 0, 0, 10000, -100, false, true, false});
+    song.regions.push_back({1, 1, 0, 0, 0, 0, 10000, 100, true, false, false});
+    song.regions.push_back({2, 16, 0, -1, 1, 60, 8000, 0, false, false, false});
+    song.setup(48000, 120);
+    std::vector<float> mix(48000), blocks(48000);
+    song.mix(mix.data(), 24000, 0);
+    assert(mix[11998] == 0 && mix[12000] == .5f && mix[12001] == 0);
+    assert(mix[12005] == .5f && mix[12006] == .5f && mix[12007] == 0);
+    assert(mix[24100] != 0 && mix[24100] == mix[24101] && mix[36100] == 0);
+    for (int i = 0; i < 24000; i += 127)
+        song.mix(blocks.data() + 2*i, std::min(127, 24000 - i), i);
+    assert(mix == blocks);
 }

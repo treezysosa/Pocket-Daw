@@ -6,6 +6,8 @@ import org.junit.Test
 class BridgeTest {
     @Test fun outputProcessesBuffers() {
         try {
+            NativeEngine.clearSong()
+            NativeEngine.clip(0, 16, 0, -1, 1, 60, 8000, 0, false, false, false)
             check(NativeEngine.start(120) > 0)
             repeat(100) {
                 if (NativeEngine.callbackCount() >= 3) {

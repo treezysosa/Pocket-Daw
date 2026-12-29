@@ -1,0 +1,81 @@
+#pragma once
+#include "clock.hpp"
+#include <algorithm>
+#include <vector>
+
+namespace pocket {
+struct Wave {
+    int channels, rate;
+    std::vector<int16_t> data;
+};
+
+struct Region {
+    int step, length, offset, source, mask, note, gain, pan;
+    bool reverse, loop, fade;
+    int64_t begin = 0, end = 0;
+    double phase = 0;
+};
+
+struct Song {
+    std::vector<Wave> waves;
+    std::vector<Region> regions;
+    int rate = 48000;
+    double stepFrames = 6000;
+
+    void setup(int hz, int tempo) {
+        rate = hz;
+        stepFrames = 15.0 * hz / tempo;
+        for (auto& c : regions) {
+            c.begin = frameAtTick(c.step * 240LL, tempo, hz);
+            c.end = frameAtTick((c.step + c.length) * 240LL, tempo, hz);
+            c.phase = 6.283185307179586 * 440 * std::exp2((c.note - 69) / 12.0) / hz;
+        }
+        std::sort(regions.begin(), regions.end(), [](auto& a, auto& b) { return a.begin < b.begin; });
+    }
+
+    void mix(float* out, int count, int64_t frame) const noexcept {
+        for (const auto& c : regions) {
+            if (c.begin >= frame + count) break;
+            if (c.end <= frame) continue;
+            const float gain = c.gain / 10000.f;
+            const float left = gain * (1 - std::max(0, c.pan) / 100.f);
+            const float right = gain * (1 + std::min(0, c.pan) / 100.f);
+            const auto stop = std::min(frame + count, c.end);
+            for (auto f = std::max(c.begin, frame); f < stop; ++f) {
+                const double pos = f - c.begin + c.offset * stepFrames;
+                float l, r;
+                if (c.source < 0) {
+                    const auto n = int64_t(pos / stepFrames);
+                    const int step = int(n % 16);
+                    if (!(c.mask & (1 << (c.reverse ? 15 - step : step)))) continue;
+                    const double t = pos - n * stepFrames;
+                    const double env = std::min(1., t * 500 / rate) * (1 - t / stepFrames);
+                    l = r = float(.34 * env * env * std::sin(t * c.phase));
+                } else {
+                    const auto& w = waves[c.source];
+                    const int size = int(w.data.size()) / w.channels;
+                    double x = pos * w.rate / rate;
+                    if (!c.loop && x >= size) break;
+                    if (c.loop) x = std::fmod(x, size);
+                    const int k = int(x);
+                    auto sample = [&](int channel) {
+                        auto read = [&](int i) {
+                            return w.data[(c.reverse ? size - 1 - i : i) * w.channels + channel];
+                        };
+                        int a = read(k), b = read(std::min(k + 1, size - 1));
+                        return float((a + (b - a) * (x - k)) / 32768.);
+                    };
+                    l = sample(0);
+                    r = sample(w.channels - 1);
+                }
+                const auto i = 2 * (f - frame);
+                const auto edge = std::min(f - c.begin, c.end - f - 1);
+                const float env = c.fade ? float(std::min(1., edge / stepFrames)) : 1.f;
+                out[i] += l * left * env;
+                out[i + 1] += r * right * env;
+            }
+        }
+        for (int i = 0; i < 2 * count; ++i) out[i] = std::clamp(out[i], -1.f, 1.f);
+    }
+};
+}
