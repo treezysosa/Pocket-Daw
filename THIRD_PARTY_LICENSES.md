@@ -10,3 +10,5 @@
 | Android NDK libc++ | Native runtime | [Apache 2.0 with LLVM exceptions](https://libcxx.llvm.org/) |
 
 No bundled recordings, musical works or third-party presets. Before distribution review the resolved release runtime classpath, include applicable notices and license texts, and record provenance for each future sound pack.
+
+Phase 8 uses original oscillator, percussion, filter, sample analysis and playback code. The built-in pluck is synthesized in memory. The starter patch settings and Meridian program models use no external samples, SoundFonts or third-party DSP dependencies.

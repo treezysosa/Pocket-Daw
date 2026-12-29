@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. The full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -48,7 +48,7 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 ### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 4. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 5. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -86,3 +86,14 @@ Open **Rack** and tap steps on the Kick, Snare, Hat, Open hat, Clap, Tom, Bass a
 - With playback stopped, choose **To piano roll → Create clips** to copy the first pass into new playlist tracks at bar one. The rack switches off to prevent doubled playback. Select a new clip and open **Piano roll** to edit individual hits. Use Undo to reverse the conversion.
 
 Version 4 of .psdaw stores the rack after timeline markers and adds a voice and pan value to each note. Versions 1–3 load with an empty rack and their previous note sound. Export a separate backup before moving projects to a new build.
+
+## Play an instrument
+
+1. Stop transport, open Playlist and select a track. Tap Instruments. Existing notes and step patterns use the selected sound. Detach restores their previous voices. Audio clips play unchanged.
+2. Pick Flux Mini for a two-wave synth, Citron for mono bass, Halo for layered saws or Prism for three oscillators. Choose a preset and tap the keys to preview. Scroll for envelope, filter and voice controls. Save preset keeps a copy in the current project.
+3. For drums choose Volt. Tap Step entry, play the pads, then tap Insert to place a sixteenth-note sequence at the Playlist cursor. Return to Playlist and press Play. Open the inserted clip in Piano roll for timing, velocity, editing and MIDI export. Leaving the editor discards uninserted taps.
+4. For samples, attach a mono or stereo 16-bit PCM WAV in Projects. Choose Atlas, Mosaic or Volt and select the file in the zone controls. Atlas maps keyboard and velocity ranges. Layer duplicates the selected zone. Overlapping zones play together unless Round robin is on. A shared nonzero choke group cuts off earlier hits.
+5. In Mosaic select the source for a zone, then choose equal slices, detected transients or cuts at the project beat interval. These operations replace the entire slice map. Tap a pad to select a slice, then adjust its start, end, pitch, gain or playback direction. Start and end run from 0 to 10000 across the file.
+6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
+
+Save a backup before opening an older project. This build reads schemas 1–5 and writes version 5. Earlier builds cannot open version 5.

@@ -9,7 +9,7 @@
 | 5 | Playlist | Core editor and playback verified on Android 15 emulator |
 | 6 | Piano roll | Core note editor, playback and clip MIDI verified |
 | 7 | Channel rack | Live rack, sequencing, routing and conversion verified |
-| 8 | Instruments | Pending |
+| 8 | Instruments | Eight core engines, release and preset recall verified |
 | 9 | Library | Pending |
 | 10 | Effects | Pending |
 | 11 | Mixer | Pending |
@@ -51,3 +51,11 @@ All 17 local JVM tests passed, including independent Java Sound interoperability
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52590121611) passed for 00b0f60. The Android 15 walkthrough covered step entry, repeat editing, quick fills, pattern duplication, chain playback, length changes, paging, mixer access and conversion into playlist clips. Instrumentation verified live rack output with the metronome muted. Phone and tablet screenshots are in studio-screens.
 
 All 23 local JVM tests passed, including probability, swing, routing, version 3 note migration, project archives, late repeats and a 9216-hit conversion. Native tests verified eight voices, loop timing, buffer consistency and switching live sequences. Physical device latency and sustained high-load performance are still unverified.
+
+## Phase 8 Instruments
+
+[Android verification for 84dd825](https://github.com/treezysosa/Pocket-Daw/actions/runs/52596643907) passed. Native checks covered finite output, note release and 128 distinct Meridian energy measurements. The 26 JVM tests included version 5 preset persistence, layering, round robin, voice limits and MIDI program changes. The local debug APK passed signature verification.
+
+On the Android 15 x86_64 emulator all eight default patches produced nonzero PCM and silent tails. Tests checked WAV slicing, pitch analysis and Oboe playback after an isolated preview. The UI walkthrough auditioned Flux Mini and inserted a Volt step clip. See [debug APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52596643907/artifacts/18176568778) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52596643907/artifacts/18177487652) while retained.
+
+This verifies core instrument acceptance. See KNOWN_ISSUES.md for remaining advanced features and hardware testing. Phase 9 library work is pending.

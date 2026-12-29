@@ -20,7 +20,7 @@
 ## Piano Roll limits
 
 - The grid uses 960 ticks per quarter note. Step-to-note conversion accepts clips up to 8192 sixteenth notes. The editor supports 8192 notes per clip and the playback snapshot supports 65,536 audible note events, subject to device performance and project storage limits. Dense chords can clip at high levels. Lower track gain if needed.
-- MIDI import accepts metrical type 0 and 1 files up to 8 MiB of track data. Imported tracks merge into one clip, retaining note channels. Tempo maps, bank and program selection, sustain, arbitrary CC curves, SysEx, text, SMPTE and type 2 are not imported. Export covers the current clip. Back up the source MIDI for full fidelity.
+- MIDI import accepts metrical type 0 and 1 files up to 8 MiB of track data. Imported tracks merge into one clip, retaining note channels. Tempo maps, bank LSB, sustain, arbitrary CC curves, SysEx, text, SMPTE and type 2 are not imported. Export covers the current clip. Back up the source MIDI for full fidelity.
 - Pitch bend assumes ±2 semitones. Modulation (CC1), channel pressure and bend are note-on snapshots. They do not capture continuous gestures. MIDI channels share controller state, so overlapping notes with different expression on one channel can sound different in other software. The preview uses pitch and velocity. Audition the full arrangement for modulation and pressure.
 - Scale and view settings are editor preferences for the current session. Scale lock leaves existing and imported notes unchanged. A split sustained note retriggers at the split. Editing a trimmed clip converts only the visible section.
 
@@ -30,3 +30,11 @@
 - Projects hold 16 rack patterns and a 32-entry chain. The rack starts at bar one. The loop toggle affects the rack only. Live changes apply on an audio buffer boundary and can change a sounding hit.
 - Timing is constrained to the pattern so all ratchets fit. Conversion captures one pass with probability, mute, solo, level and pan applied. It supports up to 65,536 hits subject to playlist, project metadata and playback limits. Dense lanes split across clips after 8192 notes. MIDI export preserves notes but does not embed the native rack sounds.
 - ARM64 phones, hardware latency, touch response and sustained playback under heavy load remain unverified.
+
+## Instrument limits
+
+- Meridian synthesizes approximations in 16 program families. Channel 10 maps to a limited percussion set. CC0 banks 0–3 vary gain. Full GM conformance and SoundFont playback are unverified or unavailable.
+- Previews play one note at a time for up to 1.5 seconds. The arrangement supports polyphony. The editor captures steps, with live multitouch performance, pad banks, note repeat and per-pad mixer routing still pending. A choke or stolen voice can shorten a release.
+- Each track has one patch with up to 128 zones. Projects allow 64 named presets. Assigning a patch to a legacy step pattern longer than 8192 steps requires splitting it first. Playback has a 65,536 event budget including layers.
+- WAVs load into memory. Analysis estimates pitch from the opening 125 ms and tempo from median transient spacing. Silence, chords and irregular attacks can mislead these estimates. Beat slicing starts at file zero. Pitch changes use resampling. Independent time stretching, automatic tempo sync and dragging slices to the timeline remain pending.
+- The 19 starter settings and original synthesis models are separate from the planned Phase 9 sound library. Physical device latency, instrument timbre and high-polyphony performance need listening and stress tests.

@@ -30,3 +30,7 @@ Build in numerical order. At each milestone run native tests, JVM tests, an Andr
 The app owns Android lifecycles, device access, JNI bindings and Compose. The engine module owns timing and portable DSP. Keep UI, storage, locks and allocation out of callbacks. Pass immutable state or bounded commands to the render thread. Request permissions at point of use. Keep projects local unless explicitly shared.
 
 Require verified Android ARM64 integration before offering VST3 and verified desktop interoperability before offering FLP. Use native modules and stems plus MIDI as planned alternatives. IAA and Audiobus are Apple-specific.
+
+## Instrument validation
+
+Check version 5 patch and zone persistence, MIDI program snapshots, note stealing, round robin and all eight native audio paths. Exercise sample playback with generated PCM, verify preview isolation from the transport and insert a pad sequence in Playlist. Track remaining mapping, performance and time-stretch work in KNOWN_ISSUES.md. Audit the larger library separately during Phase 9.
