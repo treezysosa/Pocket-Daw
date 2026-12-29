@@ -224,6 +224,13 @@ try:
     tap("Insert 1 steps")
     tap("‹ Playlist")
     find("Timeline, 7 tracks, 9 clips")
+    tap("Instruments")
+    tap("Sounds")
+    find("1200 sounds")
+    tap("Hear")
+    capture("library")
+    tap("Load")
+    find("Three oscillators")
 except Exception:
     capture("failure")
     print(adb("logcat", "-d", "-b", "crash").decode()[-4000:])

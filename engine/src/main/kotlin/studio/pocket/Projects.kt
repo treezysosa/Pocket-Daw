@@ -86,7 +86,7 @@ private fun decode(bytes: ByteArray): List<Project> {
 class ProjectStore(private val root: File) {
     private val index = File(root, "projects")
     private val previous = File(root, "previous")
-    private val media = File(root, "media")
+    internal val media = File(root, "media")
     var recovered = false
         private set
 

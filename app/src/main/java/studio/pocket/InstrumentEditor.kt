@@ -58,8 +58,14 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
     val patch = track.patch
     val hear = rememberPreview(library, open)
     fun applyPatch(value: Patch?) = library.arrange(a.replace(row, track.copy(patch = value)))
+    var browsing by remember { mutableStateOf(false) }
+    if (browsing && !open) {
+        SoundBrowser(library,row) { browsing = false }
+        return
+    }
     Tools {
         Tool("‹ Playlist", click = exit)
+        Tool("Sounds", !open) { browsing = true }
         Text(track.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         if (patch != null) Tool("Detach", !open) { applyPatch(null) }
     }

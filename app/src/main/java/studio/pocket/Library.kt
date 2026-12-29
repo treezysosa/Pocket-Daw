@@ -206,4 +206,49 @@ class Library(app: Application) : AndroidViewModel(app) {
         }
         listOf(next) + old.drop(1)
     }
+
+    fun importSounds(uri: Uri) = transaction("Sound pack added to project media.") { old ->
+        val updated = requireNotNull(resolver.openInputStream(uri)).use { store.importPack(old.first(),it) }
+        listOf(updated) + old.drop(1)
+    }
+
+    fun exportSounds(uri: Uri) = transaction("WAV pack exported.") { old ->
+        requireNotNull(resolver.openOutputStream(uri,"wt")).use { store.exportPack(old.first(),it) }
+        old
+    }
+
+    suspend fun previewSound(project: Project, sound: Sound): ShortArray {
+        if (sound.drum < 0) return renderPreview(project,sound.patch ?: samplePatch(requireNotNull(sound.asset)),
+            Note(0,PPQ,sound.key))
+        return withContext(Dispatchers.IO) {
+            val bytes = getApplication<Application>().assets.open("drums/${sound.drum}.wav").use { it.readBytes() }
+            // Our generated WAVs are mono PCM16 at 24 kHz with a canonical 44-byte header.
+            val data = java.nio.ByteBuffer.wrap(bytes,44,bytes.size-44)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+            ShortArray(data.remaining()*4) { (data[it/4].toInt()/2).toShort() }
+        }
+    }
+
+    fun useSound(sound: Sound, row: Int) {
+        if (sound.drum < 0) {
+            val a = current.arrangement
+            arrange(a.replace(row,a.tracks[row].copy(patch = sound.patch ?: samplePatch(requireNotNull(sound.asset)))))
+            return
+        }
+        transaction("Loaded ${sound.name} at C2. The WAV is available in project media.") { old ->
+            val p = old.first()
+            val bytes = getApplication<Application>().assets.open("drums/${sound.drum}.wav").use { it.readBytes() }
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it) }
+            val next = if (p.assets.any { it.hash == hash }) p else
+                store.attach(p,sound.name+".wav",bytes.inputStream())
+            val a = next.arrangement
+            val patch = samplePatch(next.assets.first { it.hash == hash })
+            listOf(next.copy(arrangement = a.replace(row,a.tracks[row].copy(patch = patch)))) + old.drop(1)
+        }
+    }
+
+    private fun samplePatch(asset: Asset) = Patch(Instrument.ATLAS,
+        mapOf(Param.ATTACK to 0, Param.SUSTAIN to 100, Param.CUTOFF to 100),
+        listOf(Zone(asset.hash,root = 36)))
 }
