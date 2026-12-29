@@ -2,8 +2,8 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Foundation | In progress |
-| 2 | Oboe transport | Pending |
+| 1 | Foundation | Local build and host tests passed |
+| 2 | Oboe transport | In progress |
 | 3 | Transport and navigation | Pending |
 | 4 | Versioned  | Pending |
 | 5 | Playlist | Pending |
