@@ -7,7 +7,7 @@
 | 3 | Transport and navigation | Studio shell verified on Android 15 emulator |
 | 4 | Versioned .psdaw projects | Storage tests and Android 15 restart walkthrough passed |
 | 5 | Playlist | Core editor and playback verified on Android 15 emulator |
-| 6 | Piano roll | Pending |
+| 6 | Piano roll | Core note editor, playback and clip MIDI verified |
 | 7 | Channel rack | Pending |
 | 8 | Instruments | Pending |
 | 9 | Library | Pending |
@@ -39,3 +39,9 @@ Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 an
 ## Phase 5 playlist
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52485822363) passed for 0fc379c. The emulator exercised pattern creation, duplication, splitting, undo, redo, playback, adding a marker and resizing a second lane’s clip. Instrumentation verified a known WAV signal level in the native callback after a split and archive round trip. Host tests cover block-size consistency, stereo pan, reverse, looping, project migration, marker persistence and cross-track movement. Physical speaker output, latency and multitouch behavior require device testing. See KNOWN_ISSUES.md for advanced features still pending.
+
+## Phase 6 Piano Roll
+
+[Android 15 verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52491750558) passed for the app at 59951b9. The walkthrough exercised note drawing, overlapping notes, length, history, scale lock, velocity, half time, reopening, MIDI options and transport playback. Instrumentation checked the output level of a type 1 MIDI note through the native audio callback. Phone and tablet captures are in studio-screens.
+
+All 17 local JVM tests passed, including independent Java Sound interoperability checks for MIDI types 0 and 1, conversion from 480 PPQ, all 128 pitches, expression snapshots and prior project versions. Native tests compared polyphonic output across block sizes. Physical devices, Android document-provider file selection and external DAW playback still need testing. Continuous controller curves are pending.

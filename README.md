@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. Arrange synth patterns and PCM WAV clips alongside a metronome. The piano roll, full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Arrange synth patterns and PCM WAV clips alongside a metronome. The Piano Roll adds polyphonic notes and MIDI file exchange. The full instrument collection, recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -46,9 +46,9 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 **Export .psdaw** bundles the current project and audio into one portable archive using Android’s file picker. Choose a new filename and keep backups outside the app before uninstalling or changing debug signing keys. **Import** opens a new copy and preserves existing projects. For offline use choose local device storage.
 
-### Project formats v1 and v2
+### Project formats v1–v3
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 2. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 3. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -63,3 +63,14 @@ A .psdaw file is a ZIP with a binary project entry first, followed by media entr
 7. Choose **Marker** at the cursor for a section name or custom label. At the same position you can rename or remove it. Undo and redo cover the last 64 arrangement changes during the session. Switching projects or changing the media list resets history.
 
 Project autosave and .psdaw export include the arrangement. Media referenced by a clip stays attached until the clip is removed.
+
+## Piano Roll
+
+1. Stop playback and open **Playlist**. Tap a blank lane, then **Piano roll** to create a new clip. To edit an existing pattern, tap the pattern first. A step pattern keeps its original playback until the first note edit converts the visible section to a polyphonic clip.
+2. Tap the keyboard to audition pitches. **Draw** adds notes and lets you drag them in time or pitch. Drag the right edge to resize. **Select** toggles notes in a group. **Erase** removes individual notes.
+3. Swipe the horizontal tool rows to see all actions. Use the octave buttons for pitches 0–127 and the arrows below the grid to change the time window. The snap menu includes straight, triplet and free timing. Length sets the duration of new notes independently.
+4. Open the scale name to pick a key, a preset or custom intervals. Scale lock restricts new pitches and transpositions. The keys highlighted at the ruler cursor show notes sounding at that position. Translucent blocks show other clips.
+5. Tap below the notes to edit velocity at the nearest onset. For a chord, select the desired note first. Tap **Velocity** to cycle through pitch bend, modulation, channel pressure and velocity. These are values at note onset.
+6. Select notes to copy, duplicate, transpose, quantize, adjust length, mute or delete. Tap the ruler to set the paste point. **Tools** offers swing, humanization, half or double time, strumming and arpeggiation. Undo and redo share the playlist history.
+7. Choose **MIDI** to merge a Standard MIDI File into the current clip, or export its audible notes as type 0 or 1. Import starts at the clip origin. Type 1 export uses a timing track and one note track per active MIDI channel. Import uses project tempo and meter.
+8. Play starts the arrangement from the beginning. Return to the playlist with the back arrow. Project autosave includes your note edits.

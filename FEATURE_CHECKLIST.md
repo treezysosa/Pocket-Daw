@@ -5,7 +5,7 @@
 - [x] 3. Transport and navigation. Exercise both modes in portrait, landscape, tablet and foldable layouts.
 - [x] 4. Versioned .psdaw files. Round-trip assets, recover interrupted atomic saves and relink missing media.
 - [x] 5. Playlist. Arrange, resize, split and undo audio and pattern clips against a snapped timeline with markers.
-- [ ] 6. Piano roll. Verify all pitches, scale lock, expressive controls and type 0/1 MIDI round trips.
+- [x] 6. Piano roll. Verify all pitches, scale lock, expressive controls and type 0/1 MIDI round trips.
 - [ ] 7. Channel rack. Check variable lengths, swing, ratchets, probability and note conversion.
 - [ ] 8. Instruments. Audition subtractive, multisample, GM, acid, saw ensemble, slicer, triple oscillator and drum engines. Check note release and preset recall.
 - [ ] 9. Library. Audit provenance and uniqueness of 1200 sounds. Test offline search, preview and safe ZIP handling.
