@@ -16,7 +16,9 @@ internal class Audition {
     fun play(n: Note) {
         close()
         if (n.muted) return
-        val samples = audition(n)
+        val samples = if (n.voice == 0) audition(n) else ShortArray(9600).also {
+            NativeEngine.auditionVoice(n.voice, n.key, n.velocity, it)
+        }
         val audio = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())

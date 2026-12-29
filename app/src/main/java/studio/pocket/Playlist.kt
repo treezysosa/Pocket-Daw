@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-private val colors = listOf(0xff64e6bf, 0xffad96ff, 0xffffb478, 0xff68cfff,
+internal val colors = listOf(0xff64e6bf, 0xffad96ff, 0xffffb478, 0xff68cfff,
     0xfffa88af, 0xffcee078, 0xffff8c79, 0xffa1b8dc).map { Color(it) }
 
 @Composable
@@ -197,11 +197,11 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
 }
 
 @Composable
-internal fun Editor(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Editor(title: String, close: () -> Unit, dismiss: String = "Cancel", content: @Composable ColumnScope.() -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp), content = content) },
-        confirmButton = { TextButton(close) { Text("Cancel") } })
+        confirmButton = { TextButton(close) { Text(dismiss) } })
 }
 
 @Composable

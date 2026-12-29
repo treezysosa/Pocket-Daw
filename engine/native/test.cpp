@@ -73,4 +73,32 @@ int main() {
     for (int i = 0; i < 24000; i += 113)
         chord.mix(blocks.data()+2*i, std::min(113,24000-i), i);
     assert(mix == blocks);
+    pocket::RackSequence kit;
+    kit.ticks = 720;
+    kit.loop = true;
+    kit.hits.push_back({0, 240, 1, 36, 127, -100, 100, 0, 65.4});
+    kit.hits.push_back({240, 120, 3, 42, 100, 100, 0, 1, 92.5});
+    std::fill(mix.begin(), mix.end(), 0);
+    std::fill(blocks.begin(), blocks.end(), 0);
+    kit.mix(mix.data(), 24000, 0, 44100, 137);
+    assert(mix[400] != 0 && mix[401] == 0 && mix[12000] == 0 && mix[12001] == 0);
+    pocket::RackPlayer player;
+    player.publish(kit);
+    for (int i = 0; i < 24000; i += 97)
+        player.render(blocks.data()+2*i, std::min(97,24000-i), i, 44100, 137);
+    assert(blocks == mix);
+    player.publish(kit);
+    player.publish({});
+    std::fill(blocks.begin(), blocks.end(), 0);
+    player.render(blocks.data(), 24000, 0, 44100, 137);
+    for (float v : blocks) assert(v == 0.f);
+    for (int voice = 1; voice <= 8; ++voice) {
+        double energy = 0;
+        for (int i = 0; i < 2000; ++i) {
+            float v = pocket::voiceSample(voice, 100, i, 1999-i, 48000);
+            assert(std::isfinite(v) && std::abs(v) < 1);
+            energy += v*v;
+        }
+        assert(energy > 0);
+    }
 }

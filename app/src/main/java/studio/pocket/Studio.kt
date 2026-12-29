@@ -52,7 +52,11 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
         }
     }
     val beat = if (open) frame * bpm / (60.0 * rate) else 0.0
-    val names = listOf("Home", "Mixer", "Settings", "Projects", "Playlist")
+    val rack = project.arrangement.rack
+    LaunchedEffect(rate, rack) {
+        if (open) library.refreshRack(rack)
+    }
+    val names = listOf("Home", "Mixer", "Settings", "Projects", "Playlist", "Rack")
     val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu, Icons.Default.Edit)
     BoxWithConstraints(Modifier.safeDrawingPadding().fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxHeight < 450.dp
@@ -63,7 +67,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     .verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
                     names.forEachIndexed { i, name ->
                         NavigationRailItem(page == i, { page = i },
-                            icon = { Icon(icons[i], null) }, label = { Text(name) },
+                            icon = { if (i == 5) RackIcon() else Icon(icons[i], null) }, label = { Text(name, fontSize = 11.sp, maxLines = 1) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Mint, selectedIconColor = Ink))
                     }
                 }
@@ -121,6 +125,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(page, project.id) { rememberScrollState() })
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (page) {
+                        5 -> key(project.id) { ChannelRack(library, beat, open) { page = 4 } }
                         3 -> Projects(library, stop)
                         4 -> key(project.id) { Playlist(library, beat, open) }
                         0 -> {
@@ -143,6 +148,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                 Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
                                 Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
                             }
+                            RackMixer(library)
                         }
                         2 -> {
                             Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -160,8 +166,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
                     names.forEachIndexed { i, name ->
-                        NavigationBarItem(page == i, { page = i }, icon = { Icon(icons[i], null) },
-                            label = { Text(name) }, colors = NavigationBarItemDefaults.colors(
+                        NavigationBarItem(page == i, { page = i }, icon = { if (i == 5) RackIcon() else Icon(icons[i], null) },
+                            label = { Text(name, fontSize = 11.sp, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = Mint, selectedIconColor = Ink))
                     }
                 }

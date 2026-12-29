@@ -40,7 +40,8 @@ data class Track(
 
 data class SongLayout(
     val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
-    val markers: Map<Int, String> = emptyMap()
+    val markers: Map<Int, String> = emptyMap(),
+    val rack: Rack = Rack()
 ) {
     init {
         require(tracks.size in 1..64 && tracks.sumOf { it.clips.size } <= 2048)
@@ -89,6 +90,7 @@ data class SongLayout(
         }
         writeInt(markers.size)
         markers.forEach { (at, name) -> writeInt(at); writeUTF(name) }
+        rack.write(out)
     }
 
     companion object {
@@ -106,13 +108,14 @@ data class SongLayout(
                         readInt(), readBoolean(), readBoolean(), readBoolean(), readBoolean(),
                         if (version < 3) null else when (val n = readInt()) {
                             -1 -> null
-                            in 0..NOTE_LIMIT -> List(n) { Note.read(input) }
+                            in 0..NOTE_LIMIT -> List(n) { Note.read(input, version) }
                             else -> error("Invalid note count")
                         })
                 }
                 Track(name, color, clips, mute, solo, gain, pan)
             }
-            SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap())
+            SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap(),
+                if (version >= 4) Rack.read(input) else Rack())
         }
     }
 }

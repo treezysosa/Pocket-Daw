@@ -89,6 +89,13 @@ class Library(app: Application) : AndroidViewModel(app) {
         }) { message = "MIDI file exported." }
     }
 
+    suspend fun refreshRack(rack: Rack) = withContext(Dispatchers.Default) {
+        writer.withLock {
+            ensureActive()
+            rack.publish()
+        }
+    }
+
     fun preparePlayback(done: () -> Unit) {
         val snapshot = current
         background({ store.prepare(snapshot) }) { done() }

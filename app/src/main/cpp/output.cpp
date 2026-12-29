@@ -16,10 +16,12 @@ std::atomic<int64_t> position{0};
 static_assert(std::atomic<int64_t>::is_always_lock_free);
 std::mutex stagingLock;
 pocket::Song staging;
+pocket::RackPlayer rack;
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
     pocket::Song song;
+    int outputRate = 48000, tempo = 120;
 public:
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
         auto* samples = static_cast<float*>(data);
@@ -28,6 +30,7 @@ public:
         } else {
             const auto first = clock.position();
             clock.render(samples, count, volume.load() / 100.f);
+            rack.render(samples, count, first, outputRate, tempo);
             song.mix(samples, count, first);
             float maximum = 0.f;
             for (int i = 0; i < count * 2; ++i)
@@ -69,6 +72,8 @@ public:
             ->setDataCallback(this);
         if (builder.openStream(stream) != oboe::Result::OK) return 0;
         const int rate = stream->getSampleRate();
+        outputRate = rate;
+        tempo = bpm;
         callbacks.store(0);
         peak.store(0);
         paused.store(0);
@@ -127,6 +132,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(stagingLock);
     staging = {};
+    rack.publish({});
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -159,7 +165,7 @@ Java_studio_pocket_NativeEngine_clip(JNIEnv*, jobject, jint start, jint length, 
 
 extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_tone(JNIEnv*, jobject, jlong tick, jint duration, jint key,
-    jint velocity, jint bend, jint modulation, jint pressure, jint gain, jint pan, jboolean fade) {
+    jint velocity, jint bend, jint modulation, jint pressure, jint gain, jint pan, jboolean fade, jint voice) {
     std::lock_guard<std::mutex> lock(stagingLock);
     pocket::Region tone{0, duration, 0, -2, 0, key, gain, pan, false, false, bool(fade)};
     tone.tick = tick;
@@ -167,5 +173,44 @@ Java_studio_pocket_NativeEngine_tone(JNIEnv*, jobject, jlong tick, jint duration
     tone.bend = bend;
     tone.modulation = modulation;
     tone.pressure = pressure;
+    tone.voice = voice;
     staging.regions.push_back(tone);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_rack(JNIEnv* env, jobject, jintArray data, jint ticks, jboolean loop) {
+    const int count = env->GetArrayLength(data);
+    if (count % 8 || count > 8 * 32 * 128 * 8 * 8 || ticks < 240 || ticks > 32 * 128 * 240) return;
+    pocket::RackSequence sequence;
+    sequence.ticks = ticks;
+    sequence.loop = loop;
+    if (count > 0) {
+        sequence.hits.reserve(count / 8);
+        auto* values = env->GetIntArrayElements(data, nullptr);
+        if (!values) return;
+        for (int i = 0; i < count; i += 8) {
+            const auto* v = values + i;
+            if (v[0] < 0 || v[0] >= ticks || v[1] < 1 || v[1] > 480 || v[1] > ticks - v[0]) continue;
+            sequence.hits.push_back({v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
+                440 * std::exp2((v[3] - 69.) / 12.)});
+        }
+        env->ReleaseIntArrayElements(data, values, JNI_ABORT);
+        std::sort(sequence.hits.begin(), sequence.hits.end(),
+            [](const auto& a, const auto& b) { return a.tick < b.tick; });
+    }
+    std::lock_guard<std::mutex> lock(stagingLock);
+    rack.publish(std::move(sequence));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_auditionVoice(JNIEnv* env, jobject, jint voice, jint key,
+                                              jint velocity, jshortArray target) {
+    const auto size = env->GetArrayLength(target);
+    auto* samples = env->GetShortArrayElements(target, nullptr);
+    if (!samples) return;
+    const double hz = 440 * std::exp2((key - 69.) / 12.);
+    for (int i = 0; i < size; ++i) {
+        samples[i] = jshort(pocket::voiceSample(voice, hz, i, size-i-1, 48000) * velocity * 200);
+    }
+    env->ReleaseShortArrayElements(target, samples, 0);
 }

@@ -9,14 +9,16 @@ const val STEP = PPQ / 4
 const val MAX_TICK = 0x0fffffff
 const val NOTE_LIMIT = 8192
 
-data class Note(
+data class Note @JvmOverloads constructor(
     val tick: Int, val duration: Int, val key: Int, val velocity: Int = 96,
     val channel: Int = 0, val bend: Int = 0, val modulation: Int = 0,
-    val pressure: Int = 0, val muted: Boolean = false
+    val pressure: Int = 0, val muted: Boolean = false,
+    val voice: Int = 0, val pan: Int = 0
 ) {
     val end get() = tick + duration
     init {
         require(tick in 0 until MAX_TICK && duration in 1..MAX_TICK - tick)
+        require(voice in 0..8 && pan in -100..100)
         require(key in 0..127 && velocity in 1..127 && channel in 0..15)
         require(bend in -8192..8191 && modulation in 0..127 && pressure in 0..127)
     }
@@ -31,14 +33,17 @@ data class Note(
         writeByte(modulation)
         writeByte(pressure)
         writeBoolean(muted)
+        writeByte(voice)
+        writeByte(pan)
     }
 
     fun quantize(grid: Int) = copy(tick = snapTick(tick, grid).coerceAtMost(MAX_TICK - duration))
 
     companion object {
-        internal fun read(input: DataInputStream) = with(input) {
+        internal fun read(input: DataInputStream, version: Int) = with(input) {
             Note(readInt(), readInt(), readUnsignedByte(), readUnsignedByte(), readUnsignedByte(),
-                readShort().toInt(), readUnsignedByte(), readUnsignedByte(), readBoolean())
+                readShort().toInt(), readUnsignedByte(), readUnsignedByte(), readBoolean(),
+                if (version >= 4) readUnsignedByte() else 0, if (version >= 4) readByte().toInt() else 0)
         }
     }
 }

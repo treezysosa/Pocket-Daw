@@ -90,6 +90,27 @@ class BridgeTest {
         }
     }
 
+    @Test fun liveRackReachesOutput() {
+        try {
+            NativeEngine.clearSong()
+            NativeEngine.configure(4, 0)
+            check(NativeEngine.start(120) > 0)
+            Thread.sleep(150)
+            assertEquals(0, NativeEngine.info(3))
+            val rack = Rack(patterns = listOf(Pattern(1).put(0, 0, Strike())))
+            rack.publish()
+            repeat(100) {
+                if (NativeEngine.info(3) > 1500) return
+                Thread.sleep(20)
+            }
+            error("Live rack did not reach the output")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.clearSong()
+            NativeEngine.configure(4, 100)
+        }
+    }
+
     @Test fun nativeTiming() {
         assertEquals(88200L, NativeEngine.frameAtTick(3840, 120, 44100))
     }

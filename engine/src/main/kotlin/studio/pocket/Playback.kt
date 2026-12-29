@@ -46,6 +46,7 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 // Build a complete snapshot off the callback thread. Media is shared between duplicate clips.
 fun ProjectStore.prepare(p: Project) {
     NativeEngine.clearSong()
+    p.arrangement.rack.publish()
     val sources = mutableMapOf<String, Int>()
     var count = 0
     val solo = p.arrangement.tracks.any { it.solo }
@@ -58,7 +59,8 @@ fun ProjectStore.prepare(p: Project) {
                     if (n.muted) continue
                     require(++count <= 65536) { "Playback supports 65,536 notes per song" }
                     NativeEngine.tone(c.start * STEP.toLong() + n.tick, n.duration, n.key,
-                        n.velocity, n.bend, n.modulation, n.pressure, track.gain * c.gain, track.pan, c.fade)
+                        n.velocity, n.bend, n.modulation, n.pressure, track.gain * c.gain,
+                        (track.pan + n.pan).coerceIn(-100, 100), c.fade, n.voice)
                 }
                 continue
             }

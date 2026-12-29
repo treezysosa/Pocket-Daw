@@ -1,5 +1,6 @@
 #pragma once
 #include "clock.hpp"
+#include "rack.hpp"
 #include <algorithm>
 #include <vector>
 
@@ -15,7 +16,7 @@ struct Region {
     int64_t begin = 0, end = 0;
     double phase = 0;
     int64_t tick = 0;
-    int velocity = 0, bend = 0, modulation = 0, pressure = 0;
+    int velocity = 0, bend = 0, modulation = 0, pressure = 0, voice = 0;
 };
 
 struct Song {
@@ -63,7 +64,10 @@ struct Song {
             for (auto f = std::max(c.begin, frame); f < stop; ++f) {
                 const double pos = f - c.begin + c.offset * stepFrames;
                 float l, r;
-                if (c.source == -2) {
+                if (c.voice != 0) {
+                    l = r = voiceSample(c.voice, c.phase * rate / 6.283185307179586,
+                        f - c.begin, c.end - f - 1, rate) * c.velocity / 127.f;
+                } else if (c.source == -2) {
                     const auto t = f - c.begin;
                     const double env = std::min({1., t * 250. / rate, (c.end - f - 1) * 120. / rate});
                     double angle = t * c.phase;
