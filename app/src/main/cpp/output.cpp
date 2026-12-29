@@ -156,3 +156,16 @@ Java_studio_pocket_NativeEngine_clip(JNIEnv*, jobject, jint start, jint length, 
     staging.regions.push_back({start, length, offset, source, steps, note, gain, pan,
                                bool(reverse), bool(loop), bool(fade)});
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_tone(JNIEnv*, jobject, jlong tick, jint duration, jint key,
+    jint velocity, jint bend, jint modulation, jint pressure, jint gain, jint pan, jboolean fade) {
+    std::lock_guard<std::mutex> lock(stagingLock);
+    pocket::Region tone{0, duration, 0, -2, 0, key, gain, pan, false, false, bool(fade)};
+    tone.tick = tick;
+    tone.velocity = velocity;
+    tone.bend = bend;
+    tone.modulation = modulation;
+    tone.pressure = pressure;
+    staging.regions.push_back(tone);
+}

@@ -76,6 +76,19 @@ class Library(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun importMidi(uri: Uri, done: (List<Note>) -> Unit) = background({
+        requireNotNull(resolver.openInputStream(uri)).use(Midi::read)
+    }, done)
+
+    fun exportMidi(uri: Uri, notes: List<Note>, format: Int) {
+        val project = current
+        background({
+            requireNotNull(resolver.openOutputStream(uri, "wt")).use {
+                Midi.write(it, notes, project.bpm, project.beats, format)
+            }
+        }) { message = "MIDI file exported." }
+    }
+
     fun preparePlayback(done: () -> Unit) {
         val snapshot = current
         background({ store.prepare(snapshot) }) { done() }

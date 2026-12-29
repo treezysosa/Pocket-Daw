@@ -67,6 +67,29 @@ class BridgeTest {
         }
     }
 
+    @Test fun importedMidiReachesCallback() {
+        val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val dir = Files.createTempDirectory(cache.toPath(), "midi").toFile()
+        try {
+            val store = ProjectStore(dir)
+            val bytes = java.io.ByteArrayOutputStream()
+            Midi.write(bytes, listOf(Note(0, 1920, 69, 127)), 120, 4, 1)
+            val clip = Clip(0, 16, gain = 100).withNotes(Midi.read(bytes.toByteArray().inputStream()))
+            store.prepare(Project(arrangement = SongLayout(listOf(Track("Keys", 0, listOf(clip), gain = 100)))))
+            NativeEngine.configure(4, 0)
+            check(NativeEngine.start(120) > 0)
+            repeat(100) {
+                if (NativeEngine.info(3) in 2570..2601) return
+                Thread.sleep(20)
+            }
+            error("Piano roll output did not reach the expected peak")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4, 100)
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun nativeTiming() {
         assertEquals(88200L, NativeEngine.frameAtTick(3840, 120, 44100))
     }

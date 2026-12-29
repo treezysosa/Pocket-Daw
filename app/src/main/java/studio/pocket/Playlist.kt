@@ -23,14 +23,14 @@ private val colors = listOf(0xff64e6bf, 0xffad96ff, 0xffffb478, 0xff68cfff,
     0xfffa88af, 0xffcee078, 0xffff8c79, 0xffa1b8dc).map { Color(it) }
 
 @Composable
-private fun Tools(content: @Composable RowScope.() -> Unit) {
+internal fun Tools(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 @Composable
-private fun Tool(name: String, enabled: Boolean = true, click: () -> Unit) {
+internal fun Tool(name: String, enabled: Boolean = true, click: () -> Unit) {
     FilledTonalButton(click, enabled = enabled, contentPadding = PaddingValues(horizontal = 12.dp),
         shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = Panel, contentColor = Mint)) { Text(name) }
@@ -69,10 +69,21 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
         selected = index
         cursor = time
     }
+    var roll by rememberSaveable { mutableStateOf(false) }
+    if (roll && c != null && c.source.isEmpty() && (c.notes != null || c.length <= NOTE_LIMIT)) {
+        PianoRoll(library, r, selected, c, beat, open, { roll = false }, ::update)
+        return
+    }
+    LaunchedEffect(Unit) { roll = false }
     val maxTime = min(END - 1, maxOf(cursor, a.markers.keys.maxOrNull() ?: 0,
         a.tracks.maxOf { it.clips.maxOfOrNull(Clip::end) ?: 0 }) + 16 * bar)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("Playlist", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton({
+            if (c == null) add(Clip(cursor, bar, steps = 0, notes = emptyList()))
+            roll = true
+        }, enabled = !open && (if (c == null) canAdd && cursor <= END - bar else
+            c.source.isEmpty() && (c.notes != null || c.length <= NOTE_LIMIT))) { Text("Piano roll") }
         TextButton({ library.history(true); selected = -1 }, enabled = !open && library.canUndo) { Text("Undo") }
         TextButton({ library.history(false); selected = -1 }, enabled = !open && library.canRedo) { Text("Redo") }
     }
@@ -186,7 +197,7 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
 }
 
 @Composable
-private fun Editor(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Editor(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp), content = content) },
@@ -197,7 +208,7 @@ private fun Editor(title: String, close: () -> Unit, content: @Composable Column
 private fun ClipDialog(initial: Clip, editing: Boolean, close: () -> Unit, apply: (Clip) -> Unit) {
     var draft by remember { mutableStateOf(initial) }
     Editor(if (editing) "Edit clip" else "New pattern", close) {
-        if (draft.source.isEmpty()) {
+        if (draft.notes == null && draft.source.isEmpty()) {
             Text("16 steps  ·  Tap to toggle")
             repeat(4) { y ->
                 Row {
@@ -216,7 +227,7 @@ private fun ClipDialog(initial: Clip, editing: Boolean, close: () -> Unit, apply
             }
             Text("MIDI note  ${draft.note}")
             Slider(draft.note.toFloat(), { draft = draft.copy(note = it.roundToInt()) }, valueRange = 0f..127f)
-        } else {
+        } else if (draft.source.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(draft.loop, { draft = draft.copy(loop = it) })
                 Text("  Repeat source")
@@ -225,14 +236,14 @@ private fun ClipDialog(initial: Clip, editing: Boolean, close: () -> Unit, apply
         Text("Gain  ${draft.gain}%")
         Slider(draft.gain.toFloat(), { draft = draft.copy(gain = it.roundToInt()) }, valueRange = 0f..150f)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(draft.reverse, { draft = draft.copy(reverse = it) })
-            Text("  Reverse")
+            if (draft.notes == null) Switch(draft.reverse, { draft = draft.copy(reverse = it) })
+            if (draft.notes == null) Text("  Reverse")
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(draft.fade, { draft = draft.copy(fade = it) })
             Text("  Fade edges")
         }
-        Button({ apply(draft) }, enabled = draft.steps != 0 || draft.source.isNotEmpty()) {
+        Button({ apply(draft) }, enabled = draft.notes != null || draft.steps != 0 || draft.source.isNotEmpty()) {
             Text(if (editing) "Apply" else "Add pattern")
         }
     }
@@ -404,10 +415,16 @@ private fun Timeline(
                     radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2*d))
                 canvas.save()
                 canvas.clipRect(left,y,left+w,y+h)
-                val title = if (clip.source.isEmpty()) "Pattern · ${clip.note}" else
+                val title = if (clip.notes != null) "Piano roll" else if (clip.source.isEmpty()) "Pattern · ${clip.note}" else
                     project.assets.find { it.hash == clip.source }?.name ?: "Missing"
                 text(title, max(header,left)+6*d, y+19*d, Ink)
-                if (clip.source.isEmpty()) {
+                if (clip.notes != null) {
+                    for (n in clip.notes) {
+                        val nx = left + (n.tick / STEP.toFloat() - clip.offset) * unit
+                        val ny = y + (27 + (11 - n.key % 12) * 1.7f) * d
+                        drawRect(Ink, Offset(nx, ny), Size(max(d, n.duration.toFloat() / STEP * unit - d), 2*d))
+                    }
+                } else if (clip.source.isEmpty()) {
                     val first = max(0, floor((header-left)/unit).toInt())
                     val last = min(clip.length, first + (size.width/unit).toInt()+2)
                     for (k in first until last) {

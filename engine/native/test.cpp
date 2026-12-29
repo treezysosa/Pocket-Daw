@@ -57,4 +57,20 @@ int main() {
     for (int i = 0; i < 24000; i += 127)
         song.mix(blocks.data() + 2*i, std::min(127, 24000 - i), i);
     assert(mix == blocks);
+    pocket::Song chord;
+    pocket::Region voice{0, 480, 0, -2, 0, 69, 10000, 0, false, false, false};
+    voice.tick = 160;
+    voice.velocity = 127;
+    chord.regions.push_back(voice);
+    voice.note = 76;
+    voice.velocity = 72;
+    chord.regions.push_back(voice);
+    chord.setup(48000, 120);
+    std::fill(mix.begin(), mix.end(), 0);
+    std::fill(blocks.begin(), blocks.end(), 0);
+    chord.mix(mix.data(), 24000, 0);
+    assert(mix[7998] == 0 && mix[8400] != 0 && mix[32000] == 0);
+    for (int i = 0; i < 24000; i += 113)
+        chord.mix(blocks.data()+2*i, std::min(113,24000-i), i);
+    assert(mix == blocks);
 }

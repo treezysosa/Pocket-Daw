@@ -47,11 +47,21 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 fun ProjectStore.prepare(p: Project) {
     NativeEngine.clearSong()
     val sources = mutableMapOf<String, Int>()
+    var count = 0
     val solo = p.arrangement.tracks.any { it.solo }
     for (track in p.arrangement.tracks) {
         if (track.mute || (solo && !track.solo)) continue
         for (c in track.clips) {
             if (c.muted) continue
+            if (c.notes != null) {
+                for (n in c.rollNotes()) {
+                    if (n.muted) continue
+                    require(++count <= 65536) { "Playback supports 65,536 notes per song" }
+                    NativeEngine.tone(c.start * STEP.toLong() + n.tick, n.duration, n.key,
+                        n.velocity, n.bend, n.modulation, n.pressure, track.gain * c.gain, track.pan, c.fade)
+                }
+                continue
+            }
             val index = if (c.source.isEmpty()) -1 else sources.getOrPut(c.source) {
                 val asset = p.assets.firstOrNull { it.hash == c.source } ?: error("Missing media reference")
                 require(available(asset)) { "Relink ${asset.name} in Projects." }

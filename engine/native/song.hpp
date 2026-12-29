@@ -14,6 +14,8 @@ struct Region {
     bool reverse, loop, fade;
     int64_t begin = 0, end = 0;
     double phase = 0;
+    int64_t tick = 0;
+    int velocity = 0, bend = 0, modulation = 0, pressure = 0;
 };
 
 struct Song {
@@ -26,6 +28,13 @@ struct Song {
         rate = hz;
         stepFrames = 15.0 * hz / tempo;
         for (auto& c : regions) {
+            if (c.source == -2) {
+                c.begin = frameAtTick(c.tick, tempo, hz);
+                c.end = frameAtTick(c.tick + c.length, tempo, hz);
+                c.phase = 6.283185307179586 * 440 *
+                    std::exp2((c.note - 69 + c.bend / 4096.) / 12.) / hz;
+                continue;
+            }
             c.begin = frameAtTick(c.step * 240LL, tempo, hz);
             c.end = frameAtTick((c.step + c.length) * 240LL, tempo, hz);
             c.phase = 6.283185307179586 * 440 * std::exp2((c.note - 69) / 12.0) / hz;
@@ -44,7 +53,15 @@ struct Song {
             for (auto f = std::max(c.begin, frame); f < stop; ++f) {
                 const double pos = f - c.begin + c.offset * stepFrames;
                 float l, r;
-                if (c.source < 0) {
+                if (c.source == -2) {
+                    const auto t = f - c.begin;
+                    const double env = std::min({1., t * 250. / rate, (c.end - f - 1) * 120. / rate});
+                    double angle = t * c.phase;
+                    if (c.modulation)
+                        angle += c.modulation / 127. * std::sin(31.4159265359 * t / rate);
+                    const double level = .26 * c.velocity / 127. * (1 + c.pressure / 254.);
+                    l = r = float(level * env * std::sin(angle));
+                } else if (c.source < 0) {
                     const auto n = int64_t(pos / stepFrames);
                     const int step = int(n % 16);
                     if (!(c.mask & (1 << (c.reverse ? 15 - step : step)))) continue;

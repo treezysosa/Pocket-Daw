@@ -9,12 +9,14 @@ data class Clip(
     val start: Int, val length: Int, val source: String = "",
     val steps: Int = 1, val note: Int = 60, val offset: Int = 0,
     val gain: Int = 80, val muted: Boolean = false, val reverse: Boolean = false,
-    val loop: Boolean = false, val fade: Boolean = false
+    val loop: Boolean = false, val fade: Boolean = false,
+    val notes: List<Note>? = null
 ) {
     val end get() = start + length
     init {
         require(start in 0 until END && length in 1..END - start && offset in 0..END)
         require(steps in 0..65535 && note in 0..127 && gain in 0..150)
+        require(notes == null || (source.isEmpty() && notes.size <= NOTE_LIMIT))
         require(source.isEmpty() || source.matches(Regex("[a-f0-9]{64}")))
     }
     fun split(at: Int): List<Clip> {
@@ -81,6 +83,8 @@ data class SongLayout(
                 writeBoolean(c.reverse)
                 writeBoolean(c.loop)
                 writeBoolean(c.fade)
+                writeInt(c.notes?.size ?: -1)
+                c.notes?.forEach { it.write(out) }
             }
         }
         writeInt(markers.size)
@@ -88,7 +92,7 @@ data class SongLayout(
     }
 
     companion object {
-        internal fun read(input: DataInputStream): SongLayout = with(input) {
+        internal fun read(input: DataInputStream, version: Int): SongLayout = with(input) {
             fun count(max: Int) = readInt().also { require(it in 0..max) }
             val tracks = List(count(64)) {
                 val name = readUTF()
@@ -99,7 +103,12 @@ data class SongLayout(
                 val pan = readInt()
                 val clips = List(count(2048)) {
                     Clip(readInt(), readInt(), readUTF(), readInt(), readInt(), readInt(),
-                        readInt(), readBoolean(), readBoolean(), readBoolean(), readBoolean())
+                        readInt(), readBoolean(), readBoolean(), readBoolean(), readBoolean(),
+                        if (version < 3) null else when (val n = readInt()) {
+                            -1 -> null
+                            in 0..NOTE_LIMIT -> List(n) { Note.read(input) }
+                            else -> error("Invalid note count")
+                        })
                 }
                 Track(name, color, clips, mute, solo, gain, pan)
             }
