@@ -29,4 +29,8 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: ./gradlew :app:connectedDebugAndroidTest && adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n studio.pocket.daw/studio.pocket.MainActivity && sleep 5 && adb exec-out screencap -p > pocket.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-screen
+          path: pocket.png
