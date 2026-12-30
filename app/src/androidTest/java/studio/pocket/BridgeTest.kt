@@ -76,6 +76,12 @@ class BridgeTest {
                 .withStrip(0,Strip(gain=50,output=64))
                 .withStrip(64,Strip(gain=50))
             val p=Project(arrangement=layout)
+            val tempo=Lane(MASTER,TEMPO_LANE,listOf(Knot(0,120,Curve.Step),Knot(960,60)))
+            val plan=TakePlan(120,4,1,1,1,1,2,0).forSong(layout.withLane(tempo))
+            assertEquals(168000L,plan.punch)
+            assertEquals(192000L,plan.length)
+            val mapped=store.bounce(p.copy(arrangement=layout.withLane(tempo)),0,java.io.File(root,"mapped.wav"))
+            assertEquals(288000,Wave.inspect(mapped).bytes)
             val file=store.bounce(p,0,java.io.File(root,"output.wav"))
             assertEquals(192000,Wave.inspect(file).bytes)
             val q=file.inputStream().use { store.attach(p,"keys.wav",it) }

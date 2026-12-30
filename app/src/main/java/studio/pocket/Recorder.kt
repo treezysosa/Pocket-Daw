@@ -31,9 +31,10 @@ class RecordingSession(val options: RecordOptions) {
     @Volatile var status="Preparing audio"
     @Volatile var warning=""
     var folder: File?=null
-    private val plan=options.plan
+    private var plan=options.plan
 
     fun record(context: Context,store: ProjectStore,p: Project): Project {
+        plan=options.plan.forSong(p.arrangement)
         check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) {
             "Microphone permission is required to record."
         }

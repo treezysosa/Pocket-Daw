@@ -7,7 +7,8 @@ import java.nio.ByteOrder
 import kotlin.math.roundToLong
 
 data class TakePlan(val bpm: Int, val beats: Int, val channels: Int, val countBars: Int,
-                    val startBar: Int, val bars: Int, val passes: Int, val latencyMs: Int) {
+                    val startBar: Int, val bars: Int, val passes: Int, val latencyMs: Int,
+                    val mappedStart:Long?=null,val mappedLength:Long?=null) {
     init {
         require(bpm in 20..400 && beats in 2..7 && channels in 1..2 && countBars in 0..2)
         require(startBar in 0..255 && bars in 0..128 && passes in 1..8 && latencyMs in 0..500)
@@ -15,10 +16,29 @@ data class TakePlan(val bpm: Int, val beats: Int, val channels: Int, val countBa
     }
     private fun frames(bars: Int)=(bars*beats*2880000.0/bpm).roundToLong()
     val lead=frames(countBars)
-    val punch=frames(startBar)
+    val punch=mappedStart ?: frames(startBar)
     val first=lead+punch+latencyMs*48L
-    val length=frames(bars)
+    val length=mappedLength ?: frames(bars)
     val startStep=startBar*beats*4
+}
+
+// Preview state is thread-local. Build the same clock as playback off the capture thread.
+private fun <T> Lane.withTempoMap(bpm:Int,block:()->T):T {
+    NativeEngine.previewMode(true)
+    try {
+        NativeEngine.automate(channel,target,packet())
+        NativeEngine.mappedFrame(0,bpm)
+        return block()
+    } finally { NativeEngine.previewMode(false) }
+}
+
+fun TakePlan.forSong(song:SongLayout):TakePlan {
+    val lane=song.automation.find { it.target==TEMPO_LANE } ?: return this
+    return lane.withTempoMap(bpm) {
+        val start=NativeEngine.mappedFrame(startStep.toLong()*STEP,bpm)
+        val end=NativeEngine.mappedFrame((startBar+bars).toLong()*beats*PPQ,bpm)
+        copy(mappedStart=start,mappedLength=end-start)
+    }
 }
 
 // Sequential capture writer. Each pass is an independent dry PCM file.
@@ -91,7 +111,10 @@ fun ProjectStore.addTakes(p: Project, row: Int, plan: TakePlan, files: List<File
         if(next.assets.none { it.hash==hash } || !mediaFile(Asset("take",hash)).exists())
             next=file.inputStream().use { attach(next,"${track.name} · $group · ${i+1}.wav",it) }
         val steps=if(plan.length>0 && wave.bytes.toLong()==plan.length*plan.channels*2)
-            plan.bars*plan.beats*4 else wave.steps(p.bpm)
+            plan.bars*plan.beats*4 else a.automation.find { it.target==TEMPO_LANE }?.withTempoMap(p.bpm) {
+                val start=NativeEngine.mappedFrame(plan.startStep.toLong()*STEP,p.bpm)
+                NativeEngine.stepsAt(start+wave.bytes.toLong()/(wave.channels*2))-plan.startStep
+            }?.coerceAtLeast(1) ?: wave.steps(p.bpm)
         Clip(plan.startStep,steps,hash,gain=100,muted=i!=files.lastIndex,takeGroup=group)
     }
     return next.copy(arrangement=a.replace(row,track.copy(clips=track.clips+takes,frozen="")))

@@ -55,23 +55,24 @@ struct RackSequence {
     bool loop = false;
     std::vector<Hit> hits;
 
-    void mix(float* out, int count, int64_t frame, int rate, int bpm) const noexcept {
+    void mix(float* out, int count, int64_t frame, int rate, int bpm,const TempoMap* map=nullptr) const noexcept {
         if (hits.empty() || ticks <= 0) return;
-        const double ticksPerFrame = double(bpm) * ppq / (60. * rate);
-        const auto cycle = std::max<int64_t>(0, int64_t(frame * ticksPerFrame / ticks) - 1);
+        const auto when=[&](int64_t t) { return map?map->frame(t):frameAtTick(t,bpm,rate); };
+        const double firstTick=map?map->tick(frame):double(frame)*bpm*ppq/(60.*rate);
+        const auto cycle = std::max<int64_t>(0, int64_t(firstTick / ticks) - 1);
         const auto last = frame + count;
         for (int64_t pass = cycle; loop || pass == 0; ++pass) {
             const int64_t base = pass * ticks;
-            if (frameAtTick(base, bpm, rate) >= last) break;
-            if (frameAtTick(base + ticks, bpm, rate) <= frame) continue;
+            if (when(base) >= last) break;
+            if (when(base + ticks) <= frame) continue;
             // No hit lasts longer than 480 ticks.
-            auto it = std::lower_bound(hits.begin(), hits.end(), frame*ticksPerFrame - base - 481.,
+            auto it = std::lower_bound(hits.begin(), hits.end(), firstTick - base - 481.,
                 [](const Hit& h, double limit) { return h.tick < limit; });
             for (; it != hits.end(); ++it) {
                 const auto& h = *it;
-                const auto start = frameAtTick(base + h.tick, bpm, rate);
+                const auto start = when(base + h.tick);
                 if (start >= last) break;
-                const auto end = frameAtTick(base + h.tick + h.duration, bpm, rate);
+                const auto end = when(base + h.tick + h.duration);
                 if (end <= frame || chanceRoll(h.group, pass) >= h.chance) continue;
                 const float gain = h.velocity / 127.f;
                 const float l = gain * (1 - std::max(0, h.pan) / 100.f);
@@ -99,10 +100,10 @@ public:
         slots[back] = std::move(sequence);
         back = middle.exchange(back | dirty, std::memory_order_acq_rel) & ~dirty;
     }
-    void render(float* out, int count, int64_t frame, int rate, int bpm) noexcept {
+    void render(float* out, int count, int64_t frame, int rate, int bpm,const TempoMap* map=nullptr) noexcept {
         if (middle.load(std::memory_order_acquire) & dirty)
             front = middle.exchange(front, std::memory_order_acq_rel) & ~dirty;
-        slots[front].mix(out, count, frame, rate, bpm);
+        slots[front].mix(out, count, frame, rate, bpm,map);
     }
 };
 }

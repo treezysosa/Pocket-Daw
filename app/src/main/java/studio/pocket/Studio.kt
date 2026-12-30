@@ -46,6 +46,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     }
     val (_, bpm, beats, volume, mute) = project
     var frame by remember(rate) { mutableLongStateOf(0) }
+    var musicalTick by remember(rate) { mutableLongStateOf(0) }
     var disconnected by remember { mutableStateOf(false) }
     val open = rate > 0
     val level = if (mute) 0 else volume
@@ -58,10 +59,12 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 break
             }
             frame = NativeEngine.position()
+            musicalTick=NativeEngine.songTick()
             delay(40)
         }
     }
-    val beat = if (open) frame * bpm / (60.0 * rate) else 0.0
+    val beat = if (open) musicalTick.toDouble() / PPQ else 0.0
+    val displayedTempo=project.arrangement.automation.find { it.target==TEMPO_LANE }?.at(musicalTick.coerceAtMost(MAX_TICK.toLong()).toInt(),bpm) ?: bpm
     val rack = project.arrangement.rack
     LaunchedEffect(open,project.arrangement) { if (open) project.arrangement.publishMixer() }
     LaunchedEffect(open, project.arrangement.effects) {
@@ -113,7 +116,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         Text("%03d · %02d".format(beat.toLong() / beats + 1, beat.toLong() % beats + 1),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
-                    if (dual) Text("$bpm BPM    $beats/4    ", color = Mist)
+                    if (dual) Text("$displayedTempo BPM    $beats/4    ", color = Mist)
                     FilledIconButton({ library.edit(project.copy(mute = !mute)) }, Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {

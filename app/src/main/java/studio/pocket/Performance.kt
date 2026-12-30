@@ -52,7 +52,7 @@ class Performance(private val library:Library) {
     val sounding=mutableStateMapOf<Int,Note>()
     private val take=mutableListOf<Note>()
     private val starts=mutableMapOf<Int,Long>()
-    private fun tick()=NativeEngine.position()*library.current.bpm*PPQ/(60L*rate.coerceAtLeast(1))
+    private fun tick()=NativeEngine.songTick()
     private fun clock()=if(clockSync) pulses*PPQ/24 else tick()
     fun press(id:Long,key:Int,v:Int=velocity,ch:Int=(channel-1).coerceAtLeast(0)) {
         if(rate<=0) return

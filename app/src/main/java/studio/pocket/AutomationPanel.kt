@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.media.midi.MidiDeviceInfo
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,12 +30,20 @@ private fun LaneMenu(label:String,enabled:Boolean,items:Map<Int,String>,choose:(
 
 @Composable
 internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Double,exit:()->Unit) {
+    val context=LocalContext.current
+    val ports=remember { MidiPorts(context) }
+    var midiChannel by remember { mutableIntStateOf(1) }
+    val sent=remember { mutableMapOf<Int,Int>() }
+    DisposableEffect(ports) {
+        ports.start()
+        onDispose { ports.dispose() }
+    }
     val project=library.current
     val song=project.arrangement
     var channel by remember { mutableIntStateOf(MASTER) }
     val id=if(channel<GROUP && channel !in song.tracks.indices) MASTER else channel
     var target by remember { mutableIntStateOf(0) }
-    val controls=remember(song,id) { song.controls(id) }
+    val controls=remember(song,id,project.bpm) { song.controls(id,project.bpm) }
     val control=controls.find { it.id==target } ?: controls.first()
     val original=song.automation.find { it.channel==id && it.target==control.id } ?: Lane(id,control.id)
     val tick=(beat*PPQ).toInt().coerceIn(0,MAX_TICK)
@@ -49,7 +59,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
     var draft by remember(open,id,control.id) { mutableStateOf<Lane?>(null) }
     val lane=draft ?: original
     val marked=lane.points.filter { it.tick in selected }
-    val pass=remember(open,id,control.id,mode) { Pass(original,mode,control.base) }
+    val pass=remember(open,id,control.id,mode) { Pass(original,if(control.id==TEMPO_LANE) Ride.Read else mode,control.base) }
     var full by remember(open) { mutableStateOf(false) }
     fun commit(next:Lane) {
         if(next==original) return
@@ -57,7 +67,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
         library.arrange(library.current.arrangement.withLane(next))
     }
     fun capture(input:Int?=null,release:Boolean=false) {
-        if(!open || paused || full || mode==Ride.Read) return
+        if(control.id==TEMPO_LANE || !open || paused || full || mode==Ride.Read) return
         try {
             if(release) pass.release(tick) else pass.sample(tick,input)
             draft=pass.lane
@@ -76,6 +86,19 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
         }
     }
     LaunchedEffect(open,tick,paused) { if(open) capture() }
+    LaunchedEffect(ports.label,midiChannel,open) { sent.clear() }
+    LaunchedEffect(tick,open,paused,ports.label,midiChannel,draft) {
+        if(open && !paused) {
+            fun transmit(l:Lane) {
+                if(l.target<=CC_BASE || l.points.isEmpty() || tick<l.points.first().tick) return
+                val value=l.at(tick,0)
+                val cc=l.target-CC_BASE
+                if(sent.put(cc,value)!=value) ports.transmit(175+midiChannel,cc,value)
+            }
+            song.automation.filterNot { it.channel==lane.channel && it.target==lane.target }.forEach(::transmit)
+            transmit(lane)
+        }
+    }
     BackHandler(onBack=exit)
     Tools {
         Tool("‹ Mixer",click=exit)
@@ -89,17 +112,28 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
         }) { target=it }
     }
     Tools {
-        Ride.entries.forEach { m ->
+        if(control.id==TEMPO_LANE) Text("Draw tempo while stopped") else Ride.entries.forEach { m ->
             Tool(if(m==mode) "✓ $m" else m.name,!open) { mode=m }
         }
         Text("${lane.points.size} points",color=Mint)
+    }
+    if(control.id>CC_BASE || song.automation.any { it.target>CC_BASE }) {
+        Tools {
+            Tool("Channel $midiChannel",!open) { midiChannel=midiChannel%16+1 }
+            Tool(ports.label) { ports.close() }
+            for(device in ports.devices) for(port in device.ports) {
+                if(port.type==MidiDeviceInfo.PortInfo.TYPE_INPUT)
+                    Tool(portTitle(device,port)) { ports.connect(device,port) }
+            }
+        }
+        Text("Select an Android MIDI output to transmit CC lanes while this editor is open.")
     }
     val value=if(!open && marked.isNotEmpty()) marked.last().value else lane.at(if(open) tick else left,control.base)
     val range=control.range
     Text(when {
         full -> "Lane full · stop and remove points"
         !open -> "Beats ${left/PPQ+1} – ${(left+span)/PPQ}    ·    ${control.name}   $value"
-        mode==Ride.Read -> "Reading   ·   $value"
+        control.id==TEMPO_LANE || mode==Ride.Read -> "Reading   ·   $value"
         pass.active -> "Writing   ·   $value"
         else -> "Move the fader to record   ·   $value"
     },color=if(open && pass.active) Color(0xFFFF9483) else Mint)
@@ -174,7 +208,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
     }
     if(open) {
         Slider(value.toFloat(),{capture(it.roundToInt())},Modifier.semantics { contentDescription="Automation fader" },
-            enabled=!paused && mode!=Ride.Read && !full,valueRange=range.first.toFloat()..range.last.toFloat(),
+            enabled=control.id!=TEMPO_LANE && !paused && mode!=Ride.Read && !full,valueRange=range.first.toFloat()..range.last.toFloat(),
             onValueChangeFinished={capture(release=true)})
     } else {
         Tools {

@@ -39,7 +39,7 @@ struct Values {
 struct Automation {
     std::vector<Envelope> lanes;
     std::array<Values,72> channels;
-    int previous=-1;
+    int previous=0;
     void evaluate(double tick,int overrideWord=0) noexcept {
         if(previous) {
             if(previous>0) channels[previous>>22].v[(previous>>16)&63]=Envelope::absent;

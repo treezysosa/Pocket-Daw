@@ -10,11 +10,15 @@ data class Knot(val tick:Int, val value:Int, val curve:Curve=Curve.Linear)
 data class Control(val id:Int, val name:String, val base:Int, val range:IntRange=0..100)
 
 // Stable IDs shared with automation.hpp. Inserts follow slot positions.
-fun SongLayout.controls(channel:Int):List<Control> = buildList {
+const val TEMPO_LANE=57
+const val CC_BASE=58
+fun SongLayout.controls(channel:Int,bpm:Int):List<Control> = buildList {
     val s=strip(channel)
     add(Control(0,"Volume",s.gain,0..150))
     add(Control(1,"Pan",s.pan,-100..100))
     add(Control(2,"Width",s.width,0..200))
+    if(channel==MASTER) add(Control(TEMPO_LANE,"Tempo · BPM",bpm,20..400))
+    if(channel==MASTER) for(cc in 1..119) add(Control(CC_BASE+cc,"MIDI out · CC $cc",0,0..127))
     if(channel<RETURN) {
         add(Control(3,"Send A",s.sendA))
         add(Control(4,"Send B",s.sendB))
@@ -42,8 +46,8 @@ fun SongLayout.controls(channel:Int):List<Control> = buildList {
 const val POINT_CAP=4096
 data class Lane(val channel:Int,val target:Int,val points:List<Knot> = emptyList()) {
     init {
-        require(channel in 0..MASTER && target in 0..56 && points.size<=POINT_CAP)
-        val range=when(target) { 0->0..150;1->-100..100;2->0..200;7->-1200..1200;8->0..127;else->0..100 }
+        require(channel in 0..MASTER && (target in 0 until TEMPO_LANE || channel==MASTER && (target==TEMPO_LANE || target-CC_BASE in 1..119)) && points.size<=POINT_CAP)
+        val range=when(target) { 0->0..150;1->-100..100;2->0..200;7->-1200..1200;8->0..127;TEMPO_LANE->20..400;in CC_BASE+1..CC_BASE+119->0..127;else->0..100 }
         var prev=-1
         for(p in points) {
             require(p.tick in (prev+1)..MAX_TICK && p.value in range)

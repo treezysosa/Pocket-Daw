@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import java.util.concurrent.Executors
 
 @Suppress("DEPRECATION")
-class MidiPorts(context:Context,private val session:Performance):MidiManager.DeviceCallback() {
+class MidiPorts(context:Context,private val session:Performance?=null):MidiManager.DeviceCallback() {
     private val manager=context.getSystemService(MidiManager::class.java)
     private val main=Handler(Looper.getMainLooper())
     private val writer=Executors.newSingleThreadExecutor()
@@ -18,6 +18,8 @@ class MidiPorts(context:Context,private val session:Performance):MidiManager.Dev
     private var output:MidiInputPort?=null
     var devices by mutableStateOf(emptyList<MidiDeviceInfo>())
     var label by mutableStateOf("MIDI off")
+    var transmit:(Int,Int,Int)->Unit={_,_,_->}
+        private set
     fun start() {
         manager?.registerDeviceCallback(this,main)
         refresh()
@@ -32,8 +34,9 @@ class MidiPorts(context:Context,private val session:Performance):MidiManager.Dev
     }
     fun close() {
         generation++
-        session.panic()
-        session.send={_,_,_->}
+        session?.panic()
+        transmit={_,_,_->}
+        session?.send=transmit
         val old=listOf(input,output,current)
         input=null; output=null; current=null
         writer.execute { old.forEach { runCatching { it?.close() } } }
@@ -53,7 +56,7 @@ class MidiPorts(context:Context,private val session:Performance):MidiManager.Dev
             current=device
             val incoming=port.type==MidiDeviceInfo.PortInfo.TYPE_OUTPUT
             if(incoming) {
-                val decoder=MidiStream(session::midi)
+                val decoder=MidiStream { s,a,b -> session?.midi(s,a,b) }
                 input=device?.openOutputPort(port.portNumber)
                 input?.connect(object:MidiReceiver() {
                     override fun onSend(bytes:ByteArray,offset:Int,count:Int,timestamp:Long) {
@@ -64,7 +67,7 @@ class MidiPorts(context:Context,private val session:Performance):MidiManager.Dev
             } else {
                 output=device?.openInputPort(port.portNumber)
                 output?.let { sink ->
-                    session.send={s,a,b ->
+                    transmit={s,a,b ->
                         writer.execute {
                             try { sink.send(byteArrayOf(s.toByte(),a.toByte(),b.toByte()),0,3) }
                             catch(_:java.io.IOException) { main.post { if(ticket==generation) close() } }
@@ -72,6 +75,7 @@ class MidiPorts(context:Context,private val session:Performance):MidiManager.Dev
                     }
                 }
             }
+            session?.send=transmit
             if(input==null && output==null) { close(); label="Port unavailable" }
             else label=portTitle(info,port)
         },main)

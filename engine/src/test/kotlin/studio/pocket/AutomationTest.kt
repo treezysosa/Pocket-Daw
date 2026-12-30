@@ -16,6 +16,8 @@ class AutomationTest {
             assertEquals(100,l.at(970,90))
         }
         assertFails { lane.copy(points=lane.points.reversed()) }
+        assertEquals(64,Lane(MASTER,CC_BASE+74,listOf(Knot(0,0),Knot(960,127))).at(480,0))
+        assertFails { Lane(MASTER,CC_BASE+120) }
         assertFails { lane.copy(points=listOf(Knot(0,151))) }
     }
     @Test fun rides() {

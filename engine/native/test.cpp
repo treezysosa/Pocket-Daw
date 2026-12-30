@@ -4,6 +4,28 @@
 #include <algorithm>
 #include <cassert>
 int main() {
+    {
+        pocket::Song song;
+        song.tempoLane.points={{0,120,2},{960,60,2}};
+        song.regions.push_back({4,4,0,-1,1,69,10000,0,false,false,false});
+        song.setup(48000,120);
+        assert(song.regions[0].begin==24000 && song.regions[0].end==72000);
+        assert(song.timeline.tick(48000)==1440);
+        pocket::Metronome click(48000,120);
+        std::vector<float> out(146000);
+        click.render(out.data(),73000,1,&song.timeline);
+        assert(out[48001*2]==0 && out[72001*2]!=0);
+        pocket::Metronome recording(48000,120,2);
+        recording.captureTiming(song.timeline,48000,24000,48000);
+        out.resize(340000);
+        recording.render(out.data(),170000,1,&song.timeline);
+        assert(out[48001*2]!=0 && out[72001*2]!=0 && out[120001*2]!=0 && out[168001*2]!=0);
+        song.tempoLane.points={{0,120,0},{960,60,0}};
+        song.setup(48000,120);
+        assert(song.timeline.frame(960)>32000 && song.timeline.frame(960)<34000);
+        for(int t=0;t<19200;t+=30)
+            assert(std::abs(song.timeline.tick(song.timeline.frame(t))-t)<.03);
+    }
     using pocket::frameAtTick;
     assert(frameAtTick(960, 120, 48000) == 24000);
     assert(frameAtTick(960LL * 137 * 60, 137, 44100) == 44100 * 3600);

@@ -39,6 +39,9 @@ object NativeEngine {
     external fun start(bpm: Int): Int
     external fun configure(beats: Int, level: Int)
     external fun pause(hold: Boolean)
+    external fun songTick():Long
+    external fun mappedFrame(tick:Long,tempo:Int):Long
+    external fun stepsAt(frame:Long):Int
     external fun position(): Long
     external fun info(field: Int): Int
     external fun stop()

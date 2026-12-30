@@ -131,7 +131,8 @@ class Library(app: Application) : AndroidViewModel(app) {
         val old=current
         if(old.arrangement.tracks.map { it.name }!=p.arrangement.tracks.map { it.name }) arm=-1
         val tracks=p.arrangement.tracks.map { track ->
-            if (track.frozen.isEmpty() || (old.bpm==p.bpm && old.arrangement.tracks.any {
+            if (track.frozen.isEmpty() || (old.bpm==p.bpm &&
+                old.arrangement.automation.find { it.target==TEMPO_LANE }==p.arrangement.automation.find { it.target==TEMPO_LANE } && old.arrangement.tracks.any {
                 it.frozen==track.frozen && it.patch==track.patch && it.clips==track.clips
             })) track else track.copy(frozen="")
         }

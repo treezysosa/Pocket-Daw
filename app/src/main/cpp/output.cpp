@@ -16,7 +16,7 @@ std::atomic<int> rideWord{0};
 std::atomic<int> callbacks{0}, peak{0};
 static_assert(std::atomic<int>::is_always_lock_free);
 std::atomic<int> volume{100}, meter{4}, paused{0};
-std::atomic<int64_t> position{0};
+std::atomic<int64_t> position{0},songTick{0};
 static_assert(std::atomic<int64_t>::is_always_lock_free);
 std::mutex stagingLock;
 thread_local pocket::Song previewStage;
@@ -43,7 +43,7 @@ public:
             std::fill_n(samples, count * 2, 0.f);
         } else {
             const auto first = clock.position();
-            clock.render(samples, count, volume.load() / 100.f);
+            clock.render(samples, count, volume.load() / 100.f,&song.timeline);
             std::array<float*,64> lanes{};
             for(int i=0;i<song.lanes;++i) lanes[i]=console.audio[i].data();
             auto& bus=console.audio[pocket::mix::master];
@@ -53,7 +53,7 @@ public:
                 const int n=capture.chunk(local,std::min(256,count-offset));
                 if(local<0) { offset+=n; continue; }
                 console.clear(n);
-                rack.render(key.data(),n,local,outputRate,tempo);
+                rack.render(key.data(),n,local,outputRate,tempo,&song.timeline);
                 song.mix(nullptr,n,local,lanes.data(),rideWord.load());
                 console.sum(n,local,song.lanes);
                 for(size_t j=0;j<inserts.size();++j) {
@@ -76,6 +76,7 @@ public:
             if (level > peak.load(std::memory_order_relaxed))
                 peak.store(level, std::memory_order_relaxed);
             position.store(clock.position());
+            songTick.store(std::llround(song.timeline.tick(clock.position())));
         }
         callbacks.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
@@ -122,6 +123,7 @@ public:
         peak.store(0);
         paused.store(0);
         position.store(0);
+        songTick.store(0);
         clock = pocket::Metronome(rate, bpm, meter.load());
         {
             std::lock_guard<std::mutex> lock(stagingLock);
@@ -130,6 +132,7 @@ public:
         rideWord.store(0);
         console.automation=&song.automation;
         song.setup(rate, bpm);
+        if(recording) clock.captureTiming(song.timeline,capture.lead,capture.punch,capture.length);
         try { console.prepare(rate,bpm); }
         catch (const std::bad_alloc&) { close(); return 0; }
         for(auto& insert:inserts) insert.prepare(rate,bpm);
@@ -398,7 +401,7 @@ Java_studio_pocket_NativeEngine_expression(JNIEnv*,jobject,jint bend,jint mod) {
 
 extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_automate(JNIEnv* env,jobject,jint channel,jint target,jintArray data) {
-    if(channel<0 || channel>=72 || target<0 || target>=57 || !data) return;
+    if(channel<0 || channel>=72 || target<0 || target>57 || !data) return;
     const int n=env->GetArrayLength(data);
     if(n%3 || n>4096*3) return;
     std::vector<jint> packet(n);
@@ -406,11 +409,28 @@ Java_studio_pocket_NativeEngine_automate(JNIEnv* env,jobject,jint channel,jint t
     pocket::Envelope lane{channel,target,{}};
     for(int i=0;i<n;i+=3) lane.points.push_back({packet[i],packet[i+1],packet[i+2]});
     std::lock_guard<std::mutex> lock(stagingLock);
-    staging().automation.lanes.push_back(std::move(lane));
+    if(target==57) staging().tempoLane=std::move(lane);
+    else staging().automation.lanes.push_back(std::move(lane));
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_ride(JNIEnv*,jobject,jint channel,jint target,jint value) {
     const bool valid=channel>=0 && channel<72 && target>=0 && target<57 && value>=-1200 && value<=1200;
     rideWord.store(valid?((channel<<22)|(target<<16)|(value+32768)):0);
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_studio_pocket_NativeEngine_songTick(JNIEnv*,jobject) { return songTick.load(); }
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_studio_pocket_NativeEngine_mappedFrame(JNIEnv*,jobject,jlong tick,jint tempo) {
+    if(!previewMode || tempo<20 || tempo>400) return -1;
+    previewStage.prepareTempo(48000,tempo);
+    return previewStage.timeline.frame(tick);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_stepsAt(JNIEnv*,jobject,jlong frame) {
+    if(!previewMode || frame<0) return 0;
+    return int(std::ceil(previewStage.timeline.tick(frame)/240.));
 }

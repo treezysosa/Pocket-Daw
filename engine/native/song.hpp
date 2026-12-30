@@ -18,6 +18,23 @@ struct Region {
 
 struct Song {
     Automation automation;
+    Envelope tempoLane{71,57,{}};
+    TempoMap timeline;
+    void prepareTempo(int hz,int tempo) {
+        timeline.start(hz,tempo);
+        const auto& points=tempoLane.points;
+        for(size_t i=0;i<points.size();++i) {
+            const auto& p=points[i];
+            timeline.append(p.tick,p.value,hz);
+            if(i+1==points.size() || p.curve==2) continue;
+            const int span=points[i+1].tick-p.tick;
+            const int n=std::min({span,128,2*std::abs(points[i+1].value-p.value)});
+            for(int j=1;j<n;++j) {
+                const int t=p.tick+int(int64_t(span)*j/n);
+                timeline.append(t,tempoLane.at(t),hz);
+            }
+        }
+    }
     std::vector<Wave> waves;
     int lanes = 1;
     size_t assigned = 0;
@@ -43,27 +60,28 @@ struct Song {
     }
 
     void setup(int hz, int tempo) {
+        prepareTempo(hz,tempo);
         rate = hz;
         stepFrames = 15.0 * hz / tempo;
         for (auto& c : regions) {
             if (c.synth >= 0) {
                 auto& v = voices[c.synth];
-                c.begin = frameAtTick(c.tick, tempo, hz);
+                c.begin = timeline.frame(c.tick);
                 int limit = v.p[instrument::Limit];
-                v.setup(hz, frameAtTick(c.tick+c.length,tempo,hz)-c.begin,
-                    limit ? frameAtTick(c.tick+limit,tempo,hz)-c.begin : INT64_MAX, sourceFor(v.p));
+                v.setup(hz, timeline.frame(c.tick+c.length)-c.begin,
+                    limit ? timeline.frame(c.tick+limit)-c.begin : INT64_MAX, sourceFor(v.p));
                 c.end = c.begin + v.total;
                 continue;
             }
             if (c.source == -2) {
-                c.begin = frameAtTick(c.tick, tempo, hz);
-                c.end = frameAtTick(c.tick + c.length, tempo, hz);
+                c.begin = timeline.frame(c.tick);
+                c.end = timeline.frame(c.tick + c.length);
                 c.phase = 6.283185307179586 * 440 *
                     std::exp2((c.note - 69 + c.bend / 4096.) / 12.) / hz;
                 continue;
             }
-            c.begin = frameAtTick(c.step * 240LL, tempo, hz);
-            c.end = frameAtTick((c.step + c.length) * 240LL, tempo, hz);
+            c.begin = timeline.frame(c.step * 240LL);
+            c.end = timeline.frame((c.step + c.length) * 240LL);
             c.phase = 6.283185307179586 * 440 * std::exp2((c.note - 69) / 12.0) / hz;
         }
         std::sort(regions.begin(), regions.end(), [](auto& a, auto& b) { return a.begin < b.begin; });
@@ -76,7 +94,7 @@ struct Song {
     }
 
     void mix(float* out, int count, int64_t frame, float** buses=nullptr,int ride=0) noexcept {
-        automation.evaluate(frame*240./stepFrames,ride);
+        automation.evaluate(timeline.tick(frame),ride);
         const auto first = std::upper_bound(latestEnd.begin(), latestEnd.end(), frame);
         for (size_t k = first - latestEnd.begin(); k < regions.size(); ++k) {
             const auto& c = regions[k];
@@ -106,11 +124,13 @@ struct Song {
                     const double level = .26 * c.velocity / 127. * (1 + c.pressure / 254.);
                     l = r = float(level * env * std::sin(angle));
                 } else if (c.source < 0) {
-                    const auto n = int64_t(pos / stepFrames);
+                    const auto n = tempoLane.points.empty()?int64_t(pos/stepFrames):
+                        int64_t(std::floor(timeline.tick(f)/240.))-c.step+c.offset;
                     const int step = int(n % 16);
                     if (!(c.mask & (1 << (c.reverse ? 15 - step : step)))) continue;
-                    const double t = pos - n * stepFrames;
-                    const double env = std::min(1., t * 500 / rate) * (1 - t / stepFrames);
+                    const double t = tempoLane.points.empty()?pos-n*stepFrames:
+                        double(f-timeline.frame((n+c.step-c.offset)*240.));
+                    const double env = std::min(1., t * 500 / rate) * std::max(0.,1 - t / stepFrames);
                     l = r = float(.34 * env * env * std::sin(t * c.phase));
                 } else {
                     const auto& w = waves[c.source];
