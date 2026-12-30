@@ -34,6 +34,11 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     var page by rememberSaveable { mutableIntStateOf(0) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val project = library.current
+    var recorder by rememberSaveable(project.id) { mutableStateOf(false) }
+    if (recorder) {
+        RecordPanel(library) { recorder=false }
+        return
+    }
     val (_, bpm, beats, volume, mute) = project
     var frame by remember(rate) { mutableLongStateOf(0) }
     var disconnected by remember { mutableStateOf(false) }
@@ -109,6 +114,11 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {
                         Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
                             if (mute) "Unmute metronome" else "Mute metronome")
+                    }
+                    FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
+                        colors=IconButtonDefaults.filledIconButtonColors(containerColor=Ink)) {
+                        Box(Modifier.size(20.dp).background(Color(0xFFFF647C),androidx.compose.foundation.shape.CircleShape)
+                            .semantics { contentDescription="Record" })
                     }
                     FilledIconButton(stop, Modifier.size(48.dp), enabled = open,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF353C49))) {

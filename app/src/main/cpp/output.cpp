@@ -5,6 +5,7 @@
 #include "metronome.hpp"
 #include "song.hpp"
 #include "mixer.hpp"
+#include "capture.hpp"
 #include <fstream>
 #include <mutex>
 
@@ -28,8 +29,11 @@ class Output final : public oboe::AudioStreamDataCallback {
     pocket::Metronome clock{48000, 120};
     pocket::Song song;
     std::array<pocket::fx::Processor,8> inserts;
+    pocket::CaptureClock capture;
+    bool recording=false;
     int outputRate = 48000, tempo = 120;
 public:
+    pocket::Monitor monitor;
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
         auto* samples = static_cast<float*>(data);
         if (paused.load()) {
@@ -41,22 +45,26 @@ public:
             for(int i=0;i<song.lanes;++i) lanes[i]=console.audio[i].data();
             auto& bus=console.audio[pocket::mix::master];
             auto& key=console.audio[pocket::mix::rack];
-            for(int offset=0;offset<count;offset+=256) {
-                const int n=std::min(256,count-offset);
+            for(int offset=0;offset<count;) {
+                const auto local=capture.songFrame(first+offset);
+                const int n=capture.chunk(local,std::min(256,count-offset));
+                if(local<0) { offset+=n; continue; }
                 console.clear(n);
-                rack.render(key.data(),n,first+offset,outputRate,tempo);
-                song.mix(nullptr,n,first+offset,lanes.data());
-                console.sum(n,first+offset,song.lanes);
+                rack.render(key.data(),n,local,outputRate,tempo);
+                song.mix(nullptr,n,local,lanes.data());
+                console.sum(n,local,song.lanes);
                 for(size_t j=0;j<inserts.size();++j) {
                     pocket::fx::Controls p(settings[j].load(std::memory_order_relaxed));
-                    inserts[j].process(bus.data(),key.data(),n,first+offset,p);
+                    inserts[j].process(bus.data(),key.data(),n,local,p);
                 }
-                console.finish(n,first+offset);
+                console.finish(n,local);
                 for(int i=0;i<2*n;++i) {
                     float& v=samples[2*offset+i];
                     v=std::clamp(v+bus[i],-1.f,1.f);
                 }
+                offset+=n;
             }
+            if(recording) monitor.add(samples,count);
             float maximum = 0.f;
             for (int i = 0; i < count * 2; ++i)
                 maximum = std::max(maximum, std::abs(samples[i]));
@@ -86,10 +94,16 @@ public:
         return result ? result.value() : -1;
     }
 
-    int start(int bpm) {
+    int start(int bpm, pocket::CaptureClock timeline={}, int mask=-1) {
         close();
         if (bpm < 20 || bpm > 400) return 0;
+        capture=timeline;
+        recording=mask>=0;
         oboe::AudioStreamBuilder builder;
+        if(recording) {
+            monitor.reset(mask);
+            builder.setSampleRate(48000)->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium);
+        }
         builder.setDirection(oboe::Direction::Output)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
             ->setChannelCount(2)
@@ -341,4 +355,18 @@ Java_studio_pocket_NativeEngine_renderBlock(JNIEnv* env,jobject,jint bpm,jint fr
     previewStage.mix(data.data(),2048,frame);
     for(int i=0;i<4096;++i) pcm[i]=jshort(std::lround(data[i]*32767));
     env->SetShortArrayRegion(dst,0,4096,pcm.data());
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_recordOutput(JNIEnv*,jobject,jint bpm,jlong lead,jlong punch,jlong length,jint mask) {
+    if(lead<0 || punch<0 || length<0) return 0;
+    return output.start(bpm,{lead,punch,length},mask);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_monitor(JNIEnv* env,jobject,jshortArray pcm,jint count,jint channels,jlong patch,jint level) {
+    if(count<1 || count>1024 || count>env->GetArrayLength(pcm) || channels<1 || channels>2) return;
+    std::array<jshort,1024> input;
+    env->GetShortArrayRegion(pcm,0,count,input.data());
+    output.monitor.push(input.data(),count/channels,channels,patch,level);
 }

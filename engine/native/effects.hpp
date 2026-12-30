@@ -34,6 +34,7 @@ struct Channel {
 class Processor {
     float rate=48000, bpm=120, a=0, b=0, mix=0, phase=0, head=0, envelope=0;
     float window=.05f, lastFraction=0, fundamental=0;
+    int scaleMask=4095;
     float crossing=0, filtered=0, correction=1, desired=1;
     int id=0, pos=0, valid=0, period=0;
     std::array<Channel,2> channels{};
@@ -110,7 +111,15 @@ class Processor {
                 lastFraction=fraction;
                 fundamental=hz;
                 float midi=69+12*std::log2(hz/440.f);
-                desired=std::exp2((std::round(midi)-midi)*a/12);
+                float target=std::round(midi);
+                float distance=13;
+                for(int key=int(midi)-12;key<=int(midi)+12;++key) {
+                    if((scaleMask & (1<<(key%12))) && std::abs(key-midi)<distance) {
+                        target=float(key);
+                        distance=std::abs(key-midi);
+                    }
+                }
+                desired=std::exp2((target-midi)*a/12);
             }
             crossing=0; period=0;
         }
@@ -202,6 +211,7 @@ class Processor {
         return y;
     }
 public:
+    void scale(int mask) { scaleMask=mask&4095; }
     void prepare(int hz,int tempo,bool history=true) {
         rate=float(hz); bpm=float(tempo); id=0;
         if(history) ring.resize(hz+4); else decltype(ring){}.swap(ring);

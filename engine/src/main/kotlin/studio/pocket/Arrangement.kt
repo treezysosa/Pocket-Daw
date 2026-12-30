@@ -10,7 +10,7 @@ data class Clip(
     val steps: Int = 1, val note: Int = 60, val offset: Int = 0,
     val gain: Int = 80, val muted: Boolean = false, val reverse: Boolean = false,
     val loop: Boolean = false, val fade: Boolean = false,
-    val notes: List<Note>? = null
+    val notes: List<Note>? = null, val takeGroup: Long = 0
 ) {
     val end get() = start + length
     init {
@@ -90,6 +90,7 @@ data class SongLayout(
                 writeBoolean(c.fade)
                 writeInt(c.notes?.size ?: -1)
                 c.notes?.forEach { it.write(out) }
+                writeLong(c.takeGroup)
             }
             writeBoolean(t.patch != null)
             t.patch?.write(out)
@@ -122,7 +123,7 @@ data class SongLayout(
                             -1 -> null
                             in 0..NOTE_LIMIT -> List(n) { Note.read(input, version) }
                             else -> error("Invalid note count")
-                        })
+                        }, if (version>=8) readLong() else 0)
                 }
                 Track(name, color, clips, mute, solo, gain, pan, if (version >= 5 && readBoolean()) Patch.read(input) else null,
                     if (version>=7) Strip.read(input) else Strip(), if (version>=7) readUTF() else "")

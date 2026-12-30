@@ -43,7 +43,7 @@ private fun encode(items: List<Project>): ByteArray {
     val bytes = ByteArrayOutputStream()
     DataOutputStream(bytes).use { out ->
         out.writeUTF("PSDAW")
-        out.writeInt(7)
+        out.writeInt(8)
         out.writeInt(items.size)
         for (p in items) {
             out.writeUTF(p.id)
@@ -70,7 +70,7 @@ private fun decode(bytes: ByteArray): List<Project> {
     with(input) {
         require(readUTF() == "PSDAW")
         val version = readInt()
-        if (version !in 1..7) throw FutureVersion()
+        if (version !in 1..8) throw FutureVersion()
         val items = List(readInt().also { require(it in 1..1000) }) {
             val id = readUTF()
             Project(readUTF(), readInt(), readInt(), readInt(), readBoolean(),

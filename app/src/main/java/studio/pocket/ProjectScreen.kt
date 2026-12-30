@@ -17,7 +17,7 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 internal fun LibraryHost(library: Library, content: @Composable () -> Unit) {
     if (library.ready) content()
-    if (library.busy) Dialog({}, properties = DialogProperties(false, false)) {
+    if (library.recording!=null) RecordingProgress(requireNotNull(library.recording)) else if (library.busy) Dialog({}, properties = DialogProperties(false, false)) {
         CircularProgressIndicator()
     }
     if (library.message.isNotEmpty()) {

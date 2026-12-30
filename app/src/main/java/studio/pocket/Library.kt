@@ -24,6 +24,18 @@ class Library(app: Application) : AndroidViewModel(app) {
     val current get() = items.first()
     var missing by mutableStateOf(emptySet<Asset>())
         private set
+    var recording by mutableStateOf<RecordingSession?>(null)
+        private set
+    var arm by mutableIntStateOf(-1)
+    fun record(options: RecordOptions) {
+        if (busy || recording!=null) return
+        val session=RecordingSession(options)
+        recording=session
+        transaction("Dry takes saved to Playlist.") { old ->
+            listOf(session.record(getApplication(),store,old.first()))+old.drop(1)
+        }
+    }
+    override fun onCleared() { recording?.stopping=true }
     var busy by mutableStateOf(false)
         private set
     var dirty by mutableStateOf(false)
@@ -113,6 +125,7 @@ class Library(app: Application) : AndroidViewModel(app) {
     fun edit(p: Project) {
         if (busy || current == p) return
         val old=current
+        if(old.arrangement.tracks.map { it.name }!=p.arrangement.tracks.map { it.name }) arm=-1
         val tracks=p.arrangement.tracks.map { track ->
             if (track.frozen.isEmpty() || (old.bpm==p.bpm && old.arrangement.tracks.any {
                 it.frozen==track.frozen && it.patch==track.patch && it.clips==track.clips
@@ -156,7 +169,9 @@ class Library(app: Application) : AndroidViewModel(app) {
                     writer.withLock {
                         if (unsaved) store.save(before)
                         val result = change(before)
+                        if (recording!=null) recording?.status="Saving takes"
                         if (before.isNotEmpty()) store.save(result)
+                        recording?.folder?.deleteRecursively()
                         result to result.first().assets.filterNot(store::available).toSet()
                     }
                 }
@@ -165,16 +180,20 @@ class Library(app: Application) : AndroidViewModel(app) {
                     past.clear()
                     future.clear()
                 }
+                if(before.firstOrNull()?.id!=next.first().id) arm=-1
                 items = next
                 missing = lost
                 dirty = false
                 message = if (recovered) "Recovered the previous backup. Review it and tap Save." else success
+                recording?.warning?.takeIf { it.isNotBlank() }?.let { message+=" $it" }
                 recovered = false
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 message = "Project operation failed. " + (e.message ?: "Check storage and file format.")
+                if(recording?.folder?.listFiles()?.isNotEmpty()==true) message+=" Take files retained in app storage."
             } finally {
+                recording=null
                 busy = false
             }
         }

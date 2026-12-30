@@ -28,6 +28,8 @@ object NativeEngine {
         gain: Int, pan: Int, reverse: Boolean, loop: Boolean, fade: Boolean)
     external fun tone(tick: Long, duration: Int, key: Int, velocity: Int, bend: Int,
         modulation: Int, pressure: Int, gain: Int, pan: Int, fade: Boolean, voice: Int)
+    external fun recordOutput(bpm: Int, lead: Long, punch: Long, length: Long, scale: Int): Int
+    external fun monitor(data: ShortArray, count: Int, channels: Int, patch: Long, level: Int)
     external fun start(bpm: Int): Int
     external fun configure(beats: Int, level: Int)
     external fun pause(hold: Boolean)

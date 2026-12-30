@@ -67,6 +67,9 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
             Tool(if(strip.mute) "Unmute" else "Mute") { update(strip.copy(mute=!strip.mute)) }
             if(id!=MASTER) Tool(if(strip.solo) "Unsolo" else "Solo") { update(strip.copy(solo=!strip.solo)) }
             Tool("Inserts") { inserts=true }
+            if(track!=null) Tool(if(library.arm==id) "Disarm" else "Arm",!open) {
+                library.arm=if(library.arm==id) -1 else id
+            }
         }
         Block {
             Fader("Volume",strip.gain,0..150) { update(strip.copy(gain=it)) }
