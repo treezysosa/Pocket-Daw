@@ -135,3 +135,7 @@ Native tests measured dry, post-fader and master peaks of 0.26, 0.13 and 0.065 a
 The 52 JVM tests, native suite and nine sanitizer fixtures passed. The mixer now clears only active tracks and shared buses. A regression fixture checks that discarded lane audio cannot feed an active sidechain. Local lint reported 0 errors and 11 warnings. APK and AAB had eight identical, aligned native libraries. Bundletool 1.17.2 validated the bundle and produced four test-signed splits for an API 35 ARM64 profile. All passed signature and ZIP alignment verification. No physical ARM64 execution was performed.
 
 See [release guide](RELEASE.md) and [physical qualification plan](HARDWARE.md). Owner signing, distribution review, physical tests and previously open acceptance items remain outstanding.
+
+## Phase 21 navigation and project shortcuts
+
+[GitHub verification for 56c52c8](https://github.com/treezysosa/Pocket-Daw/actions/runs/52850332939) passed on Android 10 and 15 x86_64 emulators. The walkthrough checked all five destinations, creating an empty piano clip via Add track, undoing that addition, editing BPM, changing layouts, resuming projects and exercising existing editors. The project format stays at schema 11. The build also passed 54 JVM tests, native and sanitizer suites, package checks and bundletool validation. Local release lint reported 0 errors and 11 warnings. No new performance claims or physical-device certifications.
