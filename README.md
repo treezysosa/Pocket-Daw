@@ -179,3 +179,13 @@ Open **Mixer → Automation** with playback stopped. Select the channel, then th
 5. Choose **Master → Tempo · BPM** to draw a tempo map before playback. The metronome, rack, Playlist, note transport, punch points and dry bounce use this map. Count-in uses the base tempo. Audio files retain their original speed. Use the sample editor for stretching.
 6. Choose a track with an instrument for filter controls. Flux, Halo, Prism and Citron also offer pitch and modulation. Instrument curves are included in dry renders. Unfreeze to edit them. Mixer automation stays live after freezing. For effects, add an insert first, then select its slot parameter. Playlist effects appear on Master.
 7. For external control, select a **MIDI out** parameter on Master. Choose an output port and channel under the recording modes. CC 1–119 lanes transmit while this screen is open and playing. No output port is selected automatically. Disconnect by tapping the port status.
+
+## Native plugins and sharing
+
+1. Stop playback. Open **Settings → Plugin manager**. Scan again checks the two bundled SDK modules and their audio probes. Select the destination track.
+2. Choose a Lumen preset, preview it and tap **Load Lumen**. Confirm replacement when a track already has an instrument. Edit notes in the Piano Roll or play Lumen in Perform. Loading a patch does not create notes.
+3. Tap **Add Ember**. Play the track and toggle **Bypass** to compare. Edit its parameters in **Mixer → Channels → Inserts**. Choose its slot in Automation to draw excitation, crossover or wet level changes.
+4. Export the assigned voice or an insert as a .pspreset. Import it through the matching module. Confirm the destination before applying. Insert imports append to the chain.
+5. To send a dry render, open **Mixer → Channels**, select a track with clips and choose **Share dry WAV**. Select a receiving app in the Android chooser. The file is 48 kHz stereo PCM16 before mixer inserts and fader. Sharing only happens after a user action.
+
+Read [Native plugin SDK 1](PLUGIN_SDK.md) for the interface, examples, limitations and porting instructions. This build saves schema 10. Back up important projects before upgrading.

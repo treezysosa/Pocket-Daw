@@ -37,3 +37,7 @@ Uses the Android MIDI framework, existing Compose and Oboe dependencies, project
 ## Phase 15 automation
 
 The lane model, curve interpolation, timing map, drawing controls and native processing changes are original project code. MIDI output uses the existing Android MIDI framework. This phase adds no third-party dependencies or media.
+
+## Phase 16 plugins
+
+The SDK, Lumen and Ember DSP are original project code. WAV sharing uses AndroidX Core FileProvider via the existing AndroidX dependencies (Apache 2.0). Steinberg VST3 and AAP documentation informed the compatibility review. Neither SDK, third-party plugin binaries nor external presets are included.

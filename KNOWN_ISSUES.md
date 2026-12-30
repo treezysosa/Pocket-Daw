@@ -86,3 +86,9 @@
 - Instrument targets depend on the selected patch. Effect automation follows slot numbers when inserts change. A lane overrides an older amount ramp starting at its first point. Remove the lane to restore that ramp.
 - Tempo is drawn while stopped, with integer BPM and up to 128 subdivisions per segment. It does not time-stretch audio or dynamically retune effect delay times. Existing clip MIDI exports use base BPM. Changing tempo automation invalidates frozen renders.
 - External CC uses one explicitly chosen Android output and channel while Automation is open. It excludes bank select CC 0 and channel mode CC 120–127. Controller response, dense projects, physical microphone alignment and timing jitter require device tests.
+
+## Phase 16 plugins
+
+- Scanning covers two bundled SDK modules. The original eight instruments and forty effects remain in their existing editors. Additional compiled modules require an app rebuild. Instance state is independent, but a native fault can affect the app.
+- Presets require the exact module version. Earlier app versions cannot read schema 10. The shared WAV cache is eligible for cleanup on later shares after 24 hours or earlier if Android reclaims space.
+- No VST3, AAP, IAA, Audiobus or live app-to-app audio streaming. Android MIDI ports and WAV sharing depend on available receiving apps. Physical ARM64 latency and external app interoperability need device checks.

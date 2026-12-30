@@ -24,6 +24,9 @@
   - [x] Android 15 live gain override and return, mapped bounce and punch calculations, drawing, Touch capture, undo, redo and normal stop.
   - [ ] Physical MIDI output, microphone punch alignment and dense-project performance.
 - [ ] 16. Plugins. Document SDK, validate modules and isolation, investigate Android hosting and inter-app routes.
+  - [x] Compiled module validation, independent state, DSP fixtures, preset rejection, project recall and platform investigation.
+  - [x] Android 15 registry, playback, FileProvider containment, scan, preview, bypass and removal.
+  - [ ] Verify external receiving apps and sustained performance on physical ARM64 hardware.
 - [ ] 17. Mastering. Check FFT, scope, tuning, stereo, BS.1770 loudness and true peak against references.
 - [ ] 18. Delivery. Reimport encoded mixes, stems, MIDI and desktop bundles. Verify paired LAN transfer, integrity and cancellation.
 - [ ] 19. Personalization. Check 12 themes, accessible sizing, project-linked lyrics, tutorial and editable templates.

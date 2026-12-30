@@ -17,7 +17,7 @@
 | 13 | Sample editor | WAV editing, slicing, stretch and warp verified |
 | 14 | Performance | Live keyboard, pads and MIDI implemented. Hardware checks open |
 | 15 | Automation | Editor, ride modes, tempo map and CC lanes implemented. Hardware checks open |
-| 16 | Plugins | Pending |
+| 16 | Plugins | Bundled SDK 1, module manager, presets and WAV sharing implemented | |
 | 17 | Mastering | Pending |
 | 18 | Delivery | Pending |
 | 19 | Personalization | Pending |
@@ -97,3 +97,7 @@ On Android 15 x86_64, JNI tests shifted a 220 Hz signal up one octave while chan
 ## Phase 15 Automation
 
 [Android verification for 8ffe0cb](https://github.com/treezysosa/Pocket-Daw/actions/runs/52671763176) passed. All 40 JVM tests and the native suite passed. Android 15 x86_64 measured the saved gain, live override and return, plus mapped WAV length and punch timing calculations. The installed walkthrough drew four points, changed them to Smooth, recorded a Touch gesture, undid and restored the pass. The final screenshot shows 25 points without the false disconnect warning seen in the first run. Hardware timing remains unverified.
+
+## Phase 16 Plugin architecture
+
+[Android verification for 3a669ab](https://github.com/treezysosa/Pocket-Daw/actions/runs/52678246811) passed with the native suite, 44 JVM tests and Android 15 x86_64 tests. The emulator checked the compiled registry, audible output through Lumen and Ember, WAV provider path restrictions, rescan, preview, adding an insert, bypass, re-enable and removal. Physical device and receiving-app checks remain open. See [SDK 1](PLUGIN_SDK.md).
