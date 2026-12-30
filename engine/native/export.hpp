@@ -21,7 +21,7 @@ struct ExportGraph {
         mixer.prepare(rate,bpm);
         for(int j=0;j<8;++j) if(settings[j]) effects[j].prepare(rate,bpm);
     }
-    void render(float* dest,int frames,int64_t rackEnd) {
+    void render(float* dest,int frames,int64_t inputEnd) {
         std::array<float*,64> lanes{};
         for(int i=0;i<song.lanes;++i) lanes[i]=mixer.audio[i].data();
         while(frames>0) {
@@ -29,8 +29,8 @@ struct ExportGraph {
             mixer.clear(n);
             auto* key=mixer.audio[mix::rack].data();
             auto* bus=mixer.audio[mix::master].data();
-            if(frame<rackEnd) rack.mix(key,int(std::min<int64_t>(n,rackEnd-frame)),frame,rate,bpm,&song.timeline);
-            song.mix(nullptr,n,frame,lanes.data());
+            if(frame<inputEnd) rack.mix(key,int(std::min<int64_t>(n,inputEnd-frame)),frame,rate,bpm,&song.timeline);
+            if(frame<inputEnd) song.mix(nullptr,int(std::min<int64_t>(n,inputEnd-frame)),frame,lanes.data());
             if(!dry) {
                 mixer.sum(n,frame,song.lanes);
                 if(source==mix::master) {

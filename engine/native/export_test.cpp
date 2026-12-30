@@ -18,4 +18,8 @@ int main() {
     assert(std::abs(peak(0,true)-.26f)<.001f);
     assert(std::abs(peak(0,false)-.13f)<.001f);
     assert(std::abs(peak(mix::master,false)-.065f)<.001f);
+    graph->prepare(48000,120,0,true);
+    float limited[8192]{};
+    graph->render(limited,4096,513);
+    assert(std::all_of(limited+1026,limited+8192,[](float v){return v==0;}));
 }

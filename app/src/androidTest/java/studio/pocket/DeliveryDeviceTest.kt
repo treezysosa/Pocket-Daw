@@ -19,6 +19,12 @@ class DeliveryDeviceTest {
             val clip=Clip(0,8,notes=listOf(Note(0,1920,69,127)))
             val p=Project(bpm=120,arrangement=SongLayout(listOf(Track("Keys",0,listOf(clip)))))
             val opt=MixOptions(bits=16,tail=0)
+            val cancelled=runCatching {
+                store.deliver(p,Delivery.WAV,opt,File(root,"interrupt.wav")) {
+                    if(it>0.1) throw java.io.IOException("cancel")
+                }
+            }
+            check(cancelled.exceptionOrNull()?.message=="cancel")
             for(kind in Delivery.values().filter { it.supported(opt.rate) }) {
                 val file=File(root,"out."+kind.ext)
                 store.deliver(p,kind,opt,file) {}
@@ -44,7 +50,10 @@ class DeliveryDeviceTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun pairedTransfer() {
+    @Test fun pairedTransfer() = transfer(false)
+    @Test fun rejectWrongToken() = transfer(true)
+
+    private fun transfer(reject:Boolean) {
         val executor=Executors.newSingleThreadExecutor()
         val server=LocalLink()
         try {
@@ -57,6 +66,14 @@ class DeliveryDeviceTest {
                 catch(e:Throwable) { ready.completeExceptionally(e); throw e }
             }
             val code=ready.get(20,TimeUnit.SECONDS).code
+            if(reject) {
+                val invalid=code.dropLast(1)+(if(code.last()=='A') "B" else "A")
+                val error=runCatching { LocalLink().use { it.receive(Invitation.parse(invalid),dst) {} } }
+                check(error.isFailure && !dst.exists())
+                val reason=runCatching { sent.get(10,TimeUnit.SECONDS) }.exceptionOrNull()
+                check(reason?.cause?.message=="Unauthorized receiver")
+                return
+            }
             LocalLink().use { it.receive(Invitation.parse(code),dst) {} }
             sent.get(10,TimeUnit.SECONDS)
             check(dst.readBytes().contentEquals(src.readBytes()))
