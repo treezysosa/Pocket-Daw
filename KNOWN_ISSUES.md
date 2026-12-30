@@ -106,3 +106,9 @@
 - Renders need temporary storage and pre-roll from the song start. Cancellation is cooperative. Project packaging and MIDI writing may finish before cancellation takes effect. The document picker may leave an empty or partial destination after cancellation or provider failure. Use a fresh filename.
 - One file per invitation, up to 2 GiB. The sender uses the first active private IPv4 interface. VPNs, isolated clients or multicast restrictions can interfere. Camera preview resolution varies. Manual pairing remains available. Anyone with the invitation can request the file before it expires. A failed connection requires a new invitation.
 - [Image-Line’s FLP documentation](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/fformats_save_flp.htm) describes native project contents and sample packaging, without an interoperable writer specification. No FLP writer has been verified. Desktop ZIP contains standard files and requires manual import. Plugin state and routing are not recreated in desktop DAWs.
+
+## Phase 19 personalization
+
+- Schema 11 includes song text. Back up with the older version before upgrading. The title and artist each accept 120 UTF-16 units. Each of three pages accepts 20,000 units. The combined library metadata limit remains 4 MiB. The timestamp button appends a text cue at whole-second precision. It does not create a Playlist marker.
+- The guide is optional and available from Home on first and subsequent launches. It is a written walkthrough. Templates provide starting patterns or track configurations and do not include complete songs.
+- Theme accent checks cover the base and panel surfaces. Custom editor canvases, extreme font settings, narrow landscape layouts, system bar visibility and assistive technology require further testing. Compact mode reduces touch target dimensions. Choose Default or Large for larger controls.

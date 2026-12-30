@@ -48,7 +48,7 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 ### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 8. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 11. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -96,7 +96,7 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 5. In Mosaic select the source for a zone, then choose equal slices, detected transients or cuts at the project beat interval. These operations replace the entire slice map. Tap a pad to select a slice, then adjust its start, end, pitch, gain or playback direction. Start and end run from 0 to 10000 across the file.
 6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
 
-Save a backup before opening an older project. This build reads schemas 1–8 and writes version 8. Earlier builds cannot open version 8.
+Save a backup before opening an older project. This build reads schemas 1–11 and writes version 11. Earlier builds cannot open version 11.
 
 ## Browse the offline library
 
@@ -188,7 +188,7 @@ Open **Mixer → Automation** with playback stopped. Select the channel, then th
 4. Export the assigned voice or an insert as a .pspreset. Import it through the matching module. Confirm the destination before applying. Insert imports append to the chain.
 5. To send a dry render, open **Mixer → Channels**, select a track with clips and choose **Share dry WAV**. Select a receiving app in the Android chooser. The file is 48 kHz stereo PCM16 before mixer inserts and fader. Sharing only happens after a user action.
 
-Read [Native plugin SDK 1](PLUGIN_SDK.md) for the interface, examples, limitations and porting instructions. This build saves schema 10. Back up important projects before upgrading.
+Read [Native plugin SDK 1](PLUGIN_SDK.md) for the interface, examples, limitations and porting instructions. This build saves schema 11. Back up important projects before upgrading.
 
 ## Analysis and mastering
 
@@ -213,3 +213,14 @@ Open **Projects → Export**. Swipe tool rows sideways for extra actions. Pick a
 - **MIDI** — Choose all parts, one note track or the rack. Audio clips require audio export. Use the Piano Roll for an individual pattern.
 
 For transfer, connect both devices to a trusted private IPv4 network. Keep both apps open. Choose **Send on LAN** for the current export or **Send existing** for a file such as a sound pack. On the receiver choose **Receive**, scan the private QR with the system camera or enter the full invitation, specify a filename with extension and choose a destination. Discovery can fill the address and port. Append the private key from the sender. Never post the invitation publicly. One connection consumes it and the listener expires after two minutes. A verified transfer acknowledges receipt in temporary storage. Wait for “File saved” on the receiver before deleting any original. Import received projects through Projects.
+
+## Personalization and writing
+
+**Before updating**, export important projects to separate .psdaw files. Opening an older project and saving changes upgrades it to version 11. Older installations cannot open the new files. Use the same signing key to update an existing installation. Android removes private projects when you uninstall the app.
+
+- **Home → Guide** opens ten short lessons from creating a session to exporting a mix. Use Next and Previous or close at any time. The guide does not edit a project.
+- **Settings → Appearance** offers twelve palettes. Choose a palette, then optionally enter a six-digit RGB accent. Invalid or low-contrast colors leave the last usable accent in place. Clear the field to use the palette default. Picking a different theme resets the custom accent. Random mode chooses a palette at app startup. Control size scales the interface to 90%, 100% or 112%. Text size multiplies Android's current font scale. Swipe horizontal control rows for more choices. Restore defaults resets appearance only.
+- **Projects → Templates** creates a separate editable session. Hip-hop, trap, R&B, drill and boom bap contain original drum patterns. Vocal, sample and mixing sessions provide named tracks for your own recordings and media. Mastering starts with a stereo track and the Streaming insert chain. Empty project starts with three blank tracks.
+- **Projects → Songwriter** keeps the transport available while you type. Add a song title and artist independently of the project name. Select Lyrics to append Verse, Chorus, Hook or Bridge headings. Use Song notes or Rhymes for separate notes. Press the time button during playback to append elapsed minutes and seconds to the active page. Text and headings remain editable. Export text writes all three pages to one UTF-8 document.
+
+The notebook follows the project through autosave, Save as, backup recovery and portable project export. Appearance preferences stay on this device. Share a text export separately when sending a desktop stem package.

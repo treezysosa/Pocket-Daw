@@ -51,3 +51,7 @@ Original project implementations of the FFT, scope, stereo visualization, tuning
 - [Jump3r 1.0.5](https://repo.maven.apache.org/maven2/de/sciss/jump3r/1.0.5/) is the Java LAME port used for MP3 encoding under LGPL 2.1. The APK includes the library source archive and license under assets/licenses. To replace or modify the library, build the sources, substitute the local JAR dependency in engine/build.gradle.kts and rebuild the app using the README. Modification and reverse engineering for debugging such modifications are permitted under the LGPL.
 - [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3) by the ZXing authors handles QR encoding and decoding under Apache 2.0. License included in assets/licenses.
 - Android supplies MediaCodec, MediaMuxer, TLS, Keystore and service discovery. FFmpeg was used only for independent MP3 validation.
+
+## Phase 19 personalization
+
+Theme colors, session patterns, notebook and tutorial text are original project content. No new third-party assets or dependencies were added. Retro theme names describe color schemes. No console artwork, logos, samples or game content are included.

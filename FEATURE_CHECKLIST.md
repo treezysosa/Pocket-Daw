@@ -36,4 +36,7 @@
   - [x] Check emulator audio extraction, desktop ZIP alignment, cancellation, TLS loopback and wrong-token rejection.
   - [ ] Verify LAN discovery, QR pairing and interruption on two physical devices and import into desktop DAWs.
 - [ ] 19. Personalization. Check 12 themes, accessible sizing, project-linked lyrics, tutorial and editable templates.
+  - [x] Round-trip notebooks and ten editable session templates through local storage and verify portable notebook import.
+  - [x] Verify all twelve palette accent ratios and exercise guide navigation, template creation, playback, theme and lyric recall on Android 15.
+  - [ ] Audit all custom editor surfaces, system font extremes and assistive navigation on physical devices.
 - [ ] 20. Release. Run full creation-to-transfer workflow on diverse hardware, audit licenses, prepare manual, signed APK and AAB.

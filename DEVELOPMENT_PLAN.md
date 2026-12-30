@@ -74,3 +74,7 @@ Use deterministic tones and silence at 44.1, 48 and 96 kHz. Check K-weighted lev
 ## Delivery validation
 
 Compare pre-insert, post-fader and master samples. Verify that range ends exclude later notes during effect decay. Check PCM headers, MIDI round trips, encoded files with Android MediaExtractor, aligned ZIP entries and cancellation. Exercise Android Keystore pairing over loopback with both valid and incorrect tokens. On two physical devices check discovery, QR capture, manual pairing, cancellation, storage failure, network interruption and byte equality for project, MIDI, WAV and pack transfers. Import the bundle into desktop DAWs and verify tempo, alignment and track naming.
+
+## Phase 19 verification
+
+Check all twelve palette accents against the background and panel at 4.5:1 or above. Exercise the optional guide, theme selection, template creation, playback and section insertion. Restart the app to check preference and lyric recall. Serialize all ten template types, reopen saved projects and round-trip multilingual writing through a portable archive. For release, audit narrow screens, large Android fonts, contrast in custom canvases and TalkBack navigation on physical devices.
