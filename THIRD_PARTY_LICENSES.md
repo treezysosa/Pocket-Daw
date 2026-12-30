@@ -41,3 +41,7 @@ The lane model, curve interpolation, timing map, drawing controls and native pro
 ## Phase 16 plugins
 
 The SDK, Lumen and Ember DSP are original project code. WAV sharing uses AndroidX Core FileProvider via the existing AndroidX dependencies (Apache 2.0). Steinberg VST3 and AAP documentation informed the compatibility review. Neither SDK, third-party plugin binaries nor external presets are included.
+
+## Phase 17 analysis and mastering
+
+Original project implementations of the FFT, scope, stereo visualization, tuning, loudness filters, interpolator and monitoring queue. Measurement references include [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) and [EBU Tech 3342](https://tech.ebu.ch/publications/tech3342). FFmpeg ebur128 was used as an external development check. No FFmpeg code, media or libraries ship in the app.

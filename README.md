@@ -189,3 +189,16 @@ Open **Mixer → Automation** with playback stopped. Select the channel, then th
 5. To send a dry render, open **Mixer → Channels**, select a track with clips and choose **Share dry WAV**. Select a receiving app in the Android chooser. The file is 48 kHz stereo PCM16 before mixer inserts and fader. Sharing only happens after a user action.
 
 Read [Native plugin SDK 1](PLUGIN_SDK.md) for the interface, examples, limitations and porting instructions. This build saves schema 10. Back up important projects before upgrading.
+
+## Analysis and mastering
+
+Open **Mixer → Mastering**. Start playback from this screen to measure the whole song. The meter follows the master output before the device clamp. It excludes the click and recording monitor.
+
+1. **Spectrum** shows a Hann-windowed FFT on a logarithmic frequency axis. Cycle FFT size from 1,024 through 8,192 samples. Select the mono sum, left or right channel. The gold trace holds peaks. Reset meters clears the history.
+2. **Scope** displays left above right. Gain and time span change the view only. **Stereo field** plots difference horizontally and sum vertically. A narrow vertical trace indicates similar channels. Negative correlation warns of cancellation when summed. Switch Stereo to Mono to listen.
+3. **Tuner** estimates the strongest spectral peak. Use an isolated sustained note. Choose a longer FFT for bass notes. Adjust A4 between 400 and 480 Hz. The center mark is in tune.
+4. **M** spans 400 ms, **S** spans three seconds and **I** is the gated integrated loudness since reset. **LRA** estimates loudness range in LU. MAX holds the highest fourfold interpolated peak in dBTP. OVER flags a reading at or above 0 dBTP. Negative headroom can indicate clipping risk even when ordinary sample peaks look safe.
+5. While stopped, choose **Presets** and confirm replacement of the master inserts. Each starting point uses EQ, compression, multiband compression, saturation, stereo spread and limiting. Audition and adjust each stage in **Master inserts**. Existing slot automation still applies. Undo restores the previous chain.
+6. Switch **A · Processed** to **B · Bypassed** to hear the master inserts bypassed. The fader, upstream processing and channel routing stay active. PCM16 preview clamps and rounds the monitored signal to 16-bit resolution. It does not write a file.
+7. For comparison, attach a 16-bit PCM WAV to the project, then select **Reference WAV** while stopped. Start playback and use **Listen to reference** to switch to the looping file at the corresponding song time. Set a safe device volume first. The reference bypasses the master chain and plays at its own level.
+8. Monitoring switches, starting playback and Reset meters start a fresh measurement. Leave the monitoring configuration unchanged through a full playback for integrated readings. If the analyzer reports missed blocks, reset and repeat. Monitoring switches and reference selection are temporary. Master inserts save in the project.

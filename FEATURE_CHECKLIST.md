@@ -28,6 +28,9 @@
   - [x] Android 15 registry, playback, FileProvider containment, scan, preview, bypass and removal.
   - [ ] Verify external receiving apps and sustained performance on physical ARM64 hardware.
 - [ ] 17. Mastering. Check FFT, scope, tuning, stereo, BS.1770 loudness and true peak against references.
+  - [x] Signal fixtures, loudness and peak reference checks, FFT and tuner accuracy, stereo tests, ten preset chains, monitor and overflow handling.
+  - [x] Android 15 master capture, live signal checks, analysis views, Pop chain, bypass and mono controls.
+  - [ ] Formal meter conformance vectors and sustained physical ARM64 performance.
 - [ ] 18. Delivery. Reimport encoded mixes, stems, MIDI and desktop bundles. Verify paired LAN transfer, integrity and cancellation.
 - [ ] 19. Personalization. Check 12 themes, accessible sizing, project-linked lyrics, tutorial and editable templates.
 - [ ] 20. Release. Run full creation-to-transfer workflow on diverse hardware, audit licenses, prepare manual, signed APK and AAB.

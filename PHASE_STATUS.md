@@ -18,7 +18,7 @@
 | 14 | Performance | Live keyboard, pads and MIDI implemented. Hardware checks open |
 | 15 | Automation | Editor, ride modes, tempo map and CC lanes implemented. Hardware checks open |
 | 16 | Plugins | Bundled SDK 1, module manager, presets and WAV sharing implemented | |
-| 17 | Mastering | Pending |
+| 17 | Mastering | Analysis, master chains and comparison monitoring implemented | |
 | 18 | Delivery | Pending |
 | 19 | Personalization | Pending |
 | 20 | Release | Pending |
@@ -101,3 +101,18 @@ On Android 15 x86_64, JNI tests shifted a 220 Hz signal up one octave while chan
 ## Phase 16 Plugin architecture
 
 [Android verification for 3a669ab](https://github.com/treezysosa/Pocket-Daw/actions/runs/52678246811) passed with the native suite, 44 JVM tests and Android 15 x86_64 tests. The emulator checked the compiled registry, audible output through Lumen and Ember, WAV provider path restrictions, rescan, preview, adding an insert, bypass, re-enable and removal. Physical device and receiving-app checks remain open. See [SDK 1](PLUGIN_SDK.md).
+
+## Phase 17 Analysis and mastering
+
+Local checks passed for 48 JVM tests, the native suite and the signed debug APK. For the 48 kHz stereo fixtures, the table compares app readings with FFmpeg ebur128 using true peak mode. Inputs use identical channels except the 12 kHz cases, which use opposite polarity and a π/4 initial phase.
+
+| Signal | Quantity | Pocket Studio | FFmpeg |
+|---|---|---:|---:|
+| Five seconds of 1 kHz at 0.1 amplitude | Integrated LUFS | −19.993 | −20.0 |
+| Same signal | dBTP | −20.000 | −20.0 |
+| Six seconds at 0.025 then six at 0.1, 1 kHz | Integrated LUFS | −22.740 | −22.7 |
+| Same level change | Range LU | 12.040 | 12.0 |
+| 12 kHz, amplitude 1.1, one second, 50 ms fades | dBTP | +0.829 | +0.8 |
+| Same 12 kHz signal with abrupt boundaries | dBTP | +0.929 | +1.4 |
+
+[Android verification for e3881be](https://github.com/treezysosa/Pocket-Daw/actions/runs/52681010883) passed. Android 15 x86_64 checked a live 440 Hz master signal, peak and correlation. The installed walkthrough applied Pop, captured live spectrum and loudness readings, opened the scope, stereo field and tuner, switched bypass and mono, and verified six master insert slots.

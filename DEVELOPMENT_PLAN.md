@@ -66,3 +66,7 @@ Compare native channel output against Kotlin interpolation at matching ticks. Ch
 ## Plugin validation
 
 Check the signed registry against host metadata, validate instance independence and preset boundaries, and exercise voice and insert playback, bypass, automation and project recall. Test the chooser provider's path restrictions. Leave external native code loading disabled until an isolated Android host is validated.
+
+## Mastering validation
+
+Use deterministic tones and silence at 44.1, 48 and 96 kHz. Check K-weighted levels, relative gates, range, anti-phase cancellation, FFT bin, pitch interpolation and intersample overs. Compare to FFmpeg ebur128 and track differences at signal boundaries. Exercise master capture, reference switching, queue overflow, mono and PCM16 preview, preset routing, device playback and the installed screens. Reserve formal compliance and CPU or thermal claims until tested against standardized vectors and physical devices.

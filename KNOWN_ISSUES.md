@@ -92,3 +92,10 @@
 - Scanning covers two bundled SDK modules. The original eight instruments and forty effects remain in their existing editors. Additional compiled modules require an app rebuild. Instance state is independent, but a native fault can affect the app.
 - Presets require the exact module version. Earlier app versions cannot read schema 10. The shared WAV cache is eligible for cleanup on later shares after 24 hours or earlier if Android reclaims space.
 - No VST3, AAP, IAA, Audiobus or live app-to-app audio streaming. Android MIDI ports and WAV sharing depend on available receiving apps. Physical ARM64 latency and external app interoperability need device checks.
+
+## Phase 17 analysis and mastering
+
+- Stereo estimates use BS.1770 weighting and gating with a 0.01 LU histogram. LRA uses one-second hops. The true-peak estimator uses fourfold windowed-sinc interpolation. It has 16 samples of reconstruction delay and does not flush the final tail on stop. This build has no formal ITU or EBU certification. For the abrupt 12 kHz test, the estimate differed from FFmpeg by about 0.5 dB. Allow headroom and cross-check critical masters.
+- The analyzer runs while the mastering workspace is open. An overflow drops analysis blocks to preserve audio output. Restart the measurement after any drops. UI refresh and sustained high-rate playback need low-end and ARM64 device tests.
+- The tuner tracks the strongest peak around 40–1,600 Hz. Harmonics, chords, noise or stereo cancellation can mislead it. Use a single channel and longer FFT for difficult signals.
+- Reference playback loops a preloaded WAV with linear resampling and no automatic loudness matching. It bypasses master processing. The PCM16 monitor omits dithering, sample-rate conversion and file encoding. Mastering presets provide starting values only.
