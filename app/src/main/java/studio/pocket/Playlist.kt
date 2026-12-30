@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-internal val colors = listOf(0xff64e6bf, 0xffad96ff, 0xffffb478, 0xff68cfff,
+private val brightTracks = listOf(0xff64e6bf, 0xffad96ff, 0xffffb478, 0xff68cfff,
     0xfffa88af, 0xffcee078, 0xffff8c79, 0xffa1b8dc).map { Color(it) }
+private val deepTracks=brightTracks.map { androidx.compose.ui.graphics.lerp(Color.Black,it,.43f) }
+internal val colors get()=if(Panel.luminance()>.5f) deepTracks else brightTracks
 
 @Composable
 internal fun Tools(content: @Composable RowScope.() -> Unit) {
@@ -165,7 +167,7 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
             Tool("Marker", a.markers.size < 512 || cursor in a.markers) { dialog = "Marker" }
         }
         Text("Tap a lane to place the cursor. Hold and drag a clip to move it. Swipe the grid to scroll or pinch to zoom.",
-            color = Color(0xffb4bdcc), fontSize = 13.sp)
+            color = Mist, fontSize = 13.sp)
     }
     val close = { dialog = "" }
     when (dialog) {
@@ -229,7 +231,7 @@ private fun ClipDialog(initial: Clip, editing: Boolean, close: () -> Unit, apply
                             .background(if (on) Mint else Ink, RoundedCornerShape(8.dp))
                             .clickable { draft = draft.copy(steps = draft.steps xor bit) },
                             contentAlignment = Alignment.Center) {
-                            Text("${i+1}", color = if (on) Ink else Color.White)
+                            Text("${i+1}", color = if (on) Ink else Mist)
                         }
                     }
                 }
@@ -392,7 +394,7 @@ private fun Timeline(
             drawRect(color, Offset(0f,y+4*d), Size(3*d,h-8*d))
             text(track.name.take(9), 8*d, y+25*d, color)
             text(when { track.mute -> "MUTE"; track.solo -> "SOLO"; else -> "0${i+1}".takeLast(2) },
-                8*d, y+44*d, Color.LightGray, 10f)
+                8*d, y+44*d, Mist, 10f)
             drawLine(Ink, Offset(0f,y), Offset(size.width,y), d)
         }
         val canvas = drawContext.canvas
@@ -401,11 +403,11 @@ private fun Timeline(
         for (s in x0.toInt()..(x0 + size.width / unit + 1).toInt()) {
             if (s % 4 != 0 && zoom < 12) continue
             val major = s % bar == 0
-            drawLine(Color.White.copy(alpha = if (major) .28f else .08f),
+            drawLine(Mist.copy(alpha = if (major) .28f else .08f),
                 Offset(x(s),top), Offset(x(s),size.height), d)
-            if (major) text("${s / bar + 1}", x(s)+4*d, 37*d, Color.LightGray, 11f)
+            if (major) text("${s / bar + 1}", x(s)+4*d, 37*d, Mist, 11f)
         }
-        a.markers.forEach { (at, label) -> text("▸ $label", x(at)+2*d, 16*d, Color(0xffffbf75)) }
+        a.markers.forEach { (at, label) -> text("▸ $label", x(at)+2*d, 16*d, Lilac) }
         a.tracks.forEachIndexed { i, track ->
             track.clips.forEachIndexed clips@{ j, clip ->
                 val moving = origin?.let { laneAt(it) == i && hit(it) == j } == true
@@ -418,7 +420,7 @@ private fun Timeline(
                 val color = colors[track.color].copy(alpha = if (clip.muted || track.mute) .32f else .93f)
                 val radius = CornerRadius(6*d)
                 drawRoundRect(color, Offset(left,y), Size(w,h-10*d), radius)
-                if (lane == i && j == index) drawRoundRect(Color.White, Offset(left,y), Size(w,h-10*d),
+                if (lane == i && j == index) drawRoundRect(Mist, Offset(left,y), Size(w,h-10*d),
                     radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2*d))
                 canvas.save()
                 canvas.clipRect(left,y,left+w,y+h)
@@ -444,7 +446,7 @@ private fun Timeline(
             }
         }
         val pos = if (open) header + (beat.toFloat()*4 - x0) * unit else x(cursor)
-        drawLine(Color.White, Offset(pos,22*d), Offset(pos,size.height), 1.5f*d)
+        drawLine(Mist, Offset(pos,22*d), Offset(pos,size.height), 1.5f*d)
         canvas.restore()
     }
 }

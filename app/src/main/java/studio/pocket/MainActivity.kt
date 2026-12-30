@@ -67,10 +67,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Mint, onPrimary = Color(0xFF06231B), background = Ink,
-                onBackground = Color.White, surface = Panel, onSurface = Color.White
-            )) {
+            StudioTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     LibraryHost(library) { Studio(rate, held, ::toggle, ::stopClick, library) { rate > 0 } }
                 }

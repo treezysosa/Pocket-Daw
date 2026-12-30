@@ -32,10 +32,12 @@ internal fun LibraryHost(library: Library, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Projects(library: Library, stop: () -> Unit) {
+internal fun Projects(library: Library, stop: () -> Unit, seconds: Long) {
     val p = library.current
     var action by rememberSaveable { mutableStateOf("") }
     if(action=="Export") { ExportPanel(library) { action="" }; return }
+    if(action=="Write") { Writer(library,seconds) { action="" }; return }
+    if(action=="Templates") { Templates(library,stop) { action="" }; return }
     var title by rememberSaveable { mutableStateOf("") }
     var relink by rememberSaveable { mutableStateOf<String?>(null) }
     val importer = rememberLauncherForActivityResult(OpenDocument()) {
@@ -53,6 +55,7 @@ internal fun Projects(library: Library, stop: () -> Unit) {
         Tool("Export") { stop(); action="Export" }
         Tool("Sample editor") { stop(); action="Wave" }
     }
+    Tools { Tool("Songwriter") { action="Write" }; Tool("Templates") { action="Templates" } }
     if(action=="Wave") Editor("Choose a WAV",{action=""}) {
         Tool("Factory crash") { action=""; library.openWave(null) }
         p.assets.forEach { asset -> Tool(asset.name,asset !in library.missing) { action=""; library.openWave(asset) } }

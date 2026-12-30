@@ -24,6 +24,11 @@ class Library(app: Application) : AndroidViewModel(app) {
             finally { delivery=null }
         }) { message=if(output==null) "Transfer verified." else "File saved." }
     }
+    init { Look.load(app) }
+    fun exportText(uri:Uri) {
+        val p=current
+        background({ requireNotNull(resolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(p.writing.text(p.name)) } }) { message="Lyrics and notes saved." }
+    }
     private val resolver = app.contentResolver
     private val store by lazy { ProjectStore(File(app.filesDir, "studio")) }
     suspend fun analyze(asset: Asset) = withContext(Dispatchers.IO) { analyzeSample(store.mediaFile(asset)) }

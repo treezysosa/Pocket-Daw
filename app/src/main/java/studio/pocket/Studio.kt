@@ -22,11 +22,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-internal val Mint = Color(0xFF69F5C3)
-internal val Ink = Color(0xFF0D1016)
-internal val Panel = Color(0xFF1B202A)
-private val Mist = Color(0xFFB4BDCC)
-private val Lilac = Color(0xFFC7B5FF)
 private val Corners = RoundedCornerShape(18.dp)
 
 @Composable
@@ -75,7 +70,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     }
     val names = listOf("Home", "Mixer", "Settings", "Projects", "Playlist", "Rack")
     val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu, Icons.Default.Edit)
-    BoxWithConstraints(Modifier.safeDrawingPadding().fillMaxSize()) {
+    BoxWithConstraints(Modifier.safeDrawingPadding().imePadding().fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxHeight < 450.dp
         val dual = maxWidth >= 760.dp
         Row {
@@ -129,7 +124,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             .semantics { contentDescription="Record" })
                     }
                     FilledIconButton(stop, Modifier.size(48.dp), enabled = open,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF353C49))) {
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = androidx.compose.ui.graphics.lerp(Panel,Mist,.15f))) {
                         Box(Modifier.size(16.dp).background(Mist, RoundedCornerShape(3.dp))
                             .semantics { contentDescription = "Stop" })
                     }
@@ -148,12 +143,13 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (page) {
                         5 -> key(project.id) { ChannelRack(library, beat, open) { page = 4 } }
-                        3 -> Projects(library, stop)
+                        3 -> Projects(library, stop, if(open) frame / rate else 0L)
                         4 -> key(project.id) { Playlist(library, beat, open) }
                         0 -> {
                             Tools {
                                 Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                                 Tool("Perform",!open) { library.performance=Performance(library) }
+                                Guide()
                             }
                             val pulse = @Composable { Pulse(beat, beats, open, held, bpm) }
                             val tempo = @Composable { TempoPanel(bpm, beats, !open, { library.edit(project.copy(bpm = it)) }, { library.edit(project.copy(beats = it)) }) }
@@ -192,7 +188,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         2 -> {
                             var plugins by rememberSaveable { mutableStateOf(false) }
                             if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
-                                Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                Tools { Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold); Appearance() }
                                 Block {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("Advanced mode", Modifier.weight(1f))
@@ -233,7 +229,7 @@ internal fun Label(title: String) {
 @Composable
 private fun Pulse(beat: Double, beats: Int, open: Boolean, held: Boolean, bpm: Int) {
     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-        Color(0xFF263F40), Color(0xFF1B2632))), Corners).padding(16.dp),
+        androidx.compose.ui.graphics.lerp(Panel,Mint,.14f), Panel)), Corners).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Label(if (held) "PAUSED" else if (open) "PLAYING" else "READY")

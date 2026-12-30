@@ -217,7 +217,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             Tool(if (ghost) "Hide ghosts" else "Show ghosts") { ghost = !ghost }
         }
         Text("Tap to draw or preview. Drag a note to move it, or drag its right edge to resize. Tap the ruler to place the paste cursor. Tap a lane bar to change its value.",
-            color = Color.LightGray, fontSize = 13.sp)
+            color = Mist, fontSize = 13.sp)
     }
     val close = { dialog = "" }
     when (dialog) {
@@ -376,7 +376,7 @@ private fun RollGrid(
             paint.isFakeBoldText = true
             drawContext.canvas.nativeCanvas.drawText(value, x, y, paint)
         }
-        label("KEY", 9*d, 17*d, Color.LightGray)
+        label("KEY", 9*d, 17*d, Mist)
         val chord = notes.filter { !it.muted && insert in it.tick until it.end }.map { it.key }.toSet()
         for (pitch in low..top) {
             val dark = pitch % 12 in listOf(1, 3, 6, 8, 10)
@@ -386,19 +386,19 @@ private fun RollGrid(
                 inScale(pitch, root, intervals) -> Color(0xff222c39)
                 else -> Color(0xff141820)
             }
-            drawRect(color, Offset(keys, y(pitch)), Size(size.width - keys, row - 1))
-            drawRect(if (pitch in chord) Mint else if (dark) Ink else Color(0xffd7e0ed), Offset(0f, y(pitch)), Size(keys - 2*d, row - 1))
-            label(pitchLabel(pitch), 7*d, y(pitch) + row*.68f, if (dark && pitch !in chord) Color.White else Ink)
+            drawRect(if(Panel==Color.White) androidx.compose.ui.graphics.lerp(color,Panel,.91f) else color, Offset(keys, y(pitch)), Size(size.width - keys, row - 1))
+            drawRect(if (pitch in chord) Mint else if (dark) Color(0xff10151c) else Color(0xffd7e0ed), Offset(0f, y(pitch)), Size(keys - 2*d, row - 1))
+            label(pitchLabel(pitch), 7*d, y(pitch) + row*.68f, if(pitch in chord) Ink else if(dark) Color.White else Color.Black)
         }
         val spacing = if (grid == 1) STEP else grid
         for (time in (left / spacing * spacing)..left + span step spacing) {
             if (time < left) continue
-            drawLine(Color.White.copy(alpha = if (time % PPQ == 0) .23f else .065f),
+            drawLine(Mist.copy(alpha = if (time % PPQ == 0) .23f else .065f),
                 Offset(x(time), header), Offset(x(time), size.height), d)
         }
         for (time in (left / PPQ * PPQ) until left + span step PPQ) {
             if (time >= left) label("${time / (PPQ * beats) + 1}.${time / PPQ % beats + 1}",
-                x(time) + 2*d, 17*d, Color.LightGray)
+                x(time) + 2*d, 17*d, Mist)
         }
         label(listOf("VEL", "BEND", "MOD", "PRES")[lane], 6*d, bottom+25*d, Mint)
         drawLine(Ink, Offset(0f,bottom), Offset(size.width,bottom), 3*d)
@@ -417,7 +417,7 @@ private fun RollGrid(
             val n = if (i == dragging) draft ?: original else original
             val tint = when {
                 n.muted -> Color.Gray
-                i in selected -> Color(0xffd0bbff)
+                i in selected -> Lilac
                 else -> Mint
             }
             block(n, tint)

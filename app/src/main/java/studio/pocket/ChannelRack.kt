@@ -145,6 +145,7 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
                         val base = when {
                             !enabled -> Color(0xff151820)
                             hit != null -> color.copy(alpha = .4f + hit.velocity * .6f/127)
+                            Panel==Color.White -> Color(0xffe1e6ee)
                             s / 4 % 2 == 0 -> Color(0xff2b3240)
                             else -> Color(0xff383f50)
                         }

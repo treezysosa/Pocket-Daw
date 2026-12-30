@@ -22,7 +22,8 @@ data class Project(
     val mute: Boolean = false,
     val assets: List<Asset> = emptyList(),
     val id: String = UUID.randomUUID().toString(),
-    val arrangement: SongLayout = SongLayout()
+    val arrangement: SongLayout = SongLayout(),
+    val writing: Notebook = Notebook()
 ) {
     init {
         require(name.isNotBlank() && name.length <= 60 && name.none { it.isISOControl() })
@@ -43,7 +44,7 @@ private fun encode(items: List<Project>): ByteArray {
     val bytes = ByteArrayOutputStream()
     DataOutputStream(bytes).use { out ->
         out.writeUTF("PSDAW")
-        out.writeInt(10)
+        out.writeInt(11)
         out.writeInt(items.size)
         for (p in items) {
             out.writeUTF(p.id)
@@ -55,6 +56,7 @@ private fun encode(items: List<Project>): ByteArray {
             out.writeInt(p.assets.size)
             p.assets.forEach { out.writeUTF(it.name); out.writeUTF(it.hash) }
             p.arrangement.write(out)
+            p.writing.write(out)
             require(bytes.size() <= MAX_METADATA - 8) { "Project index is full" }
         }
         out.writeLong(CRC32().apply { update(bytes.toByteArray()) }.value)
@@ -70,12 +72,13 @@ private fun decode(bytes: ByteArray): List<Project> {
     with(input) {
         require(readUTF() == "PSDAW")
         val version = readInt()
-        if (version !in 1..10) throw FutureVersion()
+        if (version !in 1..11) throw FutureVersion()
         val items = List(readInt().also { require(it in 1..1000) }) {
             val id = readUTF()
             Project(readUTF(), readInt(), readInt(), readInt(), readBoolean(),
                 List(readInt().also { require(it in 0..64) }) { Asset(readUTF(), readUTF()) }, id,
-                if (version == 1) SongLayout() else SongLayout.read(input, version))
+                if (version == 1) SongLayout() else SongLayout.read(input, version),
+                if (version >= 11) Notebook.read(input) else Notebook())
         }
         require(readLong() == crc && read() == -1 && items.distinctBy { it.id }.size == items.size)
         return items
