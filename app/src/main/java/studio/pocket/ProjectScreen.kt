@@ -32,9 +32,9 @@ internal fun LibraryHost(library: Library, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Projects(library: Library, stop: () -> Unit, seconds: Long) {
+internal fun Projects(library: Library, stop: () -> Unit, seconds: Long, initial:String="") {
     val p = library.current
-    var action by rememberSaveable { mutableStateOf("") }
+    var action by rememberSaveable { mutableStateOf(initial) }
     if(action=="Export") { ExportPanel(library) { action="" }; return }
     if(action=="Write") { Writer(library,seconds) { action="" }; return }
     if(action=="Templates") { Templates(library,stop) { action="" }; return }

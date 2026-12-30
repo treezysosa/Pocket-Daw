@@ -59,3 +59,7 @@ Theme colors, session patterns, notebook and tutorial text are original project 
 ## Phase 20 package inventory
 
 The local release dependency metadata yielded 86 distinct Maven coordinates. The snapshot is included as assets/licenses/runtime.txt alongside the LGPL source archive, Apache terms, Signalsmith notices and LLVM C++ runtime notices from NDK 27.2.12479018 NOTICE.toolchain. The adaptive launcher icon is original vector geometry. Android bundletool 1.17.2 was used for validation only. Regenerate the inventory when changing dependencies and review it against the final distribution build.
+
+## Phase 21 navigation
+
+The tab drawings and arrangement preview are original Compose geometry. Header and shortcut icons use the existing Apache-licensed AndroidX Material icons. No new dependencies or third-party audio assets were added.

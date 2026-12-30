@@ -112,6 +112,14 @@ class Library(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun addWave(uri:Uri,done:()->Unit) = transaction("",afterSave=done) { old ->
+        val name=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use {
+            if(it.moveToFirst()) it.getString(0) else null
+        } ?: "Audio"
+        val next=requireNotNull(resolver.openInputStream(uri)).use { store.appendWave(old.first(),name,it) }
+        listOf(next)+old.drop(1)
+    }
+
     fun importMidi(uri: Uri, done: (List<Note>) -> Unit) = background({
         requireNotNull(resolver.openInputStream(uri)).use(Midi::read)
     }, done)

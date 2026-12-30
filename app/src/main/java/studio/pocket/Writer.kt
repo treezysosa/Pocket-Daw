@@ -74,16 +74,16 @@ internal fun Templates(library:Library,stop:()->Unit,back:()->Unit) {
 }
 
 private val lessons=listOf(
-    "Create a session" to "In Projects, choose New project or Templates. Changes save locally. Use Save as to keep a separate version.",
-    "Choose an instrument" to "Stop playback. In Playlist, select a track and open Instruments. Preview a preset and assign it to the track.",
-    "Program drums" to "Open Rack. Tap steps on Kick, Snare and Hat rows. Press Play to hear the loop. Tap a lit step again to remove it.",
-    "Write a melody" to "In Playlist choose + Pattern. Select the clip and open the Piano Roll. Tap grid cells to add notes. Higher rows raise pitch.",
+    "Create a session" to "From Home, choose New project or Templates. Changes save locally. Use Save as to keep a separate version.",
+    "Choose an instrument" to "Stop playback. In Arrange, select a track and open Instruments. Preview a preset and assign it to the track.",
+    "Program drums" to "Open Create. Tap steps on Kick, Snare and Hat rows. Press Play to hear the loop. Tap a lit step again to remove it.",
+    "Write a melody" to "Choose Arrange, then + Pattern. Select the clip and open the Piano Roll. Tap grid cells to add notes. Higher rows raise pitch.",
     "Build chords" to "Place notes in the same column in the Piano Roll. Try a root, four semitones above it and seven semitones above it for a major triad.",
     "Arrange a song" to "Select a Playlist clip and choose Duplicate. Add markers to name your sections. In Projects, open Songwriter to write against playback.",
     "Record a take" to "Connect headphones. Stop playback, tap the red Record button, choose the destination and grant microphone access when prompted.",
-    "Shape the sound" to "Open Mixer and Channels. Select a strip and open its inserts. Start with one effect and compare it with bypass.",
+    "Shape the sound" to "Open Mix and choose Channels. Select a strip and open its inserts. Start with one effect and compare it with bypass.",
     "Balance tracks" to "Play the busiest section. Adjust channel levels and pan. Check the master meter and lower levels if peaks clip.",
-    "Export" to "Open Projects, then Export. Choose WAV and Master for a mix or Desktop ZIP for stems. Tap Save file and pick a folder."
+    "Export" to "Choose Home, then Export. Choose WAV and Master for a mix or Desktop ZIP for stems. Tap Save file and pick a folder."
 )
 
 @Composable

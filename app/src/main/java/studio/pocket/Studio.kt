@@ -1,6 +1,9 @@
 package studio.pocket
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +29,12 @@ private val Corners = RoundedCornerShape(18.dp)
 
 @Composable
 internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () -> Unit, library: Library, streamOpen: () -> Boolean) {
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(Workspace.Home) }
+    var entry by rememberSaveable { mutableStateOf("") }
+    var lane by rememberSaveable { mutableIntStateOf(0) }
+    var revision by rememberSaveable { mutableIntStateOf(0) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var timing by rememberSaveable { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val project = library.current
     library.performance?.let { PerformPanel(library,it,rate,{toggle(project.bpm)},stop); return }
@@ -36,6 +44,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     }
     var recorder by rememberSaveable(project.id) { mutableStateOf(false) }
     if (recorder) {
+        BackHandler(enabled=library.recording==null) { recorder=false }
         RecordPanel(library) { recorder=false }
         return
     }
@@ -68,18 +77,82 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     LaunchedEffect(rate, rack) {
         if (open) library.refreshRack(rack)
     }
-    val names = listOf("Home", "Mixer", "Settings", "Projects", "Playlist", "Rack")
-    val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default.Settings, Icons.Default.Menu, Icons.Default.Edit)
+    fun navigate(destination:Workspace,start:String="",row:Int=0) {
+        adding=false
+        if(destination==Workspace.Record) {
+            if(open) stop()
+            recorder=true
+            return
+        }
+        entry=start
+        lane=row
+        page=destination
+        revision++
+    }
+    fun projects(action:String) = navigate(Workspace.Projects,action)
+    fun perform() {
+        adding=false
+        if(open) stop()
+        library.performance=Performance(library)
+    }
+    BackHandler(page!=Workspace.Home) { navigate(Workspace.Home) }
+    val wave=rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if(uri!=null) library.addWave(uri) { navigate(Workspace.Arrange,row=library.current.arrangement.tracks.lastIndex) }
+    }
+    val midi=rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if(uri!=null) library.importMidi(uri) { notes ->
+            val next=library.current.arrangement.appendMidi(notes)
+            library.arrange(next)
+            navigate(Workspace.Arrange,"Roll",next.tracks.lastIndex)
+        }
+    }
+    if(adding) Editor("Add to project",{adding=false}) {
+        val a=project.arrangement
+        val room=a.tracks.size<64 && a.tracks.sumOf { it.clips.size }<2048
+        if(open) Text("Stop playback to add a new track.")
+        if(!room) Text("Track or clip limit reached.")
+        Label("CREATE")
+        Tools {
+            Tool("Instrument",room && !open) {
+                library.arrange(a.appendLane("Instrument ${a.tracks.size+1}"))
+                navigate(Workspace.Arrange,"Instrument",a.tracks.size)
+            }
+            Tool("Drums") { navigate(Workspace.Create) }
+        }
+        Tools {
+            Tool("Piano roll",room && !open) {
+                library.arrange(a.appendLane("Melody ${a.tracks.size+1}",Clip(0,beats*4,steps=0,notes=emptyList())))
+                navigate(Workspace.Arrange,"Roll",a.tracks.size)
+            }
+            Tool("Record vocals",!open) { navigate(Workspace.Record) }
+        }
+        Label("IMPORT AT SONG START")
+        Tools {
+            Tool("Audio WAV",room && !open) { adding=false; wave.launch(arrayOf("*/*")) }
+            Tool("MIDI file",room && !open) { adding=false; midi.launch(arrayOf("*/*")) }
+        }
+        Label("MIX")
+        Tools {
+            Tool("Effects") { navigate(Workspace.Mix,"Effects") }
+            Tool("Automation") { navigate(Workspace.Mix,"Automation") }
+        }
+    }
+    if(timing) Editor("Tempo & meter",{timing=false},"Done") {
+        TempoPanel(bpm,beats,!open,{library.edit(project.copy(bpm=it))},{library.edit(project.copy(beats=it))})
+        Pulse(beat,beats,open,held,bpm)
+    }
+    val selected=if(page==Workspace.Projects) Workspace.Home else page
     BoxWithConstraints(Modifier.safeDrawingPadding().imePadding().fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxHeight < 450.dp
         val dual = maxWidth >= 760.dp
+        val compact = maxWidth - (if(rail) 86.dp else 0.dp) < 380.dp
         Row {
             if (rail) {
                 Column(Modifier.fillMaxHeight().width(86.dp).background(Panel)
                     .verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
-                    names.forEachIndexed { i, name ->
-                        NavigationRailItem(page == i, { page = i },
-                            icon = { if (i == 5) RackIcon() else Icon(icons[i], null) }, label = { Text(name, fontSize = 11.sp, maxLines = 1) },
+                    mainTabs.forEach { tab ->
+                        NavigationRailItem(selected == tab, { navigate(tab) },
+                            icon = { TabIcon(tab) }, label = { Text(tab.name, fontSize = 11.sp, maxLines = 1) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Mint, selectedIconColor = Ink))
                     }
                 }
@@ -87,19 +160,24 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 56.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    if(!compact) Row(horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         listOf(10, 22, 30, 17, 9).forEach {
                             Box(Modifier.size(4.dp, it.dp).background(Mint, Corners))
                         }
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f).clickable { page = 3 }) {
-                        Text(stringResource(R.string.app_name), fontSize = 12.sp, color = Mist)
+                    if(!compact) Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f).clickable { projects("") }.semantics { contentDescription="Project library" }) {
+                        Text(stringResource(R.string.app_name), fontSize = 12.sp, color = Mist, maxLines=1)
                         Text(project.name, fontWeight = FontWeight.Bold, fontSize = 17.sp,
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
-                    TextButton({ advanced = !advanced }) {
+                    IconButton({ library.history(true); if(page==Workspace.Arrange) navigate(Workspace.Arrange) },enabled=!open && library.canUndo) {
+                        Text("↶",Modifier.semantics { contentDescription="Undo arrangement" },fontSize=26.sp)
+                    }
+                    IconButton({adding=true}) { Icon(Icons.Default.Add,"Quick add",tint=Mint) }
+                    IconButton({navigate(Workspace.Settings)}) { Icon(Icons.Default.Settings,"Settings") }
+                    if(!compact) TextButton({ advanced = !advanced }) {
                         Text(if (advanced) "Advanced" else "Simple")
                     }
                 }
@@ -111,17 +189,23 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         Text("%03d · %02d".format(beat.toLong() / beats + 1, beat.toLong() % beats + 1),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
-                    if (dual) Text("$displayedTempo BPM    $beats/4    ", color = Mist)
+                    TextButton({timing=true},Modifier.semantics { contentDescription="Edit tempo" },
+                        contentPadding=PaddingValues(horizontal=4.dp)) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("$displayedTempo",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                            Text("BPM",fontSize=10.sp)
+                        }
+                    }
                     FilledIconButton({ library.edit(project.copy(mute = !mute)) }, Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {
                         Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
                             if (mute) "Unmute metronome" else "Mute metronome")
                     }
-                    FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
+                    if(!compact) FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
                         colors=IconButtonDefaults.filledIconButtonColors(containerColor=Ink)) {
                         Box(Modifier.size(20.dp).background(Color(0xFFFF647C),androidx.compose.foundation.shape.CircleShape)
-                            .semantics { contentDescription="Record" })
+                            .semantics { contentDescription="Open recorder" })
                     }
                     FilledIconButton(stop, Modifier.size(48.dp), enabled = open,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = androidx.compose.ui.graphics.lerp(Panel,Mist,.15f))) {
@@ -137,76 +221,73 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         else Text("Ⅱ", Modifier.semantics { contentDescription = "Pause" }, fontWeight = FontWeight.Black, fontSize = 22.sp)
                     }
                 }
-                if (rate < 0 || disconnected) Text("Audio unavailable. Check the output and press Play to retry.",
-                    Modifier.padding(12.dp), color = Color(0xFFFFA69D))
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(page, project.id) { rememberScrollState() })
+                if (rate < 0 || disconnected) {
+                    Text("Audio unavailable. Check the output and press Play to retry.",
+                        Modifier.padding(12.dp), color = Color(0xFFFFA69D))
+                }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(revision, project.id) { rememberScrollState() })
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    when (page) {
-                        5 -> key(project.id) { ChannelRack(library, beat, open) { page = 4 } }
-                        3 -> Projects(library, stop, if(open) frame / rate else 0L)
-                        4 -> key(project.id) { Playlist(library, beat, open) }
-                        0 -> {
-                            Tools {
-                                Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                                Tool("Perform",!open) { library.performance=Performance(library) }
-                                Guide()
-                            }
-                            val pulse = @Composable { Pulse(beat, beats, open, held, bpm) }
-                            val tempo = @Composable { TempoPanel(bpm, beats, !open, { library.edit(project.copy(bpm = it)) }, { library.edit(project.copy(beats = it)) }) }
-                            if (dual) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Box(Modifier.weight(1f)) { pulse() }
-                                Box(Modifier.weight(1f)) { tempo() }
-                            } else {
-                                pulse()
-                                tempo()
-                            }
-                        }
-                        1 -> {
-                            var showFx by rememberSaveable { mutableStateOf(false) }
-                            var console by rememberSaveable { mutableStateOf(false) }
-                            var automation by rememberSaveable { mutableStateOf(false) }
-                            var mastering by rememberSaveable { mutableStateOf(false) }
-                            if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
-                            if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
-                            if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
-                            Tools {
-                                Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                                Tool("Effects") { showFx = true }
-                                Tool("Channels") { console=true }
-                                Tool("Automation") { automation=true }
-                                Tool("Mastering") { mastering=true }
-                            }
-                            Block {
-                                Label("METRONOME   /   STEREO")
-                                Text("$volume%", fontSize = 36.sp)
-                                Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
-                                Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
-                            }
-                            RackMixer(library)
-                            }
-                        }
-                        2 -> {
-                            var plugins by rememberSaveable { mutableStateOf(false) }
-                            if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
-                                Tools { Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold); Appearance() }
-                                Block {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Advanced mode", Modifier.weight(1f))
-                                        Switch(advanced, { advanced = it })
-                                    }
-                                    Text("Show native timing and audio output details across the studio.", color = Mist)
+                    key(revision) {
+                        when (page) {
+                            Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects)
+                            Workspace.Create -> key(project.id) {
+                                Tools {
+                                    Button({perform()},enabled=!open) { Text("Perform") }
+                                    Tool("Instruments",!open) { navigate(Workspace.Arrange,"Instrument") }
+                                    Tool("Samples",!open) { projects("Wave") }
                                 }
-                                Text(stringResource(R.string.tagline), color = Mint)
-                                Tool("Plugin manager") { plugins=true }
+                                ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }
+                            }
+                            Workspace.Projects -> Projects(library,stop,if(open) frame/rate else 0L,entry)
+                            Workspace.Arrange -> key(project.id) { Playlist(library,beat,open,entry,lane) }
+                            Workspace.Record -> Unit
+                            Workspace.Mix -> {
+                                var showFx by rememberSaveable { mutableStateOf(entry=="Effects") }
+                                var console by rememberSaveable { mutableStateOf(false) }
+                                var automation by rememberSaveable { mutableStateOf(entry=="Automation") }
+                                var mastering by rememberSaveable { mutableStateOf(false) }
+                                if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
+                                if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
+                                if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
+                                Tools {
+                                    Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                    Tool("Effects") { showFx = true }
+                                    Tool("Channels") { console=true }
+                                    Tool("Automation") { automation=true }
+                                    Tool("Mastering") { mastering=true }
+                                }
+                                Block {
+                                    Label("METRONOME   /   STEREO")
+                                    Text("$volume%", fontSize = 36.sp)
+                                    Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
+                                    Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
+                                }
+                                RackMixer(library)
+                                }
+                            }
+                            Workspace.Settings -> {
+                                var plugins by rememberSaveable { mutableStateOf(false) }
+                                if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
+                                    Tools { Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold); Appearance() }
+                                    Block {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Advanced mode", Modifier.weight(1f))
+                                            Switch(advanced, { advanced = it })
+                                        }
+                                        Text("Show native timing and audio output details across the studio.", color = Mist)
+                                    }
+                                    Text(stringResource(R.string.tagline), color = Mint)
+                                    Tool("Plugin manager") { plugins=true }
+                                }
                             }
                         }
                     }
-                    if (advanced && page < 3) Diagnostics(rate, beats, bpm, frame)
+                    if (advanced && page in listOf(Workspace.Home,Workspace.Mix,Workspace.Settings)) Diagnostics(rate, beats, bpm, frame)
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
-                    names.forEachIndexed { i, name ->
-                        NavigationBarItem(page == i, { page = i }, icon = { if (i == 5) RackIcon() else Icon(icons[i], null) },
-                            label = { Text(name, fontSize = 11.sp, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(
+                    mainTabs.forEach { tab ->
+                        NavigationBarItem(selected == tab, { navigate(tab) }, icon = { TabIcon(tab) },
+                            label = { Text(tab.name, fontSize = 11.sp, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = Mint, selectedIconColor = Ink))
                     }
                 }

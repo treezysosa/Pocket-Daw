@@ -82,3 +82,7 @@ Check all twelve palette accents against the background and panel at 4.5:1 or ab
 ## Phase 20 release qualification
 
 Build release APK, Android App Bundle and debug binaries for ARM64 and x86_64. Keep the test signature separate from owner signing. Check ELF and APK alignment for 16 KB devices, archive integrity, manifest flags, library parity and bundle splits. Repeat native tests under sanitizers. Run an Android 10 launch, template, playback and export screen check and the Android 15 full UI walkthrough on the release variant. Run instrumentation on the debug variant. Apply [physical acceptance tests](HARDWARE.md) before distribution. Open issues remain release gates until verified.
+
+## Phase 21 navigation
+
+Use Home, Create, Arrange, Mix and Record on the phone bar and tablet rail. Keep project, tempo, undo, settings and quick-add actions accessible. Preserve schema 11 and existing DSP. Validate new lanes, quick import, undo, project recall, rotation, transport continuity and access to all existing tools. Follow with separately measured audio optimizations in Phase 22.

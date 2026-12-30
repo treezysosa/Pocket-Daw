@@ -154,7 +154,7 @@ class ProjectStore(private val root: File) {
         return digest.digest().joinToString("") { "%02x".format(it) } to size
     }
 
-    fun attach(p: Project, name: String, input: InputStream, expected: Asset? = null): Project {
+    fun attach(p: Project, name: String, input: InputStream, expected: Asset? = null, inspect: (File, Asset) -> Unit = { _, _ -> }): Project {
         val tmp = File(root, "incoming")
         try {
             val used = p.assets.filter { it != expected }.sumOf { File(media, it.hash).length() }
@@ -163,6 +163,7 @@ class ProjectStore(private val root: File) {
             }
             require(expected == null || expected.hash == hash) { "File does not match the original" }
             val asset = expected ?: Asset(name.take(128), hash)
+            inspect(tmp, asset)
             val updated = p.copy(assets = (p.assets + asset).distinctBy { it.hash })
             Files.move(tmp.toPath(), File(media, hash).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
             return updated

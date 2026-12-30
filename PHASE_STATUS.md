@@ -22,6 +22,7 @@
 | 18 | Delivery | Export and local transfer implemented. Physical network and desktop verification open |
 | 19 | Personalization | Themes, sizing, notebooks, guide and templates implemented. Accessibility review open |
 | 20 | Release | Internal candidate 0.2.0-rc1. Physical qualification and owner signing open |
+| 21 | Navigation | Five studio destinations, project dashboard and quick-add workflows |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.

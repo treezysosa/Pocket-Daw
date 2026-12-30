@@ -118,3 +118,9 @@
 - Internal testing only. The directly supplied test APK uses the development signature used for the direct Phase 19 build. GitHub jobs may use different test keys. Production artifacts require publisher signing and a distribution review. No store upload or public release was performed.
 - Android Lint reported no errors locally. The 11 warnings cover five dependency updates, five Kotlin extension suggestions and the local transfer certificate validator. Backup is disabled with explicit Android 12+ extraction exclusions. LAN trust is restricted to the fingerprint in the private invitation. Treat that invitation as a secret.
 - Passing host sanitizers and verifying 16 KB alignment cannot establish device stability or a latency guarantee. See HARDWARE.md for outstanding acceptance tests. The release build targets API 35. Recheck the distribution channel's current target SDK rules before publication.
+
+## Phase 21 navigation
+
+- The Home graphic summarizes up to five nonempty Playlist tracks and two combined rows from the first chained drum pattern. It is not an audio waveform. Open Arrange for precise clip editing.
+- Quick WAV import accepts mono or stereo PCM16. MIDI import uses the existing note reader and combines notes into one lane. Imports start at zero. Use the Playlist or Piano Roll for cursor-based placement. New instrument lanes remain until removed or undone even if you leave preset selection.
+- Performance, waveform and microphone recording retain dedicated full-screen controls. Return to Studio for the five tabs. On narrow layouts use Record in navigation and Settings for mode selection.

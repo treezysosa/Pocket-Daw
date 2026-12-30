@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.2.0-rc1 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha1 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -28,11 +28,12 @@ See [development plan](DEVELOPMENT_PLAN.md), [milestones](PHASE_STATUS.md), [acc
 
 ## Studio controls
 
-- **Home** — set 20–400 BPM with the slider, one-BPM buttons or two taps. Swipe across the meter choices for 2/4 through 7/4. The first click of each bar is higher.
-- **Transport** — press Play, Pause to hold your position, or Stop to rewind and unlock tempo and meter changes. The bell mutes the metronome while the clock keeps running.
-- **Mixer** — open Channels for the full mix or adjust the metronome and four rack buses during playback. The slider and mute work independently.
-- **Settings** — toggle Advanced here or tap the mode name in the header. Scroll down for frame counts, sample rate, buffer size, device ID and available underrun counts.
-- **Layout** — navigation moves to a rail on wide or short screens. Wide workspaces put beat and tempo panels side by side.
+- **Home** shows the current session and up to four recent projects. Tap a recent project to stop playback and open it. Use New project, Templates, Songwriter or Export directly. Tap the project name from any main tab for the full library, save options and project media.
+- **Create** opens the Channel Rack. Perform opens the keyboard and pads. Instruments edits the first track. To edit a different track, select it under Arrange and tap Instruments. Samples opens the waveform editor.
+- **Arrange** opens the Playlist and Piano Roll. **Mix** opens the mixer, effects, automation and mastering. **Record** stops the transport and opens recording setup. Select an input and track before starting a take.
+- **Quick add** is the plus in the header or Add track on Home. Instrument creates a new lane before opening the preset editor. Piano roll creates a one-bar clip on a new lane. Audio WAV and MIDI file import into a new lane at the song start. Drums opens the shared rack. Effects and Automation open their editors. Stop playback for new lanes. The curved arrow undoes arrangement changes. Project library operations have separate save and backup behavior.
+- **Transport** keeps playback available on the five-tab studio shell. Tap BPM to change tempo or meter while stopped, use Tap tempo, or view the beat indicator. The bell mutes the metronome. Stop rewinds playback.
+- **Settings** is the gear in the header. Switch modes or choose Appearance. Small phones keep mode selection in Settings and the recording shortcut in the tab bar. Navigation moves to a side rail on wide or short windows.
 
 The app stops audio when the activity pauses, including rotation. Mode, tempo, click level and meter survive activity recreation. The active project reopens automatically. Interface mode is separate from project data.
 
@@ -56,9 +57,9 @@ A .psdaw file is a ZIP with a binary project entry first, followed by media entr
 
 ## Playlist
 
-1. Open **Playlist** and tap a lane to set the insertion cursor. The grid starts at bar 1. Swipe horizontally to scroll, pinch to zoom, or use the zoom buttons. Snap cycles through quarter, eighth and sixteenth notes.
+1. Open **Arrange** and tap a lane to set the insertion cursor. The grid starts at bar 1. Swipe horizontally to scroll, pinch to zoom, or use the zoom buttons. Snap cycles through quarter, eighth and sixteenth notes.
 2. Choose **+ Pattern**, toggle steps in the 4×4 grid, pick a MIDI pitch and choose **Add pattern**. The first step is enabled initially. Each clip starts one bar long. Its single-pitch synth pattern cycles every 16 steps. Shorter clips play only the steps within their length.
-3. For audio, use **Projects → Attach audio** and select a mono or stereo 16-bit PCM WAV. Return to **Playlist → + Audio** to place the attached file. Its initial length rounds up to a sixteenth. Extend it with Repeat source enabled to loop the audio.
+3. For audio, use **Projects → Attach audio** and select a mono or stereo 16-bit PCM WAV. Return to **Arrange → + Audio** to place the attached file. Its initial length rounds up to a sixteenth. Extend it with Repeat source enabled to loop the audio.
 4. Press Play to hear the arrangement from the start. The bell mutes only the metronome. The playhead follows the audio clock. Pause holds the current position. Stop rewinds and enables editing.
 5. Tap a clip to select it. Hold and drag to move it between lanes. Swipe the tool rows for copy, delete, move, resize and merge. Duplicate places a copy directly after the clip. Paste uses the selected lane and cursor. Split uses the cursor inside the clip or its midpoint otherwise. Select the left part to merge matching contiguous sections with the same source offset progression.
 6. Use **Edit** for gain, reverse, edge fades and pattern or loop options. Use **Track settings** to rename, recolor, reorder, mute, solo, pan, adjust level or remove a lane.
@@ -68,7 +69,7 @@ Project autosave and .psdaw export include the arrangement. Media referenced by 
 
 ## Piano Roll
 
-1. Stop playback and open **Playlist**. Tap a blank lane, then **Piano roll** to create a new clip. To edit an existing pattern, tap the pattern first. A step pattern keeps its original playback until the first note edit converts the visible section to a polyphonic clip.
+1. Stop playback and open **Arrange**. Tap a blank lane, then **Piano roll** to create a new clip. To edit an existing pattern, tap the pattern first. A step pattern keeps its original playback until the first note edit converts the visible section to a polyphonic clip.
 2. Tap the keyboard to audition pitches. **Draw** adds notes and lets you drag them in time or pitch. Drag the right edge to resize. **Select** toggles notes in a group. **Erase** removes individual notes.
 3. Swipe the horizontal tool rows to see all actions. Use the octave buttons for pitches 0–127 and the arrows below the grid to change the time window. The snap menu includes straight, triplet and free timing. Length sets the duration of new notes independently.
 4. Open the scale name to pick a key, a preset or custom intervals. Scale lock restricts new pitches and transpositions. The keys highlighted at the ruler cursor show notes sounding at that position. Translucent blocks show other clips.
@@ -79,7 +80,7 @@ Project autosave and .psdaw export include the arrangement. Media referenced by 
 
 ## Channel Rack
 
-Open **Rack** and tap steps on the Kick, Snare, Hat, Open hat, Clap, Tom, Bass and Keys rows. All eight voices are synthesized locally. Press Play to run the chain from bar one alongside the playlist. You can change hits, channel levels and routing while it plays. The bell controls the metronome separately. **Rack on** enables or bypasses the whole rack. **Loop** repeats the chain without restarting the playlist.
+Open **Create** and tap steps on the Kick, Snare, Hat, Open hat, Clap, Tom, Bass and Keys rows. All eight voices are synthesized locally. Press Play to run the chain from bar one alongside the playlist. You can change hits, channel levels and routing while it plays. The bell controls the metronome separately. **Rack on** enables or bypasses the whole rack. **Loop** repeats the chain without restarting the playlist.
 
 - Hold a step or select **Step** to set velocity, probability, pitch, pan, timing and 1–8 repeats. Apply hit also activates an empty cell. A step and its repeats share one probability decision. The result can change each pass and is reproducible from the start.
 - Tap the channel name to open mute, solo, gain, pan, bus assignment and quick fills. Fills replace that channel’s visible pattern range. Choose **Mixer** to adjust the four stereo buses. Channel and bus mutes override solos.
@@ -91,7 +92,7 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 
 ## Play an instrument
 
-1. Stop transport, open Playlist and select a track. Tap Instruments. Existing notes and step patterns use the selected sound. Detach restores their previous voices. Audio clips play unchanged.
+1. Stop transport, open Arrange and select a track. Tap Instruments. Existing notes and step patterns use the selected sound. Detach restores their previous voices. Audio clips play unchanged.
 2. Pick Flux Mini for a two-wave synth, Citron for mono bass, Halo for layered saws or Prism for three oscillators. Choose a preset and tap the keys to preview. Scroll for envelope, filter and voice controls. Save preset keeps a copy in the current project.
 3. For drums choose Volt. Tap Step entry, play the pads, then tap Insert to place a sixteenth-note sequence at the Playlist cursor. Return to Playlist and press Play. Open the inserted clip in Piano roll for timing, velocity, editing and MIDI export. Leaving the editor discards uninserted taps.
 4. For samples, attach a mono or stereo 16-bit PCM WAV in Projects. Choose Atlas, Mosaic or Volt and select the file in the zone controls. Atlas maps keyboard and velocity ranges. Layer duplicates the selected zone. Overlapping zones play together unless Round robin is on. A shared nonzero choke group cuts off earlier hits.
@@ -112,7 +113,7 @@ A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at m
 
 ## Playlist effects
 
-Open **Mixer → Effects** with playback stopped. Tap **Add effect**, pick a family and select a processor. Repeat to chain up to eight inserts. They run in numbered order on the summed Playlist tracks. The Channel Rack and metronome bypass this chain. For a quick test, place a short note on a Playlist track, add Stereo delay and press Play. The sound browser and keyboard preview also bypass the effects.
+Open **Mix → Effects** with playback stopped. Tap **Add effect**, pick a family and select a processor. Repeat to chain up to eight inserts. They run in numbered order on the summed Playlist tracks. The Channel Rack and metronome bypass this chain. For a quick test, place a short note on a Playlist track, add Stereo delay and press Play. The sound browser and keyboard preview also bypass the effects.
 
 - Tap a slot to select it. Adjust either control or Wet while listening. Changes apply on slider release with a short smoothing interval. Bypass fades to dry while the processor continues updating its internal state. Stop to remove or reorder slots.
 - Subtle and Full recall factory settings at two mix levels. Reset restores that processor's default settings. Save preset stores the current settings, including bypass and ramp, in this project. Use a unique name. Each project holds up to 128 effect presets.
@@ -124,7 +125,7 @@ Project version 6 appends the insert chain and effect presets after instrument p
 
 ## Mix channels
 
-Open **Mixer → Channels**. Scroll sideways to see Playlist tracks, groups A–D, returns A and B, the rack and master. Select a strip to edit it. Press Play to check post-fader peak levels. Red indicates a peak at or above full scale. Lower a channel or group to restore headroom. The metronome has its own independent controls and bypasses the master.
+Open **Mix → Channels**. Scroll sideways to see Playlist tracks, groups A–D, returns A and B, the rack and master. Select a strip to edit it. Press Play to check post-fader peak levels. Red indicates a peak at or above full scale. Lower a channel or group to restore headroom. The metronome has its own independent controls and bypasses the master.
 
 1. Use Volume, Pan and Width to balance a track. Width at 0 folds to mono and 100 preserves stereo. Mute also silences sends. Solo is scoped by channel type. Clear solos before comparing the whole mix.
 2. Stop playback and choose a track output. Assign related tracks to the same group to process them together. **Inserts** opens an ordered chain of up to eight effects on that strip. Copy and paste replaces the destination chain. Save strip stores a project-local snapshot including routing and insert settings.
@@ -134,11 +135,11 @@ Open **Mixer → Channels**. Scroll sideways to see Playlist tracks, groups A–
 6. **Freeze** replaces synthesis and clip playback with a cached WAV. Keep mixing and editing inserts while frozen. Unfreeze to use the original source. Changing clips, the patch or tempo invalidates the freeze. Unfreeze keeps the WAV in project media. Remove unneeded files from Projects.
 7. **Export track** writes a dry 48 kHz stereo PCM16 WAV from song start, including leading silence. Choose a new file in the Android picker. This excludes mixer automation, faders, sends, inserts and other tracks. Freeze uses the same renderer.
 
-The original **Mixer → Effects** chain runs on the summed Playlist path after groups and returns. The rack joins after this chain and before the master inserts. Version 7 saves the mixer, source key assignments and freeze references.
+The original **Mix → Effects** chain runs on the summed Playlist path after groups and returns. The rack joins after this chain and before the master inserts. Version 7 saves the mixer, source key assignments and freeze references.
 
 ## Record vocals and instruments
 
-1. Stop playback. Tap the red **Record** control on the transport. Choose an existing track or **+ Vocal track**. You can also arm a track from **Mixer → Channels** before opening Record. The destination is shown above Start recording.
+1. Stop playback. Tap **Record** in the navigation bar. Choose an existing track or **+ Vocal track**. You can also arm a track from **Mix → Channels** before opening Record. The destination is shown above Start recording.
 2. Select the system input, a built-in mic or an input Android exposes for an attached device. Tap Refresh after connecting hardware. Start with mono. Stereo requires a compatible route. The app requests 48 kHz PCM16 and prefers Android's unprocessed input when supported. Android or device firmware may still process the signal.
 3. Choose zero, one or two count-in bars. Enable the click and raise metronome volume for an audible count. The backing track plays from bar 1 after the count. Start bar sets punch-in. Set Bars to zero for manual stop or choose a fixed length to set punch-out. With multiple passes the backing range repeats. Each pass becomes a separate WAV.
 4. Use headphones. Monitoring starts off. Set a low monitor level only with a wired headset or an appropriate USB headphone output. Verify that an interface's speakers and hardware direct monitor are off first. Avoid feedback. The app blocks monitoring when it cannot identify a supported output. Pitch correction offers key, scale, strength, speed and wet amount. The pitch readout follows the detected input during tuned monitoring. The saved take stays dry.
@@ -162,7 +163,7 @@ Open **Projects → Sample editor** and pick an attached PCM WAV. Choose **Facto
 
 ## Play and record notes
 
-1. Stop playback and open **Home → Perform**. Choose a sound or a project track patch. Tap **Drum pads** for the Volt kit. Edit sample assignments and choke groups in the track instrument editor before entering Perform.
+1. Stop playback and open **Create → Perform**. Choose a sound or a project track patch. Tap **Drum pads** for the Volt kit. Edit sample assignments and choke groups in the track instrument editor before entering Perform.
 2. **Solo** plays the instrument alone. Switch to **With song** before enabling audio to hear the current arrangement from the beginning. Tap **Enable audio** and play. Scroll the control rows sideways on smaller screens.
 3. On the keyboard, change octave with − and +. Tap **Single** to choose a chord. **Scale triad** stacks alternate scale degrees. The orange dot shows the root and green dots show other scale tones. **Locked** removes pitches outside the scale, including individual chord tones. Choose an inversion, open voicing, Strum or Arp. On pads, use **Hit → Repeat** for rolls. Change the fraction to adjust repeat and quantization spacing.
 4. Tap **Record notes**, play, then tap **Finish take**. Solo measures from Record. With song keeps the elapsed time from Enable audio. Quantized moves starts to the nearest grid line. Each take becomes a new Playlist track. Stop and re-enable audio to refresh the backing arrangement. Use **‹ Studio → Playlist** to edit the clip, undo it or export its notes as MIDI from the Piano Roll.
@@ -172,7 +173,7 @@ MIDI Start or Continue begins a note take while audio is enabled. Stop finishes 
 
 ## Automation
 
-Open **Mixer → Automation** with playback stopped. Select the channel, then the parameter. The editor starts on master volume. The channel menu shows lane counts. A dot identifies a parameter with saved points.
+Open **Mix → Automation** with playback stopped. Select the channel, then the parameter. The editor starts on master volume. The channel menu shows lane counts. A dot identifies a parameter with saved points.
 
 1. Tap the graph to add a point. Drag it to change time and value. The base setting applies up to the first point. The last value holds after the final point.
 2. Tap **Linear** to cycle through Smooth, Step and Exponential. The shape applies to the segment leaving each selected point and to new points. Smooth eases both ends. Exponential uses a quadratic rise.
@@ -186,15 +187,15 @@ Open **Mixer → Automation** with playback stopped. Select the channel, then th
 
 1. Stop playback. Open **Settings → Plugin manager**. Scan again checks the two bundled SDK modules and their audio probes. Select the destination track.
 2. Choose a Lumen preset, preview it and tap **Load Lumen**. Confirm replacement when a track already has an instrument. Edit notes in the Piano Roll or play Lumen in Perform. Loading a patch does not create notes.
-3. Tap **Add Ember**. Play the track and toggle **Bypass** to compare. Edit its parameters in **Mixer → Channels → Inserts**. Choose its slot in Automation to draw excitation, crossover or wet level changes.
+3. Tap **Add Ember**. Play the track and toggle **Bypass** to compare. Edit its parameters in **Mix → Channels → Inserts**. Choose its slot in Automation to draw excitation, crossover or wet level changes.
 4. Export the assigned voice or an insert as a .pspreset. Import it through the matching module. Confirm the destination before applying. Insert imports append to the chain.
-5. To send a dry render, open **Mixer → Channels**, select a track with clips and choose **Share dry WAV**. Select a receiving app in the Android chooser. The file is 48 kHz stereo PCM16 before mixer inserts and fader. Sharing only happens after a user action.
+5. To send a dry render, open **Mix → Channels**, select a track with clips and choose **Share dry WAV**. Select a receiving app in the Android chooser. The file is 48 kHz stereo PCM16 before mixer inserts and fader. Sharing only happens after a user action.
 
 Read [Native plugin SDK 1](PLUGIN_SDK.md) for the interface, examples, limitations and porting instructions. This build saves schema 11. Back up important projects before upgrading.
 
 ## Analysis and mastering
 
-Open **Mixer → Mastering**. Start playback from this screen to measure the whole song. The meter follows the master output before the device clamp. It excludes the click and recording monitor.
+Open **Mix → Mastering**. Start playback from this screen to measure the whole song. The meter follows the master output before the device clamp. It excludes the click and recording monitor.
 
 1. **Spectrum** shows a Hann-windowed FFT on a logarithmic frequency axis. Cycle FFT size from 1,024 through 8,192 samples. Select the mono sum, left or right channel. The gold trace holds peaks. Reset meters clears the history.
 2. **Scope** displays left above right. Gain and time span change the view only. **Stereo field** plots difference horizontally and sum vertically. A narrow vertical trace indicates similar channels. Negative correlation warns of cancellation when summed. Switch Stereo to Mono to listen.

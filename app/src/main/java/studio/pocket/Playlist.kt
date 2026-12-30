@@ -39,12 +39,12 @@ internal fun Tool(name: String, enabled: Boolean = true, click: () -> Unit) {
 }
 
 @Composable
-internal fun Playlist(library: Library, beat: Double, open: Boolean) {
+internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:String="", lane:Int=0) {
     val p = library.current
     val a = p.arrangement
     val bar = p.beats * 4
-    var row by rememberSaveable { mutableIntStateOf(0) }
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    var row by rememberSaveable { mutableIntStateOf(lane) }
+    var selected by rememberSaveable { mutableIntStateOf(if(entry=="Roll") 0 else -1) }
     var cursor by rememberSaveable { mutableIntStateOf(0) }
     var snap by rememberSaveable { mutableIntStateOf(4) }
     var zoom by rememberSaveable { mutableFloatStateOf(11f) }
@@ -71,12 +71,12 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
         selected = index
         cursor = time
     }
-    var instruments by rememberSaveable { mutableStateOf(false) }
+    var instruments by rememberSaveable { mutableStateOf(entry=="Instrument") }
     if (instruments) {
         InstrumentEditor(library, r, open, cursor, ::add) { instruments = false }
         return
     }
-    var roll by rememberSaveable { mutableStateOf(false) }
+    var roll by rememberSaveable { mutableStateOf(entry=="Roll") }
     if (roll && c != null && c.source.isEmpty() && (c.notes != null || c.length <= NOTE_LIMIT)) {
         PianoRoll(library, r, selected, c, beat, open, { roll = false }, ::update)
         return

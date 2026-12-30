@@ -47,3 +47,11 @@
   - [x] Provide user, build, signing and hardware instructions, runtime dependency inventory and test packages.
   - [ ] Verify ARM64 hardware, two-device transfers, external accessories, sustained performance and outstanding workflows above.
   - [ ] Confirm publisher keys and store requirements, review distribution notices, sign production binaries and verify a signed upgrade.
+
+## Phase 21 studio navigation
+
+- [x] Expose Home, Create, Arrange, Mix and Record with shared tablet and phone destinations.
+- [x] Add project shortcuts, session preview, recent sessions and global tempo and arrangement controls.
+- [x] Add instrument, piano, rack, recording, WAV, MIDI, effects and automation shortcuts.
+- [x] Check MIDI duration rounding, WAV attachment, malformed WAV rejection, track limits and preservation of existing lanes.
+- [ ] Test large fonts and device-specific document pickers on physical devices.
