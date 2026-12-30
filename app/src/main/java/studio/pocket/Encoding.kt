@@ -25,9 +25,9 @@ enum class Delivery(val title:String,val ext:String,val mime:String,val codec:St
 private fun ByteBuffer.copyBytes()=ByteArray(remaining()).also { get(it) }
 
 // The input is our canonical 44-byte header stereo PCM16 render.
-fun transcode(wav:File,dest:File,kind:Delivery,progress:(Double)->Unit) {
-    val wave=Wave.inspect(wav)
-    val rate=wave.rate
+private fun transcode(wav:File,dest:File,kind:Delivery,rate:Int,progress:(Double)->Unit) {
+    val bytes=wav.length()-44L
+    require(bytes>0 && bytes%4==0L) { "Incomplete PCM render" }
     val format=kind.format(rate)
     val name=MediaCodecList(MediaCodecList.REGULAR_CODECS).findEncoderForFormat(format)
         ?: error("No ${kind.title} encoder at $rate Hz")
@@ -52,21 +52,21 @@ fun transcode(wav:File,dest:File,kind:Delivery,progress:(Double)->Unit) {
         codec.start()
         val info=MediaCodec.BufferInfo()
         RandomAccessFile(wav,"r").use { file ->
-            file.seek(wave.offset)
+            file.seek(44L)
             val temp=ByteArray(16384)
-            var sent=0
+            var sent=0L
             var ended=false
             var stalls=0
             while(true) {
-                progress(sent.toDouble()/wave.bytes)
+                progress(sent.toDouble()/bytes)
                 check(stalls++<1000) { "Encoder timed out" }
                 if(!ended) {
                     val i=codec.dequeueInputBuffer(5000)
                     if(i>=0) {
                         val input=codec.getInputBuffer(i)!!
                         input.clear()
-                        val n=minOf(input.remaining(),temp.size,wave.bytes-sent)/4*4
-                        ended=sent==wave.bytes
+                        val n=minOf(input.remaining().toLong(),temp.size.toLong(),bytes-sent).toInt()/4*4
+                        ended=sent==bytes
                         check(ended || n>0)
                         file.readFully(temp,0,n)
                         input.put(temp,0,n)
@@ -113,7 +113,7 @@ fun ProjectStore.deliver(p:Project,kind:Delivery,opt:MixOptions,dest:File,progre
         val file=File.createTempFile("pcm-",".wav",dest.parentFile)
         try {
             file.outputStream().buffered().use { mix(p,opt.copy(bits=16),it) { v->progress(v*.55) } }
-            transcode(file,dest,kind) { progress(.55+it*.45) }
+            transcode(file,dest,kind,opt.rate) { progress(.55+it*.45) }
         } finally { file.delete() }
     } else dest.outputStream().buffered().use { out ->
         when(kind) {

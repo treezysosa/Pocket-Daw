@@ -48,7 +48,8 @@ private class Identity: X509ExtendedKeyManager(),Closeable {
     init {
         val gen=KeyPairGenerator.getInstance("EC","AndroidKeyStore")
         gen.initialize(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
-            .setDigests(KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA384,KeyProperties.DIGEST_SHA512)
+            // Conscrypt signs the already hashed TLS transcript using NONEwithECDSA.
+            .setDigests(KeyProperties.DIGEST_NONE,KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA384,KeyProperties.DIGEST_SHA512)
             .setCertificateSubject(X500Principal("CN=Pocket Transfer")).build())
         gen.generateKeyPair()
     }

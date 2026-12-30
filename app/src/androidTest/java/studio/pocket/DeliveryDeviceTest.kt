@@ -74,7 +74,11 @@ class DeliveryDeviceTest {
                 check(reason?.cause?.message=="Unauthorized receiver")
                 return
             }
-            LocalLink().use { it.receive(Invitation.parse(code),dst) {} }
+            try { LocalLink().use { it.receive(Invitation.parse(code),dst) {} } }
+            catch(e:Exception) {
+                val cause=runCatching { sent.get(5,TimeUnit.SECONDS) }.exceptionOrNull()
+                throw AssertionError("Receiver $e, sender ${cause?.cause}, detail ${cause?.cause?.cause}",e)
+            }
             sent.get(10,TimeUnit.SECONDS)
             check(dst.readBytes().contentEquals(src.readBytes()))
         } finally {
