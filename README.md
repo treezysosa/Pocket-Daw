@@ -28,7 +28,7 @@ See [development plan](DEVELOPMENT_PLAN.md), [milestones](PHASE_STATUS.md), [acc
 
 - **Home** — set 20–400 BPM with the slider, one-BPM buttons or two taps. Swipe across the meter choices for 2/4 through 7/4. The first click of each bar is higher.
 - **Transport** — press Play, Pause to hold your position, or Stop to rewind and unlock tempo and meter changes. The bell mutes the metronome while the clock keeps running.
-- **Mixer** — adjust the metronome and four rack buses during playback. The slider and mute work independently.
+- **Mixer** — open Channels for the full mix or adjust the metronome and four rack buses during playback. The slider and mute work independently.
 - **Settings** — toggle Advanced here or tap the mode name in the header. Scroll down for frame counts, sample rate, buffer size, device ID and available underrun counts.
 - **Layout** — navigation moves to a rail on wide or short screens. Wide workspaces put beat and tempo panels side by side.
 
@@ -48,7 +48,7 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 ### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 6. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 7. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -96,7 +96,7 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 5. In Mosaic select the source for a zone, then choose equal slices, detected transients or cuts at the project beat interval. These operations replace the entire slice map. Tap a pad to select a slice, then adjust its start, end, pitch, gain or playback direction. Start and end run from 0 to 10000 across the file.
 6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
 
-Save a backup before opening an older project. This build reads schemas 1–6 and writes version 6. Earlier builds cannot open version 6.
+Save a backup before opening an older project. This build reads schemas 1–7 and writes version 7. Earlier builds cannot open version 7.
 
 ## Browse the offline library
 
@@ -119,3 +119,17 @@ Open **Mixer → Effects** with playback stopped. Tap **Add effect**, pick a fam
 - Pitch shifter spans one octave down to one octave up. Pitch correction targets the nearest chromatic semitone at A4 = 440 Hz. For best results use an isolated, clearly pitched mono WAV and mute other Playlist tracks.
 
 Project version 6 appends the insert chain and effect presets after instrument presets. Earlier projects start with an empty effects chain. Keep a separate export before upgrading.
+
+## Mix channels
+
+Open **Mixer → Channels**. Scroll sideways to see Playlist tracks, groups A–D, returns A and B, the rack and master. Select a strip to edit it. Press Play to check post-fader peak levels. Red indicates a peak at or above full scale. Lower a channel or group to restore headroom. The metronome has its own independent controls and bypasses the master.
+
+1. Use Volume, Pan and Width to balance a track. Width at 0 folds to mono and 100 preserves stereo. Mute also silences sends. Solo is scoped by channel type. Clear solos before comparing the whole mix.
+2. Stop playback and choose a track output. Assign related tracks to the same group to process them together. **Inserts** opens an ordered chain of up to eight effects on that strip. Copy and paste replaces the destination chain. Save strip stores a project-local snapshot including routing and insert settings.
+3. To share a reverb, select Return A, add Reverb and set Wet to 100. Select a track and raise Send A. Pre-fader taps after inserts and pan but before volume. Post-fader follows volume. The pre/post choice affects both sends on that strip.
+4. Add Sidechain compressor to a channel. Select Rack or a Playlist track under Sidechain key. The detector reads the raw source before its channel mute and fader. Return signals cannot feed themselves or one another.
+5. If you know a source's processing latency, enter it in frames while stopped. At Play, the mixer delays the other Playlist sources and rack to match the largest declared latency. Leave at zero when unknown.
+6. **Freeze** replaces synthesis and clip playback with a cached WAV. Keep mixing and editing inserts while frozen. Unfreeze to use the original source. Changing clips, the patch or tempo invalidates the freeze. Unfreeze keeps the WAV in project media. Remove unneeded files from Projects.
+7. **Export track** writes a dry 48 kHz stereo PCM16 WAV from song start, including leading silence. Choose a new file in the Android picker. This excludes mixer automation, faders, sends, inserts and other tracks. Freeze uses the same renderer.
+
+The original **Mixer → Effects** chain runs on the summed Playlist path after groups and returns. The rack joins after this chain and before the master inserts. Version 7 saves the mixer, source key assignments and freeze references.

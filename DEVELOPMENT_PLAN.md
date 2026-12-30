@@ -42,3 +42,7 @@ Count catalog entries by family. Reject duplicate preset configurations. Compare
 ## Effects validation
 
 Exercise each processor at 44.1 and 48 kHz with stereo fixtures and a key signal. Test dry bypass, nonzero processing and finite samples. Check impulse timing, key-driven compression, ramp response, note correction and octave shifting separately. Validate project recall of eight inserts and presets for all 40 types. Test live limiter bypass through Oboe and the installed Mixer editor. Defer per-track routing to Phase 11.
+
+## Mixer validation
+
+Use independent synthetic inputs for channel isolation, group summation, pre/post sends, pan, meters, sidechains and an eight-processor strip. Test compensation across callback boundaries with a delayed impulse. Reject routing cycles and remap detector sources after reordering. Round-trip settings. Use Android to exercise offline WAV bounce, frozen playback, group levels, live faders and UI navigation.

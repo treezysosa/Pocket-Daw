@@ -4,7 +4,7 @@
 - This machine lacks /dev/kvm. Device tests must run separately. Host tests cannot establish Android audio routing, interruption behavior or latency.
 - The timing calculator uses 48 kHz when stopped and the stream rate during playback. Stop before changing tempo. Disconnect recovery and latency measurement remain pending.
 - Production signing, compatibility checks and distribution remain pending. No VST3, FLP, IAA or Audiobus support.
-- The Mixer tab controls the metronome and four rack buses. Playlist tracks have separate level and pan controls. Recording and transport loop ranges are pending. Advanced mode exposes stream diagnostics.
+- Mixer includes a separate Channels view alongside metronome and rack controls. Recording and transport loop ranges are pending. Advanced mode exposes stream diagnostics.
 - Layout checks used Android 15 emulator window sizes. Physical fold hinges, audio latency and interruption handling on real devices are unverified. Short landscape windows require vertical scrolling.
 - Phase 4 stores the settings the app currently edits. Phase 5 adds timeline playback for supported WAV files.
 - Limits are 64 media files and 64 MiB total per project, 1,000 projects and a 4 MiB metadata index. Import rejects files outside the supported schema. Local backups retain one previous index, so very recent changes can be lost on a crash.
@@ -26,7 +26,7 @@
 
 ## Channel Rack limits
 
-- Eight fixed synthesized channels share four level and pan buses. Sample layering, effects routing and a full mixer are later phases.
+- Eight fixed synthesized channels share four level and pan buses. The combined rack has a mixer strip. The four internal buses do not have individual inserts.
 - Projects hold 16 rack patterns and a 32-entry chain. The rack starts at bar one. The loop toggle affects the rack only. Live changes apply on an audio buffer boundary and can change a sounding hit.
 - Timing is constrained to the pattern so all ratchets fit. Conversion captures one pass with probability, mute, solo, level and pan applied. It supports up to 65,536 hits subject to playlist, project metadata and playback limits. Dense lanes split across clips after 8192 notes. MIDI export preserves notes but does not embed the native rack sounds.
 - ARM64 phones, hardware latency, touch response and sustained playback under heavy load remain unverified.
@@ -47,8 +47,15 @@
 
 ## Phase 10 effects
 
-- Processing is shared across Playlist tracks. Track-specific effects, arbitrary key routing and latency compensation are pending. Channel Rack playback remains dry and serves as the sidechain source. Stop before changing slot order. Stopping transport cuts tails.
+- Processing is shared across Playlist tracks. Phase 11 adds a separate channel mixer with inserts, source keys and declared latency alignment. Channel Rack playback remains dry and serves as the sidechain source. Stop before changing slot order. Stopping transport cuts tails.
 - Automation currently covers one linear ramp per slot, starting at the first beat. Recording gestures and multisegment curves remain Phase 15 work.
 - These are compact DSP implementations. Graphic EQ has two adjustable shelves and fixed mids. Reverbs use synthetic reflection networks. The limiter controls sample peaks without lookahead or true-peak detection. Tempo delay caps at 990 ms. Tape stop repeats each beat.
 - Pitch correction uses filtered zero crossings and overlapping delay windows for a single sustained tone around 65–1050 Hz. Chords, noise, consonants and unstable pitch can cause tracking errors. Pitch effects introduce latency and may color the sound. Microphone monitoring, scale selection and formant preservation are unavailable.
 - No physical Android device, sustained eight-effect stress test or critical listening review has been completed. Start with low playback volume, especially for resonant, nonlinear or feedback processors.
+
+## Phase 11 mixer
+
+- Routing is feed-forward with four groups and two parallel returns. The combined Channel Rack has a master-bound strip. Its four internal buses retain level and pan. The metronome bypasses the master. Record arming, physical inputs and monitoring await Phase 12.
+- Latency compensation accepts declared values from 0 to 4096 frames per source. Hardware latency measurement, variable pitch window compensation and automatic plugin reporting remain unverified. No external plugins are hosted.
+- Dry WAV export and freeze use the existing 64 MiB limit, approximately 5 minutes 49 seconds at 48 kHz stereo PCM16. Freezes also need space within the project media budget. Samples are clipped to PCM full scale. Wet stems and batch export remain Phase 18 work.
+- Playback prepares muted and non-soloed sources for live switching and sidechains. They must have valid media and count toward voice and memory limits. Physical phone performance, touch ergonomics and high-load dropout behavior remain unverified.

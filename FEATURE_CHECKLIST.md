@@ -10,7 +10,7 @@
 - [x] 8. Instruments. Audition subtractive, multisample, GM, acid, saw ensemble, slicer, triple oscillator and drum engines. Check note release and preset recall.
 - [x] 9. Library. Audit provenance and uniqueness of 1200 sounds. Test offline search, preview and safe ZIP handling.
 - [x] 10. Effects. Validate all 40 processors with audio fixtures, bypass, smoothing, automation and state recall.
-- [ ] 11. Mixer. Test eight inserts, sends, buses, sidechains, delay alignment, freeze and cycle rejection.
+- [x] 11. Mixer. Test eight inserts, sends, buses, sidechains, delay alignment, freeze and cycle rejection.
 - [ ] 12. Recording. Compare dry takes with monitored correction. Measure timing and test USB, punch and loop modes.
 - [ ] 13. Sample editor. Verify nondestructive edits, slicing, independent pitch and time, warp and transient accuracy.
 - [ ] 14. Performance. Test chords, multitouch, pads, USB/BLE MIDI, mapping and disconnect cleanup.

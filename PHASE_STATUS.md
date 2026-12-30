@@ -12,7 +12,7 @@
 | 8 | Instruments | Eight core engines, release and preset recall verified |
 | 9 | Library | Offline catalog, audio hashes, search and pack validation passed |
 | 10 | Effects | 40 Playlist processors verified with fixtures and live bypass tested |
-| 11 | Mixer | Pending |
+| 11 | Mixer | Routing, inserts, declared alignment, freeze and live levels verified |
 | 12 | Recording | Pending |
 | 13 | Sample editor | Pending |
 | 14 | Performance | Pending |
@@ -71,3 +71,9 @@ This verifies core instrument acceptance. See KNOWN_ISSUES.md for remaining adva
 [Android verification for 00a4c58](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521) passed. Native tests checked 40 processors at 44.1 and 48 kHz, dry bypass, finite changed output, tempo delay, sidechain response, a limiter ramp and smoothed bypass. At 48 kHz, octave shifting 220 Hz and correcting 432 Hz both measured 440 Hz. The 29 JVM tests included project recall of eight slots and all 40 preset types.
 
 Android 15 x86_64 verified the limiter and live bypass through the output callback. The walkthrough added Stereo delay and toggled bypass during playback. The local debug APK signature passed verification. [GitHub APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521/artifacts/18179446750) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52602819521/artifacts/18179803454) are available while retained. See KNOWN_ISSUES.md for processor and hardware limitations. Per-track mixing remains Phase 11 work.
+
+## Phase 11 Mixer
+
+[Verification of 482099e](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175) passed. Native fixtures covered isolated insert chains, group summation, rack, returns, pre/post sends, pan, mute, sidechain response, meter peaks and a 300-frame alignment delay. The 30 JVM tests included mixer persistence, invalid routing rejection and sidechain remapping.
+
+Android 15 x86_64 verified a dry stereo WAV render, frozen playback through a group, metering and live gain changes. The walkthrough added a compressor and captured the channel view during playback. The local debug APK signature passed verification. [GitHub APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175/artifacts/18202001134) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175/artifacts/18202616832) are available while retained. See KNOWN_ISSUES.md for hardware and routing limitations. Phase 12 recording is pending.
