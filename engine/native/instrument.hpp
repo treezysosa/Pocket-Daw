@@ -1,4 +1,5 @@
 #pragma once
+#include "sdk/modules.hpp"
 #include "rack.hpp"
 #include "automation.hpp"
 #include <array>
@@ -52,6 +53,8 @@ struct FilterState {
 };
 
 struct VoiceState {
+    sdk::State extensionState{};
+    const sdk::Module* extension=nullptr;
     Packet p{};
     int rate = 0;
     int64_t gate = 0, total = 0;
@@ -85,6 +88,8 @@ struct VoiceState {
     }
     void setup(int sr, int64_t frames, int64_t limit, const Wave* wave = nullptr) {
         rate = sr;
+        extensionState={};
+        extension=sdk::find(sdk::Kind::Voice,p[Kind]);
         gate = std::max<int64_t>(1,frames);
         total = std::min<int64_t>(limit, gate + int64_t(p[Release])*rate/1000);
         gate = std::min(gate, std::max<int64_t>(1,total - rate/500));
@@ -185,6 +190,10 @@ struct VoiceState {
                 };
                 a = read(0); b = read(wave->channels-1);
             }
+        } else if (extension) {
+            const auto y=extension->render(extensionState,{double(rate),x,delta,p[Blend]*.01f,p[Drive]*.01f,0,0});
+            a=y.left; b=y.right;
+            phases[0]=fraction(x+delta);
         } else if (p[Kind] == Volt) {
             const int pad = (p[Key]+12) % 16;
             const int model = pad%8 + 1;

@@ -76,7 +76,7 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
     Instrument.entries.chunked(4).forEach { group ->
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             group.forEach { kind ->
-                val tint = colors[kind.ordinal]
+                val tint = colors[kind.ordinal % colors.size]
                 Box(Modifier.weight(1f).background(if (kind == patch?.kind) tint else Panel, RoundedCornerShape(12.dp))
                     .clickable { if (patch?.kind != kind) applyPatch(factory(kind).values.first()) }
                     .padding(horizontal = 5.dp, vertical = 17.dp)) {
@@ -154,6 +154,7 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
             ZoneEditor(library,project,patch,index,{zoneIndex = it},::applyPatch)
         }
         val params = when (kind) {
+            LUMEN -> listOf(BLEND,DRIVE)
             FLUX -> listOf(WAVE1,WAVE2,BLEND,VOICES,DETUNE,SPREAD)
             CITRON -> listOf(WAVE1,ENV,ACCENT,DRIVE)
             PRISM -> listOf(SYNC) + Param.entries.slice(WAVE1.ordinal..PHASE3.ordinal)
@@ -171,7 +172,7 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
                 SYNC,ROTATE -> listOf("Off","On")
                 else -> null
             }
-            if (names == null) Control(param.label,patch[param],param.range) { applyPatch(patch.set(param,it)) }
+            if (names == null) Control(if(kind==LUMEN && param==BLEND) "Modulation depth" else if(kind==LUMEN && param==DRIVE) "Modulation decay rate" else param.label,patch[param],param.range) { applyPatch(patch.set(param,it)) }
             else Tools {
                 Text(param.label)
                 names.forEachIndexed { i,name ->

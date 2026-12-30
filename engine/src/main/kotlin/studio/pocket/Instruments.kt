@@ -13,7 +13,8 @@ enum class Instrument(val title: String, val description: String) {
     HALO("Halo", "Stereo saw ensemble"),
     MOSAIC("Mosaic", "Sample slicer"),
     PRISM("Prism", "Three oscillators"),
-    VOLT("Volt", "Drum machine")
+    VOLT("Volt", "Drum machine"),
+    LUMEN("Lumen","Phase modulation")
 }
 
 enum class Param(val label: String, val initial: Int, val range: IntRange = 0..100) {
@@ -84,6 +85,7 @@ data class Patch(
 ) {
     init {
         require(params.all { (key, value) -> value in key.range } && zones.size <= 128)
+        require(kind!=Instrument.LUMEN || zones.isEmpty())
         require(kind !in listOf(Instrument.ATLAS, Instrument.MOSAIC, Instrument.VOLT) || zones.isNotEmpty())
     }
     operator fun get(k: Param) = params[k] ?: k.initial
@@ -142,6 +144,8 @@ fun factory(kind: Instrument): Map<String, Patch> = run {
             "Sixteen cuts" to make(ATTACK to 0).copy(zones = slices("", divisions(16))))
         Instrument.PRISM -> linkedMapOf("Three lights" to make(), "Edge sync" to make(
             SYNC to 1, TUNE2 to 7, WAVE2 to 2, WAVE3 to 3, TUNE3 to 19, RESONANCE to 35))
+        Instrument.LUMEN -> linkedMapOf("Pulse glass" to make(BLEND to 72, DRIVE to 36, RELEASE to 560),
+            "Hollow reed" to make(BLEND to 30, DRIVE to 4, ATTACK to 45))
         Instrument.VOLT -> linkedMapOf("Circuit" to make(ATTACK to 0, SUSTAIN to 100, CUTOFF to 100),
             "Dust" to make(ATTACK to 0, DECAY to 90, SUSTAIN to 24, CUTOFF to 67))
     }

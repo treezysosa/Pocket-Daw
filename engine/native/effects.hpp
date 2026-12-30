@@ -1,4 +1,5 @@
 #pragma once
+#include "sdk/modules.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,6 +35,7 @@ struct Channel {
 class Processor {
     float rate=48000, bpm=120, a=0, b=0, mix=0, phase=0, head=0, envelope=0;
     float window=.05f, lastFraction=0, fundamental=0;
+    sdk::State extensionState{};
     int scaleMask=4095;
     float crossing=0, filtered=0, correction=1, desired=1;
     int id=0, pos=0, valid=0, period=0;
@@ -218,8 +220,10 @@ public:
         if(history) ring.resize(hz+4); else decltype(ring){}.swap(ring);
     }
     void process(float* out,const float* side,int frames,int64_t start,Controls p) noexcept {
-        if(p.id<1 || p.id>40 || (p.id>=17 && ring.empty())) { id=0; return; }
+        const auto* extension=p.id>40?sdk::find(sdk::Kind::Insert,p.id):nullptr;
+        if(p.id<1 || (p.id>40 && !extension) || (!extension && p.id>=17 && ring.empty())) { id=0; return; }
         if(id!=p.id) {
+            extensionState={};
             window=.05f; id=p.id; a=p.amount*.01f; b=p.tone*.01f; mix=p.enabled?p.wet*.01f:0;
             channels={}; pos=valid=period=0;
             fundamental=lastFraction=envelope=head=phase=filtered=crossing=0; correction=desired=1;
@@ -233,6 +237,12 @@ public:
             follow(mix,p.enabled?p.wet*.01f:0.f,speed);
             if ((!p.enabled || p.wet==0) && mix<.00001f) mix=0;
             float l=out[2*i],r=out[2*i+1];
+            if(extension) {
+                const auto y=extension->render(extensionState,{rate,beat-std::floor(beat),bpm/(60.*rate),a,b,l,r});
+                out[2*i]=l+mix*(y.left-l);
+                out[2*i+1]=r+mix*(y.right-r);
+                continue;
+            }
             float peak=id==10?std::max(std::abs(side[2*i]),std::abs(side[2*i+1])):std::max(std::abs(l),std::abs(r));
             follow(envelope,peak,peak>envelope?(id==2?1.f:std::min(1.f,1800/rate)):(2+50*b)/rate);
 

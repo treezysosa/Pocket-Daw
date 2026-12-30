@@ -7,8 +7,8 @@ class EffectsTest {
     @Test fun recallChainAndPresets() {
         val root = Files.createTempDirectory("effects").toFile()
         try {
-            assertEquals(40,processors.size)
-            val presets = (1..40).associate { i ->
+            assertEquals(41,processors.size)
+            val presets = (1..processors.size).associate { i ->
                 val slot = Insert.default(i).copy(enabled=i%2==0,target=85,beats=128)
                 assertEquals(slot,Insert.read(slot.packet()))
                 slot.type.name to slot

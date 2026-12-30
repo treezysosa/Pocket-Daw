@@ -41,7 +41,7 @@ internal fun EffectsPanel(library: Library, open: Boolean, channel: Int? = null,
     if (picking && !open && chain.size<8) {
         var group by rememberSaveable { mutableIntStateOf(0) }
         val groups = listOf("Dynamics","EQ","Space","Motion","Creative")
-        val ranges = listOf(1..10,11..16,17..24,25..30,31..40)
+        val ranges = listOf(1..10,11..16,17..24,25..30,31..processors.size)
         Tools {
             groups.forEachIndexed { i,name -> Tool(if (i==group) "✓ $name" else name) { group=i } }
         }

@@ -6,7 +6,7 @@ using namespace pocket::instrument;
 int main() {
     static_assert(Kind == 42 && Fields == 63);
     std::set<long> signatures;
-    for (int model : {Flux, Citron, Halo, Prism, Meridian, Volt}) {
+    for (int model : std::array<int,7>{Flux, Citron, Halo, Prism, Meridian, Volt, 8}) {
         VoiceState s;
         s.p[Kind] = model;
         s.p[Key] = s.p[Previous] = 60;

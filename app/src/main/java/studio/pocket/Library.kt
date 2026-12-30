@@ -49,6 +49,7 @@ class Library(app: Application) : AndroidViewModel(app) {
     init { load() }
 
     fun load() = transaction("") {
+        verifyModules(NativeEngine.scanModules())
         val loaded = store.load()
         if (store.recovered) recovered = true
         loaded
@@ -283,6 +284,30 @@ class Library(app: Application) : AndroidViewModel(app) {
     private fun samplePatch(asset: Asset) = Patch(Instrument.ATLAS,
         mapOf(Param.ATTACK to 0, Param.SUSTAIN to 100, Param.CUTOFF to 100),
         listOf(Zone(asset.hash,root = 36)))
+
+    fun shareTrack(index:Int,ready:(Uri)->Unit) {
+        val project=current
+        val context=getApplication<Application>()
+        background({
+            val dir=File(context.cacheDir,"shared-audio")
+            check(dir.isDirectory || dir.mkdirs())
+            dir.listFiles()?.filter { it.lastModified()<System.currentTimeMillis()-86400000L }?.forEach { it.delete() }
+            val file=File.createTempFile("track-${index+1}-",".wav",dir)
+            try {
+                store.bounce(project,index,file)
+                androidx.core.content.FileProvider.getUriForFile(context,context.packageName+".audio",file)
+            } catch(e:Exception) { file.delete(); throw e }
+        },ready)
+    }
+
+    fun loadModule(uri:Uri,module:ModuleSpec,ready:(ModulePreset)->Unit) = background({
+        try { requireNotNull(resolver.openInputStream(uri)).use { ModulePreset.decode(it,module) } }
+        catch(e:Exception) { error("Cannot open this preset for ${module.title}. Check its type and version.") }
+    },ready)
+
+    fun saveModule(uri:Uri,preset:ModulePreset) = background({
+        requireNotNull(resolver.openOutputStream(uri,"wt")).use { it.write(preset.encode()) }
+    }) { message="Preset exported." }
 
     fun renderTrack(index: Int, uri: Uri?) = transaction(if(uri==null) "Frozen to project media." else "Dry track exported.") { old ->
         val project=old.first()

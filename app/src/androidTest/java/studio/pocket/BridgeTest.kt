@@ -8,6 +8,34 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun bundledPluginsAndPrivateAudioShare() {
+        val modules=verifyModules(NativeEngine.scanModules())
+        assertEquals(moduleCatalog,modules)
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val dir=java.io.File(app.cacheDir,"shared-audio").apply { mkdirs() }
+        val root=Files.createTempDirectory(app.cacheDir.toPath(),"sdk").toFile()
+        val file=java.io.File(dir,"preview.wav")
+        try {
+            val store=ProjectStore(root)
+            val notes=Clip(0,4,notes=listOf(Note(0,960,60)))
+            val patch=factory(Instrument.LUMEN).values.first()
+            val track=Track("SDK",0,listOf(notes),patch=patch)
+            val song=ModulePreset(modules[1],insert=Insert.default(41)).apply(SongLayout(listOf(track)),0)
+            val project=Project(arrangement=song)
+            store.bounce(project,0,file)
+            val authority=app.packageName+".audio"
+            val uri=androidx.core.content.FileProvider.getUriForFile(app,authority,file)
+            check(uri.scheme=="content")
+            app.contentResolver.openInputStream(uri)!!.use { check(it.read()==82) }
+            check(runCatching { androidx.core.content.FileProvider.getUriForFile(app,authority,root) }.isFailure)
+            store.prepare(project)
+            NativeEngine.configure(4,0)
+            check(NativeEngine.start(120)>0)
+            repeat(100) { if(NativeEngine.info(3)==0) Thread.sleep(10) }
+            check(NativeEngine.info(3)>0)
+        } finally { NativeEngine.stop(); file.delete(); root.deleteRecursively() }
+    }
+
     @Test fun automationOverrideAndReturn() {
         NativeEngine.clearSong()
         NativeEngine.configure(4,0)

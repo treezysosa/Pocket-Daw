@@ -340,6 +340,19 @@ try:
     assert b"Audio unavailable" not in screen, "Intentional stop reported a disconnect"
     assert b'text="4 points"' not in screen, "Redo did not restore the recorded pass"
     capture("automation-recorded")
+    tap("Settings")
+    tap("Plugin manager")
+    tap("Scan again")
+    find("2 verified · SDK 1")
+    tap("Hollow reed")
+    tap("Preview")
+    tap("Add Ember")
+    tap("Bypass")
+    find("Enable")
+    tap("Enable")
+    capture("plugins")
+    tap("Remove")
+    find("Add Ember")
 except Exception:
     capture("failure")
     print(adb("logcat", "-d", "-b", "crash").decode()[-4000:])

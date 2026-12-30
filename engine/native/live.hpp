@@ -40,7 +40,7 @@ class Live {
         }
         if(p[Sample]>=int(waves.size()) || p[Start]<0 || p[End]>10000 || p[Start]>=p[End] ||
             p[Voices]<1 || p[Voices]>7 || p[Program]<0 || p[Program]>127 ||
-            p[Key]<0 || p[Key]>127 || p[Kind]<Flux || p[Kind]>Volt) return;
+            p[Key]<0 || p[Key]>127 || p[Kind]<Flux || (p[Kind]>Volt && !pocket::sdk::find(pocket::sdk::Kind::Voice,p[Kind]))) return;
         int limit=p[Kind]==Citron?1:std::clamp(p[Poly],1,32);
         Slot* chosen=nullptr;
         for(int i=0;i<32;++i) {

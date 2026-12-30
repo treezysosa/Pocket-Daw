@@ -47,7 +47,8 @@ val processors = listOf(
     EffectType("Stereo spreader","Width","Side gain",59,25),
     EffectType("Stereorizer","Depth","Offset",44,24),
     EffectType("Pitch shifter","Pitch · 50 is unison","Window",75),
-    EffectType("Pitch correction","Strength","Speed",100,60)
+    EffectType("Pitch correction","Strength","Speed",100,60),
+    EffectType("Ember","Excitation","Crossover",42,35,60)
 )
 
 data class Insert(val id: Int, val amount: Int, val tone: Int, val wet: Int,

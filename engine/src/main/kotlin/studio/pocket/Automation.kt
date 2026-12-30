@@ -26,7 +26,7 @@ fun SongLayout.controls(channel:Int,bpm:Int):List<Control> = buildList {
     tracks.getOrNull(channel)?.takeIf { it.frozen.isEmpty() }?.patch?.let {
         add(Control(5,"Cutoff",it[Param.CUTOFF]))
         add(Control(6,"Resonance",it[Param.RESONANCE]))
-        if(it.kind in listOf(Instrument.FLUX,Instrument.HALO,Instrument.PRISM,Instrument.CITRON)) {
+        if(it.kind in listOf(Instrument.FLUX,Instrument.HALO,Instrument.PRISM,Instrument.LUMEN,Instrument.CITRON)) {
             add(Control(7,"Pitch · cents",0,-1200..1200))
             add(Control(8,"Modulation · CC1",0,0..127))
         }

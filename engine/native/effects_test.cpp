@@ -44,7 +44,7 @@ int main() {
     fixtures();
     for(int hz:{44100,48000}) {
         std::set<long long> sums;
-        for(int id=1;id<=40;++id) {
+        for(int id=1;id<=41;++id) {
             Processor fx;
             fx.prepare(hz,120);
             Controls p(id | 75ULL<<8 | 38ULL<<16 | 90ULL<<24);

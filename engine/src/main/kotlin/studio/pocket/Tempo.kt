@@ -11,6 +11,7 @@ value class Tempo(val bpm: Int) {
 
 object NativeEngine {
     init { System.loadLibrary("pocket") }
+    external fun scanModules():Array<String>
     external fun auditionVoice(voice: Int, key: Int, velocity: Int, target: ShortArray)
     external fun instrument(tick: Long, values: IntArray)
     external fun builtin(): Int

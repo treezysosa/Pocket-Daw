@@ -283,7 +283,7 @@ Java_studio_pocket_NativeEngine_instrument(JNIEnv* env, jobject, jlong tick, jin
     std::lock_guard<std::mutex> lock(stagingLock);
     if (p[Sample] >= int(staging().waves.size()) || p[Start]<0 || p[Start]>=p[End] ||
         p[End]>10000 || p[Voices]<1 || p[Voices]>7 || p[Program]<0 || p[Program]>127 ||
-        p[Key]<0 || p[Key]>127 || p[Kind]<Flux || p[Kind]>Volt) return;
+        p[Key]<0 || p[Key]>127 || p[Kind]<Flux || (p[Kind]>Volt && !pocket::sdk::find(pocket::sdk::Kind::Voice,p[Kind]))) return;
     staging().addInstrument(tick,p);
 }
 
@@ -433,4 +433,21 @@ extern "C" JNIEXPORT jint JNICALL
 Java_studio_pocket_NativeEngine_stepsAt(JNIEnv*,jobject,jlong frame) {
     if(!previewMode || frame<0) return 0;
     return int(std::ceil(previewStage.timeline.tick(frame)/240.));
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_studio_pocket_NativeEngine_scanModules(JNIEnv* env,jobject) {
+    using namespace pocket::sdk;
+    auto result=env->NewObjectArray(int(std::size(registry)),env->FindClass("java/lang/String"),nullptr);
+    int i=0;
+    for(const auto& m:registry) {
+        std::string record=std::string(m.key)+"|"+m.name+"|"+m.category+"|"+
+            (m.kind==Kind::Voice?"voice":"insert")+"|"+std::to_string(m.slot)+"|"+
+            std::to_string(m.abi)+"|"+std::to_string(m.major)+"|"+std::to_string(m.minor)+"|"+
+            (probe(m)?"ok":"failed");
+        auto entry=env->NewStringUTF(record.c_str());
+        env->SetObjectArrayElement(result,i++,entry);
+        env->DeleteLocalRef(entry);
+    }
+    return result;
 }

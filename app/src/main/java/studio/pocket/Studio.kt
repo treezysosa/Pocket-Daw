@@ -187,15 +187,19 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             }
                         }
                         2 -> {
-                            Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                            Block {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Advanced mode", Modifier.weight(1f))
-                                    Switch(advanced, { advanced = it })
+                            var plugins by rememberSaveable { mutableStateOf(false) }
+                            if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
+                                Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                Block {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Advanced mode", Modifier.weight(1f))
+                                        Switch(advanced, { advanced = it })
+                                    }
+                                    Text("Show native timing and audio output details across the studio.", color = Mist)
                                 }
-                                Text("Show native timing and audio output details across the studio.", color = Mist)
+                                Text(stringResource(R.string.tagline), color = Mint)
+                                Tool("Plugin manager") { plugins=true }
                             }
-                            Text(stringResource(R.string.tagline), color = Mint)
                         }
                     }
                     if (advanced && page < 3) Diagnostics(rate, beats, bpm, frame)

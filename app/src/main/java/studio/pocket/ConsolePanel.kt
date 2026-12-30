@@ -1,5 +1,7 @@
 package studio.pocket
 
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -22,6 +24,7 @@ internal fun SongLayout.channelName(id: Int) = if(id<GROUP) tracks[id].name else
 
 @Composable
 internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
+    val context=LocalContext.current
     val song=library.current.arrangement
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val id=if(selected<GROUP && selected !in song.tracks.indices) 0 else selected
@@ -131,6 +134,15 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
                 Tools {
                     if(track.frozen.isEmpty()) Tool("Freeze",track.clips.isNotEmpty()) { library.renderTrack(id,null) }
                     else Tool("Unfreeze") { library.arrange(song.replace(id,track.copy(frozen=""))) }
+                    Tool("Share dry WAV",track.clips.isNotEmpty() && !open) {
+                        library.shareTrack(id) { uri ->
+                            val intent=Intent(Intent.ACTION_SEND).setType("audio/wav")
+                                .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            intent.clipData=android.content.ClipData.newRawUri("Track",uri)
+                            runCatching { context.startActivity(Intent.createChooser(intent,"Share dry WAV")) }
+                                .onFailure { library.message="No app available to share WAV." }
+                        }
+                    }
                     Tool("Export track",track.clips.isNotEmpty()) { export.launch(track.name+".wav") }
                 }
             }
