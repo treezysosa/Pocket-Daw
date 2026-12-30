@@ -58,3 +58,7 @@ Test source byte preservation, selection boundaries, stereo pairing, WAV round t
 ## Performance validation
 
 Check native voice overlap, quick releases, silence after release, queue overflow, fragmented MIDI, scale voicings and take round trips. Verify live output above silence with the click off and record keyboard and pad takes on Android. On physical devices, independently release multiple fingers, measure latency and jitter, compare USB and paired BLE, recall a mapping after restart, and disconnect under sustain while watching both audio and external note state.
+
+## Automation validation
+
+Compare native channel output against Kotlin interpolation at matching ticks. Check mixer mute priority, live override release, effect parameters, pre-lane defaults, Touch return, Latch hold and Write replacement. Test schema 8 migration, schema 9 round trips and track reorder/deletion. Verify exact frame boundaries under a stepped tempo change, gradual ramps, count-in, repeated passes and dry bounce lengths. Exercise drawing, changing curves, recording, undo and redo in the installed app. Measure external MIDI timing and dense-lane load on hardware before release.

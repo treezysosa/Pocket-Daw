@@ -33,3 +33,7 @@ The Android native library compiles the following unmodified upstream headers un
 ## Phase 14 performance
 
 Uses the Android MIDI framework, existing Compose and Oboe dependencies, project instruments and original performance code. No additional sound packs, MIDI files or libraries are bundled.
+
+## Phase 15 automation
+
+The lane model, curve interpolation, timing map, drawing controls and native processing changes are original project code. MIDI output uses the existing Android MIDI framework. This phase adds no third-party dependencies or media.

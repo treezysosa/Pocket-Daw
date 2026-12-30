@@ -167,3 +167,15 @@ Open **Projects → Sample editor** and pick an attached PCM WAV. Choose **Facto
 5. For a controller, choose **From** under MIDI. Choose **To** for external note output instead. Android must already expose the port. Enable audio, select Omni or a channel, then use **Learn velocity** and move a continuous controller to override velocity. Clear CC restores incoming note velocities. Shift changes the mapping in octaves. Tap Profile to cycle through four saved mappings. **Panic** releases held notes and resets sustain and expression.
 
 MIDI Start or Continue begins a note take while audio is enabled. Stop finishes it. MIDI clock drives repeat, arpeggio and strum intervals. Switch back to local clock when disconnected. The song timeline always uses project BPM.
+
+## Automation
+
+Open **Mixer → Automation** with playback stopped. Select the channel, then the parameter. The editor starts on master volume. The channel menu shows lane counts. A dot identifies a parameter with saved points.
+
+1. Tap the graph to add a point. Drag it to change time and value. The base setting applies up to the first point. The last value holds after the final point.
+2. Tap **Linear** to cycle through Smooth, Step and Exponential. The shape applies to the segment leaving each selected point and to new points. Smooth eases both ends. Exponential uses a quadratic rise.
+3. **Select** toggles multiple points by horizontal position. Exit Select to drag the selection. **All** includes points outside the visible page. Duplicate places the selection one grid step after its end. Copy and Paste place the first copied point at the left edge of the destination page. Coincident points merge. Scroll rows sideways for additional tools.
+4. Choose a recording mode and press **Play**. **Read** follows the saved lane. **Write** starts at the base setting and overwrites as playback advances. **Touch** writes while you move the automation fader and returns to the saved curve on release. **Latch** starts on first movement and holds the latest value until stopped. Stop to commit the pass as one undo operation. Replay to hear the result.
+5. Choose **Master → Tempo · BPM** to draw a tempo map before playback. The metronome, rack, Playlist, note transport, punch points and dry bounce use this map. Count-in uses the base tempo. Audio files retain their original speed. Use the sample editor for stretching.
+6. Choose a track with an instrument for filter controls. Flux, Halo, Prism and Citron also offer pitch and modulation. Instrument curves are included in dry renders. Unfreeze to edit them. Mixer automation stays live after freezing. For effects, add an insert first, then select its slot parameter. Playlist effects appear on Master.
+7. For external control, select a **MIDI out** parameter on Master. Choose an output port and channel under the recording modes. CC 1–119 lanes transmit while this screen is open and playing. No output port is selected automatically. Disconnect by tapping the port status.

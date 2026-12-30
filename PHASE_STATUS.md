@@ -16,7 +16,7 @@
 | 12 | Recording | Capture workflow and synthetic checks passed. Physical audio and USB validation pending |
 | 13 | Sample editor | WAV editing, slicing, stretch and warp verified |
 | 14 | Performance | Live keyboard, pads and MIDI implemented. Hardware checks open |
-| 15 | Automation | Pending |
+| 15 | Automation | Editor, ride modes, tempo map and CC lanes implemented. Hardware checks open |
 | 16 | Plugins | Pending |
 | 17 | Mastering | Pending |
 | 18 | Delivery | Pending |
@@ -93,3 +93,7 @@ On Android 15 x86_64, JNI tests shifted a 220 Hz signal up one octave while chan
 ## Phase 14 Performance
 
 [Android verification for 1744378](https://github.com/treezysosa/Pocket-Daw/actions/runs/52665901408) passed. The Android 15 x86_64 emulator measured live output with the click off. The installed walkthrough recorded a scale triad and a pad hit into separate Playlist tracks and started playback. The native tests exercised voice overlap, release and overflow recovery. JVM tests verified voicings, fragmented MIDI, project save and reopen, and clip MIDI export. Physical devices and remaining controller and chord features are listed in KNOWN_ISSUES.md.
+
+## Phase 15 Automation
+
+[Android verification for 8ffe0cb](https://github.com/treezysosa/Pocket-Daw/actions/runs/52671763176) passed. All 40 JVM tests and the native suite passed. Android 15 x86_64 measured the saved gain, live override and return, plus mapped WAV length and punch timing calculations. The installed walkthrough drew four points, changed them to Smooth, recorded a Touch gesture, undid and restored the pass. The final screenshot shows 25 points without the false disconnect warning seen in the first run. Hardware timing remains unverified.

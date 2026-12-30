@@ -15,7 +15,7 @@
 - Editing requires stopping playback. The insertion cursor does not seek the transport. Playback continues after the last clip until stopped.
 - Current limits are 64 tracks, 2048 clips, 512 markers and 16 million sixteenth notes per arrangement. The metadata and media limits above still apply. The engine preloads referenced audio before playback. Large arrangements and many overlapping clips need performance testing on physical phones.
 - The audio reader accepts standard little-endian PCM WAV, 16-bit, mono or stereo at 8–192 kHz. Other attachments remain portable but cannot play on the timeline. Sample-rate conversion uses linear interpolation. Changing project tempo moves grid boundaries without stretching the source audio.
-- Step patterns use one pitch until converted in the Piano Roll. Playlist crossfades between overlapping clips, automation lanes and live pitch/time changes remain pending. Independent stretching is available as an offline sample edit.
+- Step patterns use one pitch until converted in the Piano Roll. Playlist crossfades between overlapping clips and live audio stretching remain pending. Independent stretching is available as an offline sample edit.
 
 ## Piano Roll limits
 
@@ -48,7 +48,6 @@
 ## Phase 10 effects
 
 - Processing is shared across Playlist tracks. Phase 11 adds a separate channel mixer with inserts, source keys and declared latency alignment. Channel Rack playback remains dry and serves as the sidechain source. Stop before changing slot order. Stopping transport cuts tails.
-- Automation currently covers one linear ramp per slot, starting at the first beat. Recording gestures and multisegment curves remain Phase 15 work.
 - These are compact DSP implementations. Graphic EQ has two adjustable shelves and fixed mids. Reverbs use synthetic reflection networks. The limiter controls sample peaks without lookahead or true-peak detection. Tempo delay caps at 990 ms. Tape stop repeats each beat.
 - Pitch correction uses filtered zero crossings and overlapping delay windows for a single sustained tone around 65–1050 Hz. Chords, noise, consonants and unstable pitch can cause tracking errors. Pitch effects introduce latency and may color the sound. The recording monitor adds scale selection. Formant preservation remains unavailable.
 - No physical Android device, sustained eight-effect stress test or critical listening review has been completed. Start with low playback volume, especially for resonant, nonlinear or feedback processors.
@@ -79,3 +78,11 @@
 - Physical multitouch, device latency, USB and BLE MIDI, virtual routing and unplug behavior need hardware validation. Android must publish a MIDI 1.0 port. One port and direction at a time. There is no in-app Bluetooth pairing or network MIDI. Output sends note events only.
 - Clock follows incoming pulses for performance gestures only. Transport controls note takes. Gesture timing depends on main-thread scheduling. Pitch and modulation are live across voices. Takes store their values at note onset only. Learn targets velocity and Shift maps in octaves. Full controller remapping and suggested genre progressions remain open.
 - The live pool has 32 voices, subject to patch limits. Monitoring feeds the master directly. Replaying the take uses a new default mixer channel. Stop audio before changing sounds. Custom zones only respond within their mapped ranges. Takes are capped at 8,192 events and existing project limits apply.
+
+## Phase 15 automation
+
+- Projects use schema 9. Older files load with empty lanes. Earlier builds cannot open schema 9. Limits are 256 lanes per arrangement, 4,096 points per lane and the existing 4 MiB metadata budget. Lanes follow track moves. They use absolute song ticks, so moving a clip does not move its automation.
+- One fader records at a time in Automation. Live positions refresh roughly every 40 ms. Native values update at audio block boundaries and use parameter smoothing. This is unsuitable for sample-accurate control pulses. The curve labeled Exponential is a power curve. Snap applies to manual editing.
+- Instrument targets depend on the selected patch. Effect automation follows slot numbers when inserts change. A lane overrides an older amount ramp starting at its first point. Remove the lane to restore that ramp.
+- Tempo is drawn while stopped, with integer BPM and up to 128 subdivisions per segment. It does not time-stretch audio or dynamically retune effect delay times. Existing clip MIDI exports use base BPM. Changing tempo automation invalidates frozen renders.
+- External CC uses one explicitly chosen Android output and channel while Automation is open. It excludes bank select CC 0 and channel mode CC 120–127. Controller response, dense projects, physical microphone alignment and timing jitter require device tests.
