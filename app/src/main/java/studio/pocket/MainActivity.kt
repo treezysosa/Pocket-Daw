@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White, surface = Panel, onSurface = Color.White
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    LibraryHost(library) { Studio(rate, held, ::toggle, ::stopClick, library) }
+                    LibraryHost(library) { Studio(rate, held, ::toggle, ::stopClick, library) { rate > 0 } }
                 }
             }
         }

@@ -30,7 +30,7 @@ private val Lilac = Color(0xFFC7B5FF)
 private val Corners = RoundedCornerShape(18.dp)
 
 @Composable
-internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () -> Unit, library: Library) {
+internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () -> Unit, library: Library, streamOpen: () -> Boolean) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val project = library.current
@@ -52,7 +52,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     val level = if (mute) 0 else volume
     LaunchedEffect(level, beats) { NativeEngine.configure(beats, level) }
     LaunchedEffect(rate) {
-        while (rate > 0) {
+        while (rate > 0 && streamOpen()) {
             if (NativeEngine.info(0) < 0) {
                 disconnected = true
                 stop()

@@ -335,6 +335,10 @@ try:
     tap("Undo")
     find("4 points")
     tap("Redo")
+    find("✓ Touch")
+    screen = adb("exec-out", "cat", "/sdcard/window.xml")
+    assert b"Audio unavailable" not in screen, "Intentional stop reported a disconnect"
+    assert b'text="4 points"' not in screen, "Redo did not restore the recorded pass"
     capture("automation-recorded")
 except Exception:
     capture("failure")
