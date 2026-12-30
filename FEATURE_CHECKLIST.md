@@ -14,7 +14,7 @@
 - [ ] 12. Recording. Verify audible hardware input, USB routing, headphone monitoring and physical round-trip timing.
   - [x] Validate dry PCM, monitor correction, punch, repeated passes, take selection and file recovery with test signals.
   - [x] Record, save, reopen and start playback in an Android 15 emulator.
-- [ ] 13. Sample editor. Verify nondestructive edits, slicing, independent pitch and time, warp and transient accuracy.
+- [x] 13. Sample editor. Verify nondestructive edits, slicing, independent pitch and time, warp and transient accuracy.
 - [ ] 14. Performance. Test chords, multitouch, pads, USB/BLE MIDI, mapping and disconnect cleanup.
 - [ ] 15. Automation. Compare rendered curves across read, write, touch and latch modes.
 - [ ] 16. Plugins. Document SDK, validate modules and isolation, investigate Android hosting and inter-app routes.

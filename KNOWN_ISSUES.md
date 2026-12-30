@@ -15,7 +15,7 @@
 - Editing requires stopping playback. The insertion cursor does not seek the transport. Playback continues after the last clip until stopped.
 - Current limits are 64 tracks, 2048 clips, 512 markers and 16 million sixteenth notes per arrangement. The metadata and media limits above still apply. The engine preloads referenced audio before playback. Large arrangements and many overlapping clips need performance testing on physical phones.
 - The audio reader accepts standard little-endian PCM WAV, 16-bit, mono or stereo at 8–192 kHz. Other attachments remain portable but cannot play on the timeline. Sample-rate conversion uses linear interpolation. Changing project tempo moves grid boundaries without stretching the source audio.
-- Step patterns use one pitch until converted in the Piano Roll. Piano Roll notes use a polyphonic sine voice or a converted rack voice. Advanced features including grouped tracks, freezing, bouncing, independent clip pitch and time stretching, automatic crossfades, automation lanes and dedicated full-screen editing remain pending.
+- Step patterns use one pitch until converted in the Piano Roll. Playlist crossfades between overlapping clips, automation lanes and live pitch/time changes remain pending. Independent stretching is available as an offline sample edit.
 
 ## Piano Roll limits
 
@@ -36,7 +36,7 @@
 - Meridian synthesizes approximations in 16 program families. Channel 10 maps to a limited percussion set. CC0 banks 0–3 vary gain. Full GM conformance and SoundFont playback are unverified or unavailable.
 - Previews play one note at a time for up to 1.5 seconds. The arrangement supports polyphony. The editor captures steps, with live multitouch performance, pad banks, note repeat and per-pad mixer routing still pending. A choke or stolen voice can shorten a release.
 - Each track has one patch with up to 128 zones. Projects allow 64 named presets. Assigning a patch to a legacy step pattern longer than 8192 steps requires splitting it first. Playback has a 65,536 event budget including layers.
-- WAVs load into memory. Analysis estimates pitch from the opening 125 ms and tempo from median transient spacing. Silence, chords and irregular attacks can mislead these estimates. Beat slicing starts at file zero. Pitch changes use resampling. Independent time stretching, automatic tempo sync and dragging slices to the timeline remain pending.
+- WAVs load into memory. Analysis estimates pitch from the opening 125 ms and tempo from median transient spacing. Silence, chords and irregular attacks can mislead these estimates. Beat slicing starts at file zero. Mosaic pitch changes use resampling. Use the sample editor for an independent offline stretch or tempo match. Dragging slices to the timeline remains pending.
 - The 19 starter settings and original synthesis models are separate from the planned Phase 9 sound library. Physical device latency, instrument timbre and high-polyphony performance need listening and stress tests.
 
 ## Factory library limits
@@ -66,3 +66,10 @@
 - Takes are limited to 64 MiB of total project media and 64 project files. An empty project holds about 11 min 39 s mono or 5 min 49 s stereo. Keep free disk space for temporary and project copies. Recovery requires intact local take data and format metadata.
 - Input timing is anchored to the output frame counter with manual compensation from 0 to 500 ms. Physical round-trip latency and long-term clock drift are unmeasured. Loop boundaries use bar positions. Sustained synth voices and effect tails can differ across passes.
 - The correction monitor is intended for a single sustained voice. Harmonic layering, detailed formant control and automatic latency calibration remain pending. Speaker monitoring is disabled. Android policy, route changes and device limitations may silence capture or disable monitoring. A USB output may still feed speakers. Verify hardware routing before enabling monitoring.
+
+## Phase 13 sample editor
+
+- The editor holds working audio in memory and accepts up to 8 MiB of decoded PCM per source and per result. At 48 kHz this is about 44 seconds stereo or 87 seconds mono. The project-wide 64 MiB limit still applies. Preview depends on Android playback support for the sample rate.
+- Editing is copy-based. The original remains in project media. The undo stack holds up to 12 earlier audio versions within a 16 MiB history budget. Unsaved selections, marker lists and undo history are session-local. Applying an audio edit clears the current markers. Save copy stores rendered audio, not a future-editable warp map.
+- Up to 63 internal cuts or warp markers. Each warp segment must be 25–400% of the original duration. Pitch range is ±12 semitones. Signal edges, dense transients, large transformations and short segments may exhibit artifacts. Automatic BPM, root and attack positions are estimates. Tempo matching is a one-time render.
+- Normalization uses the selection sample peak. Processing may clip. Resample uses linear interpolation. The editor currently lacks automatic crossfades between adjacent Playlist clips. Physical ARM64 performance and critical listening remain unverified.

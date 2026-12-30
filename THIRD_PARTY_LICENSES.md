@@ -22,3 +22,10 @@ Phase 10 adds original C++ DSP, Kotlin control models and generated test signals
 Phase 11 uses original mixer, routing, delay alignment and PCM WAV writer code. It adds no external runtime assets, plugins or library dependencies.
 
 Phase 12 uses Android AudioRecord, the existing Oboe dependency, original monitoring and take management code, and programmatically generated test tones. No new external recordings, codecs or libraries are bundled.
+
+## Phase 13 offline stretch
+
+The Android native library compiles the following unmodified upstream headers under engine/native/vendor. The MIT notices are included under assets/licenses in the APK.
+
+- [Signalsmith Stretch 1.4.0](https://github.com/Signalsmith-Audio/signalsmith-stretch/tree/a670068d9aeb64913331d5cc29337b19a457a7df) provides pitch shifting, formant compensation and time stretching. [MIT notice](app/src/main/assets/licenses/signalsmith-stretch.txt)
+- [Signalsmith Linear 0.6.4](https://github.com/Signalsmith-Audio/linear/tree/de55e6a50ffcf6f8f43f649692d94691c7025151) provides the FFT and STFT headers required by Stretch. [MIT notice](app/src/main/assets/licenses/signalsmith-linear.txt)

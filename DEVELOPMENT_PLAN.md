@@ -50,3 +50,7 @@ Use independent synthetic inputs for channel isolation, group summation, pre/pos
 ## Recording validation
 
 Verify PCM boundaries across partial buffers, count-in, punch, repeated passes, manual offset, take switching and interrupted file recovery. Check the monitor changes a known pitch while leaving source PCM untouched. Exercise capture, stop, project restart and playback on the Android emulator. Keep physical microphone, USB, routing, latency and dropout checks open until measured on actual hardware.
+
+## Sample editing validation
+
+Test source byte preservation, selection boundaries, stereo pairing, WAV round trips and synthetic transients. Measure pitch and duration independently for melodic, vocal and drum modes at 44.1 and 48 kHz. Check a known impulse through a warp and simultaneous pitch and duration changes through JNI. Exercise the installed editor, preview, undo, slices, crop and saving a copy.

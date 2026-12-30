@@ -14,7 +14,7 @@
 | 10 | Effects | 40 Playlist processors verified with fixtures and live bypass tested |
 | 11 | Mixer | Routing, inserts, declared alignment, freeze and live levels verified |
 | 12 | Recording | Capture workflow and synthetic checks passed. Physical audio and USB validation pending |
-| 13 | Sample editor | Pending |
+| 13 | Sample editor | WAV editing, slicing, stretch and warp verified |
 | 14 | Performance | Pending |
 | 15 | Automation | Pending |
 | 16 | Plugins | Pending |
@@ -83,3 +83,9 @@ Android 15 x86_64 verified a dry stereo WAV render, frozen playback through a gr
 [GitHub Android verification for 402b282](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085) passed. The 32 JVM tests include stereo dry PCM boundaries with two passes, punch-in, count-in, manual offset, take selection, reopening and repair of an incomplete header. Native tests verified backing range wrapping and 432 Hz to approximately 440 Hz monitoring while keeping the original samples unchanged. The local debug APK signature passed verification.
 
 On Android 15 x86_64 the walkthrough granted microphone permission to the disposable emulator, started AudioRecord, saved a take, verified the take selector, restarted the app, checked the additional track and clip and started transport. The meter showed no input level. This verifies the workflow only. Audible physical input, USB, routing, monitoring quality and latency tests remain open. [APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085/artifacts/18202263028) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085/artifacts/18203181834) are available while retained.
+
+## Phase 13 Sample editor
+
+[Verification of 77844e0](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082) passed. Native fixtures measured independent pitch and duration at 44.1 and 48 kHz across three modes and preserved initial drum impulses at five stretch ratios. The 34 JVM tests included stereo editing, source byte preservation, WAV output, transient locations, BPM and beat marker mapping.
+
+On Android 15 x86_64, JNI tests shifted a 220 Hz signal up one octave while changing 48,000 frames to 72,000 and moved an impulse from frame 24,000 to 30,000. The UI walkthrough opened the bundled crash, previewed, reversed, undid, split four ways, selected the second slice, cropped and saved a new WAV. Local APK signature verification passed. [APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082/artifacts/18203931994) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082/artifacts/18203279800) are available while retained. Physical listening and performance validation remain open.
