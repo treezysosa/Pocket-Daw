@@ -16,6 +16,9 @@
   - [x] Record, save, reopen and start playback in an Android 15 emulator.
 - [x] 13. Sample editor. Verify nondestructive edits, slicing, independent pitch and time, warp and transient accuracy.
 - [ ] 14. Performance. Test chords, multitouch, pads, USB/BLE MIDI, mapping and disconnect cleanup.
+  - [x] Native overlap, release and overflow. Chord voicings, MIDI stream decoding, saved clip and MIDI export round trip.
+  - [x] Android 15 emulator live signal, keyboard triad and pad recording, Playlist playback start.
+  - [ ] Physical multitouch, USB and BLE ports, mapping recall, clock jitter, sustained disconnect and external note cleanup.
 - [ ] 15. Automation. Compare rendered curves across read, write, touch and latch modes.
 - [ ] 16. Plugins. Document SDK, validate modules and isolation, investigate Android hosting and inter-app routes.
 - [ ] 17. Mastering. Check FFT, scope, tuning, stereo, BS.1770 loudness and true peak against references.

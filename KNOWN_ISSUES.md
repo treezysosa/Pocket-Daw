@@ -73,3 +73,9 @@
 - Editing is copy-based. The original remains in project media. The undo stack holds up to 12 earlier audio versions within a 16 MiB history budget. Unsaved selections, marker lists and undo history are session-local. Applying an audio edit clears the current markers. Save copy stores rendered audio, not a future-editable warp map.
 - Up to 63 internal cuts or warp markers. Each warp segment must be 25–400% of the original duration. Pitch range is ±12 semitones. Signal edges, dense transients, large transformations and short segments may exhibit artifacts. Automatic BPM, root and attack positions are estimates. Tempo matching is a one-time render.
 - Normalization uses the selection sample peak. Processing may clip. Resample uses linear interpolation. The editor currently lacks automatic crossfades between adjacent Playlist clips. Physical ARM64 performance and critical listening remain unverified.
+
+## Phase 14 performance
+
+- Physical multitouch, device latency, USB and BLE MIDI, virtual routing and unplug behavior need hardware validation. Android must publish a MIDI 1.0 port. One port and direction at a time. There is no in-app Bluetooth pairing or network MIDI. Output sends note events only.
+- Clock follows incoming pulses for performance gestures only. Transport controls note takes. Gesture timing depends on main-thread scheduling. Pitch and modulation are live across voices. Takes store their values at note onset only. Learn targets velocity and Shift maps in octaves. Full controller remapping and suggested genre progressions remain open.
+- The live pool has 32 voices, subject to patch limits. Monitoring feeds the master directly. Replaying the take uses a new default mixer channel. Stop audio before changing sounds. Custom zones only respond within their mapped ranges. Takes are capped at 8,192 events and existing project limits apply.

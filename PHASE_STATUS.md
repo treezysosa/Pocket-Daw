@@ -15,7 +15,7 @@
 | 11 | Mixer | Routing, inserts, declared alignment, freeze and live levels verified |
 | 12 | Recording | Capture workflow and synthetic checks passed. Physical audio and USB validation pending |
 | 13 | Sample editor | WAV editing, slicing, stretch and warp verified |
-| 14 | Performance | Pending |
+| 14 | Performance | Live keyboard, pads and MIDI implemented. Hardware checks open |
 | 15 | Automation | Pending |
 | 16 | Plugins | Pending |
 | 17 | Mastering | Pending |
@@ -89,3 +89,7 @@ On Android 15 x86_64 the walkthrough granted microphone permission to the dispos
 [Verification of 77844e0](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082) passed. Native fixtures measured independent pitch and duration at 44.1 and 48 kHz across three modes and preserved initial drum impulses at five stretch ratios. The 34 JVM tests included stereo editing, source byte preservation, WAV output, transient locations, BPM and beat marker mapping.
 
 On Android 15 x86_64, JNI tests shifted a 220 Hz signal up one octave while changing 48,000 frames to 72,000 and moved an impulse from frame 24,000 to 30,000. The UI walkthrough opened the bundled crash, previewed, reversed, undid, split four ways, selected the second slice, cropped and saved a new WAV. Local APK signature verification passed. [APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082/artifacts/18203931994) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52661927082/artifacts/18203279800) are available while retained. Physical listening and performance validation remain open.
+
+## Phase 14 Performance
+
+[Android verification for 1744378](https://github.com/treezysosa/Pocket-Daw/actions/runs/52665901408) passed. The Android 15 x86_64 emulator measured live output with the click off. The installed walkthrough recorded a scale triad and a pad hit into separate Playlist tracks and started playback. The native tests exercised voice overlap, release and overflow recovery. JVM tests verified voicings, fragmented MIDI, project save and reopen, and clip MIDI export. Physical devices and remaining controller and chord features are listed in KNOWN_ISSUES.md.

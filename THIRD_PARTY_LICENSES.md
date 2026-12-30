@@ -29,3 +29,7 @@ The Android native library compiles the following unmodified upstream headers un
 
 - [Signalsmith Stretch 1.4.0](https://github.com/Signalsmith-Audio/signalsmith-stretch/tree/a670068d9aeb64913331d5cc29337b19a457a7df) provides pitch shifting, formant compensation and time stretching. [MIT notice](app/src/main/assets/licenses/signalsmith-stretch.txt)
 - [Signalsmith Linear 0.6.4](https://github.com/Signalsmith-Audio/linear/tree/de55e6a50ffcf6f8f43f649692d94691c7025151) provides the FFT and STFT headers required by Stretch. [MIT notice](app/src/main/assets/licenses/signalsmith-linear.txt)
+
+## Phase 14 performance
+
+Uses the Android MIDI framework, existing Compose and Oboe dependencies, project instruments and original performance code. No additional sound packs, MIDI files or libraries are bundled.

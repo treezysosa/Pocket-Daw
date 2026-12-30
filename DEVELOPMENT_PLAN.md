@@ -54,3 +54,7 @@ Verify PCM boundaries across partial buffers, count-in, punch, repeated passes, 
 ## Sample editing validation
 
 Test source byte preservation, selection boundaries, stereo pairing, WAV round trips and synthetic transients. Measure pitch and duration independently for melodic, vocal and drum modes at 44.1 and 48 kHz. Check a known impulse through a warp and simultaneous pitch and duration changes through JNI. Exercise the installed editor, preview, undo, slices, crop and saving a copy.
+
+## Performance validation
+
+Check native voice overlap, quick releases, silence after release, queue overflow, fragmented MIDI, scale voicings and take round trips. Verify live output above silence with the click off and record keyboard and pad takes on Android. On physical devices, independently release multiple fingers, measure latency and jitter, compare USB and paired BLE, recall a mapping after restart, and disconnect under sustain while watching both audio and external note state.
