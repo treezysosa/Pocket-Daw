@@ -1,5 +1,6 @@
 #pragma once
 #include "rack.hpp"
+#include "automation.hpp"
 #include <array>
 #include <cmath>
 
@@ -60,6 +61,21 @@ struct VoiceState {
     int sampleStart = 0, sampleCount = 0;
     double sampleRate = 0;
 
+    double cutoff=0,resonance=0,ratio=1,modulation=0;
+    double goalG=0,goalRes=0,goalRatio=1,goalMod=0;
+    bool automated=false;
+    void automate(const Values& values,bool fresh) noexcept {
+        if(!automated && values.v[5]==Envelope::absent && values.v[6]==Envelope::absent &&
+            values.v[7]==Envelope::absent && values.v[8]==Envelope::absent) return;
+        automated=true;
+        goalG=values.get(5,p[Cutoff]);
+        goalRes=values.get(6,p[Resonance]);
+        goalRatio=std::exp2(values.get(7,0)/1200.);
+        goalMod=values.get(8,p[Mod]);
+        if(fresh) {
+            cutoff=goalG; resonance=goalRes; ratio=goalRatio; modulation=goalMod;
+        }
+    }
     double coefficient(double cutoff) const {
         return std::tan(3.141592653589793 * std::min(.43, 40.*std::exp2(cutoff*.09)/rate));
     }
@@ -77,6 +93,8 @@ struct VoiceState {
         sustain = p[Sustain]*.01;
         hz = pitch(p[Key]+p[Bend]/4096.);
         from = pitch(p[Previous]);
+        automated=false;
+        cutoff=p[Cutoff]; resonance=p[Resonance]; ratio=1; modulation=p[Mod];
         fixedG = coefficient(p[Cutoff]);
         left = {}; right = {};
         phases.fill(0);
@@ -138,15 +156,20 @@ struct VoiceState {
 
     void render(int64_t age, const Wave* wave, float& l, float& r) noexcept {
         const double t = double(age)/rate;
-        const double vibrato = std::sin(tau*p[Rate]*.1*t) * (p[Depth]*.0004 + p[Mod]*.00008);
+        if(automated) {
+            const double k=200./rate;
+            cutoff+=k*(goalG-cutoff); resonance+=k*(goalRes-resonance);
+            ratio+=k*(goalRatio-ratio); modulation+=k*(goalMod-modulation);
+        }
+        const double vibrato = std::sin(tau*p[Rate]*.1*t) * (p[Depth]*.0004 + (automated?modulation:p[Mod])*.00008);
         const double glide = p[Glide] ? std::max(0.,1-1000*t/p[Glide]) : 0.;
-        const double delta = std::clamp((hz+(from-hz)*glide)*(1+vibrato)/rate, .000001, .48);
+        const double delta = std::clamp((hz+(from-hz)*glide)*ratio*(1+vibrato)/rate, .000001, .48);
         const double x = phases[0];
         double a = 0, b = 0;
         auto add = [&](double v, double pan) {
             a += v*(1-std::max(0.,pan)); b += v*(1+std::min(0.,pan));
         };
-        double g = fixedG;
+        double g = automated?coefficient(cutoff):fixedG;
         if (wave) {
             double pos = age * sampleRate;
             if (p[Loop]) pos = std::fmod(pos,sampleCount);
@@ -172,7 +195,7 @@ struct VoiceState {
         } else if (p[Kind] == Citron) {
             const double accent = p[Velocity] >= 100 ? p[Accent]*.01 : 0.;
             const double sweep = std::exp(-age/decay);
-            g = coefficient(std::min(100.,p[Cutoff]+(p[Env]*.7+accent*18)*sweep));
+            g = coefficient(std::min(100.,cutoff+(p[Env]*.7+accent*18)*sweep));
             a = b = oscillator(p[Osc1],x,delta,0)*(1+accent*.6);
         } else if (p[Kind] == Prism) {
             const bool reset = p[Sync] && phases[0]+delta*ratios[0] >= 1.;
@@ -195,7 +218,7 @@ struct VoiceState {
             }
         }
         if (p[Kind] == Citron || p[Kind] == Meridian) phases[0] = fraction(x+delta);
-        const double damping = 1.65 - .015*p[Resonance];
+        const double damping = 1.65 - .015*resonance;
         a = left.process(a,g,damping,p[Filter]);
         b = right.process(b,g,damping,p[Filter]);
         if (p[Kind] == Citron) {

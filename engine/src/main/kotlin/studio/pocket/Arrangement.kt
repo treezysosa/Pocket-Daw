@@ -44,9 +44,12 @@ data class SongLayout(
     val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
     val markers: Map<Int, String> = emptyMap(),
     val rack: Rack = Rack(), val presets: Map<String, Patch> = emptyMap(),
-    val effects: Effects = Effects(), val mixer: Mixer = Mixer()
+    val effects: Effects = Effects(), val mixer: Mixer = Mixer(),
+    val automation: List<Lane> = emptyList()
 ) {
     init {
+        require(automation.size<=256 && automation.all { it.channel>=GROUP || it.channel<tracks.size })
+        require(automation.distinctBy { it.channel to it.target }.size==automation.size)
         require(presets.size <= 64 && presets.keys.all { it.isNotBlank() && it.length <= 40 })
         require(tracks.size in 1..64 && tracks.sumOf { it.clips.size } <= 2048)
         require(markers.size <= 512 && markers.all { it.key in 0 until END && it.value.isNotBlank() && it.value.length <= 40 })
@@ -104,6 +107,8 @@ data class SongLayout(
         presets.forEach { (name, patch) -> writeUTF(name); patch.write(out) }
         effects.write(out)
         mixer.write(out)
+        writeInt(automation.size)
+        automation.forEach { it.write(out) }
     }
 
     companion object {
@@ -132,7 +137,8 @@ data class SongLayout(
                 if (version >= 4) Rack.read(input) else Rack(),
                 if (version >= 5) List(count(64)) { readUTF() to Patch.read(input) }.toMap() else emptyMap(),
                 if (version >= 6) Effects.read(input) else Effects(),
-                if (version>=7) Mixer.read(input) else Mixer())
+                if (version>=7) Mixer.read(input) else Mixer(),
+                if (version>=9) List(count(256)) { Lane.read(input) } else emptyList())
         }
     }
 }

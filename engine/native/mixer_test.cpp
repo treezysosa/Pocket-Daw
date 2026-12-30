@@ -59,4 +59,31 @@ int main() {
         m.finish(256,i*256);
         for(int j=0;j<512;++j) near(m.audio[master][j],i==1 && j==88?.8f:0.f);
     }
+    m.reset();
+    pocket::Automation automation;
+    m.automation=&automation;
+    const int expected[]={25,16,0,6};
+    for(int curve=0;curve<4;++curve) {
+        automation.lanes={{0,0,{{0,0,curve},{960,100,0}}}};
+        automation.evaluate(240);
+        run();
+        near(m.audio[master][0],.3f+.004f*expected[curve]);
+    }
+    automation.evaluate(480,32768+75);
+    run();
+    near(m.audio[master][0],.6f);
+    automation.evaluate(960);
+    run();
+    near(m.audio[master][0],.7f);
+    automation.lanes.push_back({0,1,{{0,-100,0}}});
+    automation.evaluate(960);
+    run();
+    near(m.audio[master][1],.3f);
+    m.strips[0].word=unity|(1ULL<<56);
+    run();
+    near(m.audio[master][0],.3f);
+    auto fx=automation.channels[0];
+    fx.v[9]=80; fx.v[10]=24; fx.v[11]=30;
+    auto settings=fx.effect(1ULL|(16ULL<<48),9);
+    assert(settings.amount==80 && settings.tone==24 && settings.wet==30 && !settings.beats);
 }

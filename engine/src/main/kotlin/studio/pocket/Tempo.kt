@@ -18,6 +18,8 @@ object NativeEngine {
     external fun preview(samples: ShortArray)
     external fun renderBlock(bpm: Int, frame: Int, buffer: ShortArray)
     external fun finishLane(id: Int)
+    external fun automate(channel:Int,target:Int,points:IntArray)
+    external fun ride(channel:Int,target:Int,value:Int)
     external fun strip(id: Int, word: Long, delay: Int, slots: LongArray)
     external fun meter(id: Int): Int
     external fun effects(values: LongArray)

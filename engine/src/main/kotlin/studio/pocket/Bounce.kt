@@ -20,7 +20,8 @@ fun ProjectStore.bounce(p: Project, index: Int, temp: File): File {
     val dry=t.copy(gain=100,pan=0,mute=false,solo=false,frozen="")
     NativeEngine.previewMode(true)
     try {
-        prepare(p.copy(arrangement=SongLayout(listOf(dry))),preview=true)
+        val synth=p.arrangement.automation.filter { it.channel==index && it.target in 5..8 }.map { it.copy(channel=0) }
+        prepare(p.copy(arrangement=SongLayout(listOf(dry),automation=synth)),preview=true)
         val pcm=ShortArray(4096)
         val buffer=ByteBuffer.allocate(8192).order(ByteOrder.LITTLE_ENDIAN)
         temp.outputStream().buffered().use { out ->

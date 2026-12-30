@@ -1,5 +1,5 @@
 #pragma once
-#include "effects.hpp"
+#include "automation.hpp"
 #include <atomic>
 
 namespace pocket::mix {
@@ -27,9 +27,9 @@ struct Strip {
         processors.resize(n);
         for(size_t i=0;i<n;++i) processors[i].prepare(hz,tempo,(slots[i].load()&255)>=17);
     }
-    void run(Buffer& data,const Buffer& key,int frames,int64_t first) {
+    void run(const Values& values,Buffer& data,const Buffer& key,int frames,int64_t first) {
         for(size_t i=0;i<processors.size();++i)
-            processors[i].process(data.data(),key.data(),frames,first,fx::Controls(slots[i].load()));
+            processors[i].process(data.data(),key.data(),frames,first,values.effect(slots[i].load(),9+3*i));
     }
 };
 
@@ -40,7 +40,10 @@ class Mixer {
 public:
     std::array<Strip,count> strips{};
     std::array<Buffer,count> audio{};
+    const Automation* automation=nullptr;
+    Values defaults;
     void reset() {
+        automation=nullptr;
         for(auto& s:strips) {
             s.word.store(unity);
             s.requestedDelay.store(0);
@@ -60,7 +63,8 @@ public:
         uint64_t w=s.word.load(std::memory_order_relaxed);
         int dest=w>>24&255, key=w>>48&255;
         if(dest<groups || dest>=returns || id>=groups) dest=master;
-        s.run(data,key<groups?raw[key]:dryRack,n,first);
+        const auto& values=automation?automation->channels[id]:defaults;
+        s.run(values,data,key<groups?raw[key]:dryRack,n,first);
         if(!s.alignment.empty()) {
             for(int i=0;i<2*n;++i) {
                 std::swap(data[i],s.alignment[s.cursor]);
@@ -72,6 +76,13 @@ public:
         bool pre=w>>57&1;
         float a=(w>>56&1)?0.f:(w>>32&255)*.01f;
         float b=(w>>56&1)?0.f:(w>>40&255)*.01f;
+        if(!(w>>56&1)) {
+            g=values.get(0,w&255)*.01f;
+            a=values.get(3,w>>32&255)*.01f;
+            b=values.get(4,w>>40&255)*.01f;
+        }
+        p=values.get(1,int(w>>8&255)-100)*.01f;
+        width=values.get(2,w>>16&255)*.01f;
         float maximum=0;
         for(int i=0;i<2*n;i+=2) {
             float k=s.fresh?1.f:speed;

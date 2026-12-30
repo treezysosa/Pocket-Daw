@@ -70,6 +70,8 @@ fun SongLayout.withStrip(id: Int,s: Strip): SongLayout {
 fun SongLayout.reorder(order: List<Int>, edited: List<Track> = tracks): SongLayout {
     fun remap(s: Strip)=s.copy(key=order.indexOf(s.key).takeIf { it>=0 } ?: RACK_BUS)
     return copy(tracks=order.map { edited[it].copy(strip=remap(edited[it].strip)) },
+        automation=automation.mapNotNull { lane -> if(lane.channel>=GROUP) lane else
+            order.indexOf(lane.channel).takeIf { it>=0 }?.let { lane.copy(channel=it) } },
         mixer=Mixer(mixer.buses.map(::remap),mixer.presets.mapValues { remap(it.value) }))
 }
 

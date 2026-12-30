@@ -165,11 +165,14 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         1 -> {
                             var showFx by rememberSaveable { mutableStateOf(false) }
                             var console by rememberSaveable { mutableStateOf(false) }
+                            var automation by rememberSaveable { mutableStateOf(false) }
+                            if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
                             if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
                             Tools {
                                 Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                                 Tool("Effects") { showFx = true }
                                 Tool("Channels") { console=true }
+                                Tool("Automation") { automation=true }
                             }
                             Block {
                                 Label("METRONOME   /   STEREO")

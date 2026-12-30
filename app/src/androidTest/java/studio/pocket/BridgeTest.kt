@@ -8,6 +8,35 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun automationOverrideAndReturn() {
+        NativeEngine.clearSong()
+        NativeEngine.configure(4,0)
+        NativeEngine.tone(0,96000,69,127,0,0,0,10000,0,false,0)
+        NativeEngine.finishLane(0)
+        NativeEngine.automate(0,0,Lane(0,0,listOf(Knot(0,25))).packet())
+        try {
+            val rate=NativeEngine.start(120)
+            check(rate>0)
+            fun measured():Int {
+                val start=NativeEngine.position()
+                repeat(150) {
+                    if(NativeEngine.position()-start<rate/10) Thread.sleep(10)
+                }
+                NativeEngine.meter(0)
+                val after=NativeEngine.position()
+                repeat(150) {
+                    if(NativeEngine.position()-after<rate/20) Thread.sleep(10)
+                }
+                return NativeEngine.meter(0)
+            }
+            check(measured() in 640..660)
+            NativeEngine.ride(0,0,75)
+            check(measured() in 1940..1960)
+            NativeEngine.ride(-1,0,0)
+            check(measured() in 640..660)
+        } finally { NativeEngine.stop() }
+    }
+
     @Test fun livePolyphonyAndPanic() {
         NativeEngine.clearSong()
         NativeEngine.configure(4,0)

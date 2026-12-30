@@ -64,6 +64,7 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = nu
     }
     var count = 0
     if (!preview) p.arrangement.publishMixer()
+    p.arrangement.automation.forEach { NativeEngine.automate(it.channel,it.target,it.packet()) }
     for ((id,sourceTrack) in p.arrangement.tracks.withIndex()) {
         if (!preview && sourceTrack.frozen.isNotEmpty()) {
             val hash=sourceTrack.frozen

@@ -12,6 +12,7 @@
 
 namespace {
 // Only the Android main thread opens and closes the stream.
+std::atomic<int> rideWord{0};
 std::atomic<int> callbacks{0}, peak{0};
 static_assert(std::atomic<int>::is_always_lock_free);
 std::atomic<int> volume{100}, meter{4}, paused{0};
@@ -53,10 +54,10 @@ public:
                 if(local<0) { offset+=n; continue; }
                 console.clear(n);
                 rack.render(key.data(),n,local,outputRate,tempo);
-                song.mix(nullptr,n,local,lanes.data());
+                song.mix(nullptr,n,local,lanes.data(),rideWord.load());
                 console.sum(n,local,song.lanes);
                 for(size_t j=0;j<inserts.size();++j) {
-                    pocket::fx::Controls p(settings[j].load(std::memory_order_relaxed));
+                    auto p=song.automation.channels[pocket::mix::master].effect(settings[j].load(),33+3*j);
                     inserts[j].process(bus.data(),key.data(),n,local,p);
                 }
                 live.render(bus.data(),n,song.waves);
@@ -126,6 +127,8 @@ public:
             std::lock_guard<std::mutex> lock(stagingLock);
             song = std::move(staging());
         }
+        rideWord.store(0);
+        console.automation=&song.automation;
         song.setup(rate, bpm);
         try { console.prepare(rate,bpm); }
         catch (const std::bad_alloc&) { close(); return 0; }
@@ -356,7 +359,7 @@ Java_studio_pocket_NativeEngine_renderBlock(JNIEnv* env,jobject,jint bpm,jint fr
     if(!frame) previewStage.setup(48000,bpm);
     std::array<float,4096> data{};
     std::array<jshort,4096> pcm{};
-    previewStage.mix(data.data(),2048,frame);
+    for(int i=0;i<2048;i+=256) previewStage.mix(data.data()+2*i,256,frame+i);
     for(int i=0;i<4096;++i) pcm[i]=jshort(std::lround(data[i]*32767));
     env->SetShortArrayRegion(dst,0,4096,pcm.data());
 }
@@ -391,4 +394,23 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_expression(JNIEnv*,jobject,jint bend,jint mod) {
     output.live.bend.store(std::clamp(int(bend),-8192,8191));
     output.live.mod.store(std::clamp(int(mod),0,127));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_automate(JNIEnv* env,jobject,jint channel,jint target,jintArray data) {
+    if(channel<0 || channel>=72 || target<0 || target>=57 || !data) return;
+    const int n=env->GetArrayLength(data);
+    if(n%3 || n>4096*3) return;
+    std::vector<jint> packet(n);
+    env->GetIntArrayRegion(data,0,n,packet.data());
+    pocket::Envelope lane{channel,target,{}};
+    for(int i=0;i<n;i+=3) lane.points.push_back({packet[i],packet[i+1],packet[i+2]});
+    std::lock_guard<std::mutex> lock(stagingLock);
+    staging().automation.lanes.push_back(std::move(lane));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_ride(JNIEnv*,jobject,jint channel,jint target,jint value) {
+    const bool valid=channel>=0 && channel<72 && target>=0 && target<57 && value>=-1200 && value<=1200;
+    rideWord.store(valid?((channel<<22)|(target<<16)|(value+32768)):0);
 }

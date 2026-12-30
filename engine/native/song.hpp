@@ -1,5 +1,5 @@
 #pragma once
-#include "clock.hpp"
+#include "automation.hpp"
 #include "instrument.hpp"
 #include <algorithm>
 #include <vector>
@@ -17,6 +17,7 @@ struct Region {
 };
 
 struct Song {
+    Automation automation;
     std::vector<Wave> waves;
     int lanes = 1;
     size_t assigned = 0;
@@ -74,7 +75,8 @@ struct Song {
         }
     }
 
-    void mix(float* out, int count, int64_t frame, float** buses=nullptr) noexcept {
+    void mix(float* out, int count, int64_t frame, float** buses=nullptr,int ride=0) noexcept {
+        automation.evaluate(frame*240./stepFrames,ride);
         const auto first = std::upper_bound(latestEnd.begin(), latestEnd.end(), frame);
         for (size_t k = first - latestEnd.begin(); k < regions.size(); ++k) {
             const auto& c = regions[k];
@@ -84,6 +86,7 @@ struct Song {
             const float gain = c.gain / 10000.f;
             const float left = gain * (1 - std::max(0, c.pan) / 100.f);
             const float right = gain * (1 + std::min(0, c.pan) / 100.f);
+            if(c.synth>=0) voices[c.synth].automate(automation.channels[c.lane],frame<=c.begin);
             const auto stop = std::min(frame + count, c.end);
             for (auto f = std::max(c.begin, frame); f < stop; ++f) {
                 const double pos = f - c.begin + c.offset * stepFrames;
