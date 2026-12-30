@@ -1,0 +1,69 @@
+package studio.pocket
+
+import android.media.MediaExtractor
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.net.InetAddress
+import java.nio.file.Files
+import java.util.concurrent.*
+import java.util.zip.ZipFile
+import org.junit.Test
+
+class DeliveryDeviceTest {
+    private val root=Files.createTempDirectory(InstrumentationRegistry.getInstrumentation()
+        .targetContext.cacheDir.toPath(),"delivery").toFile()
+
+    @Test fun renderAndRead() {
+        try {
+            val store=ProjectStore(root)
+            val clip=Clip(0,8,notes=listOf(Note(0,1920,69,127)))
+            val p=Project(bpm=120,arrangement=SongLayout(listOf(Track("Keys",0,listOf(clip)))))
+            val opt=MixOptions(bits=16,tail=0)
+            for(kind in Delivery.values().filter { it.supported(opt.rate) }) {
+                val file=File(root,"out."+kind.ext)
+                store.deliver(p,kind,opt,file) {}
+                check(file.length()>32) { kind.title }
+                when(kind) {
+                    Delivery.DESKTOP -> ZipFile(file).use {
+                        check(it.getEntry("Master.wav").size==192044L)
+                        check(it.getEntry("Stems/1.wav").size==192044L)
+                        check(it.getEntry("MIDI/1.mid").size>20)
+                    }
+                    Delivery.PROJECT,Delivery.MIDI -> Unit
+                    else -> {
+                        val reader=MediaExtractor()
+                        try {
+                            reader.setDataSource(file.absolutePath)
+                            check(reader.trackCount==1)
+                            reader.selectTrack(0)
+                            check(reader.sampleSize>0) { kind.title }
+                        } finally { reader.release() }
+                    }
+                }
+            }
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun pairedTransfer() {
+        val executor=Executors.newSingleThreadExecutor()
+        val server=LocalLink()
+        try {
+            val src=File(root,"source")
+            src.writeBytes(ByteArray(150000){it.toByte()})
+            val dst=File(root,"dest")
+            val ready=CompletableFuture<Invitation>()
+            val sent=executor.submit {
+                try { server.send(src,InetAddress.getByName("127.0.0.1"),{ready.complete(it)},{}) }
+                catch(e:Throwable) { ready.completeExceptionally(e); throw e }
+            }
+            val code=ready.get(20,TimeUnit.SECONDS).code
+            LocalLink().use { it.receive(Invitation.parse(code),dst) {} }
+            sent.get(10,TimeUnit.SECONDS)
+            check(dst.readBytes().contentEquals(src.readBytes()))
+        } finally {
+            server.close()
+            executor.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+}

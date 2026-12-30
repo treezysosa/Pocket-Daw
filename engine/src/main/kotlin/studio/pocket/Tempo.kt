@@ -11,6 +11,10 @@ value class Tempo(val bpm: Int) {
 
 object NativeEngine {
     init { System.loadLibrary("pocket") }
+    external fun exportGraph(open:Boolean):Boolean
+    external fun exportSetup(rate:Int,bpm:Int,source:Int,dry:Boolean):Boolean
+    external fun exportFrame(tick:Long):Long
+    external fun exportAudio(dst:FloatArray,frames:Int,rackEnd:Long)
     external fun masterMode(mode:Int)
     external fun masterRead(buffer:FloatArray?):Int
     external fun reference(index:Int)

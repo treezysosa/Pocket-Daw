@@ -8,6 +8,8 @@
 #include "capture.hpp"
 #include "live.hpp"
 #include "master.hpp"
+#include "export.hpp"
+#include <memory>
 #include <fstream>
 #include <mutex>
 
@@ -21,9 +23,10 @@ std::atomic<int64_t> position{0},songTick{0};
 static_assert(std::atomic<int64_t>::is_always_lock_free);
 std::mutex stagingLock;
 thread_local pocket::Song previewStage;
+thread_local std::unique_ptr<pocket::ExportGraph> offline;
 thread_local bool previewMode = false;
 pocket::Song transportStage;
-pocket::Song& staging() { return previewMode ? previewStage : transportStage; }
+pocket::Song& staging() { return offline ? offline->song : previewMode ? previewStage : transportStage; }
 pocket::RackPlayer rack;
 std::array<std::atomic<uint64_t>,8> settings{};
 pocket::mix::Mixer console;
@@ -191,7 +194,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(stagingLock);
     staging() = {};
-    if (!previewMode) {
+    if (!previewMode && !offline) {
         rack.publish({});
         console.reset();
         for(auto& word:settings) word.store(0);
@@ -265,7 +268,8 @@ Java_studio_pocket_NativeEngine_rack(JNIEnv* env, jobject, jintArray data, jint 
             [](const auto& a, const auto& b) { return a.tick < b.tick; });
     }
     std::lock_guard<std::mutex> lock(stagingLock);
-    rack.publish(std::move(sequence));
+    if(offline) offline->rack=std::move(sequence);
+    else rack.publish(std::move(sequence));
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -334,7 +338,7 @@ Java_studio_pocket_NativeEngine_effects(JNIEnv* env, jobject, jlongArray values)
     if(env->GetArrayLength(values)!=8) return;
     jlong words[8];
     env->GetLongArrayRegion(values,0,8,words);
-    for(int i=0;i<8;++i) settings[i].store(uint64_t(words[i]),std::memory_order_relaxed);
+    for(int i=0;i<8;++i) if(offline) offline->settings[i]=uint64_t(words[i]); else settings[i].store(uint64_t(words[i]),std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -349,7 +353,7 @@ Java_studio_pocket_NativeEngine_finishLane(JNIEnv*, jobject, jint id) {
 extern "C" JNIEXPORT void JNICALL
 Java_studio_pocket_NativeEngine_strip(JNIEnv* env,jobject,jint id,jlong word,jint delay,jlongArray slots) {
     if(id<0 || id>=pocket::mix::count || env->GetArrayLength(slots)!=8) return;
-    auto& s=console.strips[id];
+    auto& s=(offline?offline->mixer:console).strips[id];
     jlong values[8];
     env->GetLongArrayRegion(slots,0,8,values);
     for(int i=0;i<8;++i) s.slots[i].store(uint64_t(values[i]));
@@ -477,4 +481,36 @@ Java_studio_pocket_NativeEngine_masterRead(JNIEnv* env,jobject,jfloatArray dst) 
     const int n=masterTap.read(data,length&~1);
     env->ReleaseFloatArrayElements(dst,data,0);
     return n;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_studio_pocket_NativeEngine_exportGraph(JNIEnv*,jobject,jboolean open) {
+    offline.reset();
+    if(open) {
+        try { offline=std::make_unique<pocket::ExportGraph>(); }
+        catch(const std::bad_alloc&) { return false; }
+    }
+    return true;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_studio_pocket_NativeEngine_exportSetup(JNIEnv*,jobject,jint rate,jint bpm,jint source,jboolean dry) {
+    if(!offline || rate<44100 || rate>96000 || bpm<20 || bpm>400 || source<0 ||
+       (source>=offline->song.lanes && source!=70 && source!=71) || (dry && source==71)) return false;
+    try { offline->prepare(rate,bpm,source,dry); }
+    catch(const std::bad_alloc&) { return false; }
+    return true;
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_studio_pocket_NativeEngine_exportFrame(JNIEnv*,jobject,jlong tick) {
+    return offline?offline->song.timeline.frame(tick):-1;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_exportAudio(JNIEnv* env,jobject,jfloatArray dst,jint frames,jlong rackEnd) {
+    if(!offline || frames<=0 || frames>4096 || env->GetArrayLength(dst)<frames*2) return;
+    std::array<float,8192> block{};
+    offline->render(block.data(),frames,rackEnd);
+    env->SetFloatArrayRegion(dst,0,2*frames,block.data());
 }

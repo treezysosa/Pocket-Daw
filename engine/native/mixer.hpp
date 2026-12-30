@@ -46,6 +46,8 @@ public:
     const Automation* automation=nullptr;
     Values defaults;
     bool bypassMaster=false;
+    int stem=-1;
+    Buffer stemAudio{};
     void reset() {
         automation=nullptr;
         for(auto& s:strips) {
@@ -97,6 +99,7 @@ public:
             for(int c=0;c<2;++c) {
                 float input=(mid+(c?-side:side))*(1-std::max(0.f,c?-s.pan:s.pan));
                 float value=input*s.gain;
+                if(id==stem) stemAudio[i+c]=value;
                 maximum=std::max(maximum,std::abs(value));
                 if(id<returns) {
                     audio[returns][i+c]+=(pre?input:value)*s.sendA;

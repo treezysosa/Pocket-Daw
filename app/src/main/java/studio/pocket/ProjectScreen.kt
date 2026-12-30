@@ -18,7 +18,7 @@ import androidx.compose.ui.window.DialogProperties
 internal fun LibraryHost(library: Library, content: @Composable () -> Unit) {
     if (library.ready) content()
     if (library.recording!=null) RecordingProgress(requireNotNull(library.recording)) else if (library.busy) Dialog({}, properties = DialogProperties(false, false)) {
-        CircularProgressIndicator()
+        library.delivery?.let { DeliveryProgress(it) } ?: CircularProgressIndicator()
     }
     if (library.message.isNotEmpty()) {
         val dismiss = { library.message = "" }
@@ -35,6 +35,7 @@ internal fun LibraryHost(library: Library, content: @Composable () -> Unit) {
 internal fun Projects(library: Library, stop: () -> Unit) {
     val p = library.current
     var action by rememberSaveable { mutableStateOf("") }
+    if(action=="Export") { ExportPanel(library) { action="" }; return }
     var title by rememberSaveable { mutableStateOf("") }
     var relink by rememberSaveable { mutableStateOf<String?>(null) }
     val importer = rememberLauncherForActivityResult(OpenDocument()) {
@@ -49,6 +50,7 @@ internal fun Projects(library: Library, stop: () -> Unit) {
 
     Tools {
         Text("Projects", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Tool("Export") { stop(); action="Export" }
         Tool("Sample editor") { stop(); action="Wave" }
     }
     if(action=="Wave") Editor("Choose a WAV",{action=""}) {

@@ -12,6 +12,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class Library(app: Application) : AndroidViewModel(app) {
+    var delivery by mutableStateOf<DeliveryTask?>(null)
+        private set
+    fun deliver(kind:Delivery,opt:MixOptions,output:Uri?=null,existing:Uri?=null,invite:Invitation?=null) {
+        if(busy) return
+        val job=DeliveryTask()
+        val project=current
+        delivery=job
+        background({
+            try { job.run(getApplication(),store,project,kind,opt,output,existing,invite) }
+            finally { delivery=null }
+        }) { message=if(output==null) "Transfer verified." else "File saved." }
+    }
     private val resolver = app.contentResolver
     private val store by lazy { ProjectStore(File(app.filesDir, "studio")) }
     suspend fun analyze(asset: Asset) = withContext(Dispatchers.IO) { analyzeSample(store.mediaFile(asset)) }
@@ -38,7 +50,7 @@ class Library(app: Application) : AndroidViewModel(app) {
             listOf(session.record(getApplication(),store,old.first()))+old.drop(1)
         }
     }
-    override fun onCleared() { recording?.stopping=true }
+    override fun onCleared() { recording?.stopping=true; delivery?.cancel() }
     var busy by mutableStateOf(false)
         private set
     var dirty by mutableStateOf(false)

@@ -109,6 +109,17 @@ object Midi {
         require(format in 0..1)
         val groups = if (format == 0) listOf(audible) else
             listOf(emptyList<Note>()) + audible.groupBy { it.channel }.toSortedMap().values
+        encode(output,bpm,beats,format,groups)
+    }
+
+    fun song(output:OutputStream,project:Project,parts:List<MidiPart> = project.arrangement.parts()) {
+        require(parts.isNotEmpty()) { "No MIDI or drum notes to export" }
+        encode(output,project.bpm,project.beats,1,listOf(emptyList<Note>())+parts.map { it.notes },
+            listOf(project.name)+parts.map { it.name },project.arrangement.automation)
+    }
+
+    private fun encode(output:OutputStream,bpm:Int,beats:Int,format:Int,groups:List<List<Note>>,
+                       names:List<String> = emptyList(),automation:List<Lane> = emptyList()) {
         val stream = DataOutputStream(output)
         stream.writeInt(HEADER)
         stream.writeInt(6)
@@ -118,12 +129,41 @@ object Midi {
         groups.forEachIndexed { index, group ->
             val buffer = ByteArrayOutputStream()
             val t = DataOutputStream(buffer)
+            names.getOrNull(index)?.let {
+                val bytes=it.toByteArray()
+                t.write(byteArrayOf(0,-1,3))
+                t.variable(bytes.size)
+                t.write(bytes)
+            }
             if (index == 0) {
                 val tempo = 60000000 / bpm
                 t.write(byteArrayOf(0, -1, 81, 3, (tempo shr 16).toByte(), (tempo shr 8).toByte(), tempo.toByte()))
                 t.write(byteArrayOf(0, -1, 88, 4, beats.toByte(), 2, 24, 8))
             }
             val events = mutableListOf<Event>()
+            if(index==0) for(lane in automation) {
+                if(lane.target==TEMPO_LANE) {
+                    fun tempoEvent(tick:Int,value:Int) {
+                        val us=60000000/value
+                        events+=Event(tick,0,byteArrayOf(-1,81,3,(us shr 16).toByte(),(us shr 8).toByte(),us.toByte()))
+                    }
+                    lane.points.forEachIndexed { i,point ->
+                        tempoEvent(point.tick,point.value)
+                        val next=lane.points.getOrNull(i+1)
+                        if(next!=null && point.curve!=Curve.Step) {
+                            val span=next.tick-point.tick
+                            val steps=minOf(span,128,2*kotlin.math.abs(next.value-point.value))
+                            for(j in 1 until steps) {
+                                val tick=point.tick+(span.toLong()*j/steps).toInt()
+                                tempoEvent(tick,lane.at(tick,bpm))
+                            }
+                        }
+                    }
+                }
+                if(lane.target>CC_BASE) lane.points.forEach {
+                    events+=Event(it.tick,1,byteArrayOf(176.toByte(),(lane.target-CC_BASE).toByte(),it.value.toByte()))
+                }
+            }
             for (n in group) {
                 fun event(status: Int, vararg data: Int) {
                     val bytes = ByteArray(data.size + 1)
