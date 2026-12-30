@@ -34,6 +34,10 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     var page by rememberSaveable { mutableIntStateOf(0) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val project = library.current
+    library.waveEditor?.let { session ->
+        SampleEditor(library,session)
+        return
+    }
     var recorder by rememberSaveable(project.id) { mutableStateOf(false) }
     if (recorder) {
         RecordPanel(library) { recorder=false }

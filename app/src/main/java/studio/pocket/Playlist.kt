@@ -127,6 +127,9 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean) {
         if (c != null) {
             Tools {
                 Tool("Edit") { dialog = "Edit" }
+                if(c.source.isNotEmpty()) p.assets.find { it.hash==c.source }?.let { asset ->
+                    Tool("Waveform",asset !in library.missing) { library.openWave(asset,r,selected) }
+                }
                 Tool("Duplicate", canAdd && c.end <= END - c.length) { add(c.copy(start = c.end)) }
                 Tool("Split", canAdd && c.length > 1) {
                     val at = if (cursor in c.start + 1 until c.end) cursor else c.start + c.length / 2

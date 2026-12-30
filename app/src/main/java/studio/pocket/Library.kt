@@ -160,7 +160,7 @@ class Library(app: Application) : AndroidViewModel(app) {
     }
 
     // Serialize operations with autosaves, and publish changes only after committing.
-    private fun transaction(success: String, recoveredFolder: File?=null, change: (List<Project>) -> List<Project>) {
+    private fun transaction(success: String, recoveredFolder: File?=null, afterSave: () -> Unit = {}, change: (List<Project>) -> List<Project>) {
         if (busy) return
         busy = true
         pending?.cancel()
@@ -186,6 +186,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                 }
                 if(before.firstOrNull()?.id!=next.first().id) arm=-1
                 items = next
+                afterSave()
                 missing = lost
                 dirty = false
                 message = if (recovered) "Recovered the previous backup. Review it and tap Save." else success
@@ -308,5 +309,73 @@ class Library(app: Application) : AndroidViewModel(app) {
                 listOf(next.copy(arrangement=next.arrangement.replace(index,t.copy(frozen=id))))+old.drop(1)
             }
         } finally { temp.delete() }
+    }
+
+    var waveEditor by mutableStateOf<WaveSession?>(null)
+    private fun editTemp()=File.createTempFile("wave-edit-",".wav",getApplication<Application>().cacheDir)
+
+    fun openWave(asset: Asset?, row: Int = -1, clip: Int = -1) = background({
+        val temp=if(asset==null) editTemp() else null
+        try {
+            val file=if(asset!=null) store.mediaFile(asset) else requireNotNull(temp).also { f ->
+                getApplication<Application>().assets.open("drums/11.wav").use { input ->
+                    f.outputStream().use { input.copyTo(it) }
+                }
+            }
+            WaveSession(asset?.name ?: "Crash 1.wav",row,clip,WaveState(AudioBuffer.load(file),analyzeSample(file)))
+        } finally { temp?.delete() }
+    }) { waveEditor=it }
+
+    fun editWave(session: WaveSession, transform: () -> AudioBuffer) = background({
+        val buffer=transform()
+        val file=editTemp()
+        try {
+            buffer.save(file)
+            WaveState(buffer,analyzeSample(file))
+        } finally { file.delete() }
+    }) { session.commit(it) }
+
+    fun saveWave(session: WaveSession,title: String,cuts: List<Int>,replace: Boolean,loop: Boolean) {
+        val pcm=session.current.buffer
+        transaction("Saved to project media.",afterSave={waveEditor=null}) { old ->
+            val original=old.first()
+            var p=original
+            val file=editTemp()
+            try {
+                val ranges=(listOf(0)+cuts+pcm.frames).zipWithNext()
+                for((index,range) in ranges.withIndex()) {
+                    val part=if(cuts.isEmpty()) pcm else pcm.section(range.first,range.second)
+                    part.save(file)
+                    val name=title.trim()+(if(cuts.isEmpty()) "" else " - ${index+1}")+".wav"
+                    val digest=java.security.MessageDigest.getInstance("SHA-256")
+                    file.inputStream().use { input ->
+                        val bytes=ByteArray(32768)
+                        while(true) {
+                            val n=input.read(bytes)
+                            if(n<0) break
+                            digest.update(bytes,0,n)
+                        }
+                    }
+                    val hash=digest.digest().joinToString("") { "%02x".format(it) }
+                    if(p.assets.none { it.hash==hash }) {
+                        require(p.assets.size<64) { "Project has no free WAV slots." }
+                        p=file.inputStream().use { store.attach(p,name,it) }
+                    }
+                    if(replace) {
+                        require(cuts.isEmpty())
+                        val a=p.arrangement
+                        val t=a.tracks[session.row]
+                        val c=t.clips[session.clip]
+                        val duration=Wave.inspect(file).steps(p.bpm)
+                        val replacement=c.copy(source=hash,offset=0,reverse=false,loop=loop,
+                            length=if(loop) c.length else duration)
+                        val clips=t.clips.toMutableList().apply { set(session.clip,replacement) }
+                        p=p.copy(arrangement=a.replace(session.row,t.copy(clips=clips,frozen="")))
+                    }
+                }
+                require(replace || p.assets.size>original.assets.size) { "Identical audio already exists in project media." }
+                listOf(p)+old.drop(1)
+            } finally { file.delete() }
+        }
     }
 }

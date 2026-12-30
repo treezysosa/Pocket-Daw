@@ -8,6 +8,17 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun offlineStretchAndWarp() {
+        val pcm=AudioBuffer(48000,1,ShortArray(48000) { (10000*kotlin.math.sin(2*Math.PI*220*it/48000)).toInt().toShort() })
+        val result=pcm.stretch(72000,12,0)
+        assertEquals(72000,result.frames)
+        val crossings=(12000 until 60000).count { result.data[it-1]<0 && result.data[it]>=0 }
+        check(kotlin.math.abs(crossings-440)<6) { "Pitch was $crossings Hz" }
+        val hit=AudioBuffer(48000,1,ShortArray(48000).apply { set(24000,21000) })
+        val warp=hit.stretch(48000,0,2,listOf(Warp(24000,30000)))
+        assertEquals(21000,warp.data[30000].toInt())
+        assertEquals(21000,hit.data[24000].toInt())
+    }
     @Test fun frozenLaneThroughGroupAndMaster() {
         val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
         val root=Files.createTempDirectory(cache.toPath(),"mix").toFile()

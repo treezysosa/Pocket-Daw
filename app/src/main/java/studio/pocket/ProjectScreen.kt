@@ -47,7 +47,15 @@ internal fun Projects(library: Library, stop: () -> Unit) {
         if (it != null) library.attach(it, relink)
     }
 
-    Text("Projects", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    Tools {
+        Text("Projects", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Tool("Sample editor") { stop(); action="Wave" }
+    }
+    if(action=="Wave") Editor("Choose a WAV",{action=""}) {
+        Tool("Factory crash") { action=""; library.openWave(null) }
+        p.assets.forEach { asset -> Tool(asset.name,asset !in library.missing) { action=""; library.openWave(asset) } }
+        Text("Attach more WAV files in Project media. Editing supports files up to 8 MiB.")
+    }
     Block {
         Label(if (library.dirty) "SAVING…" else "CURRENT PROJECT")
         Text(p.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -98,7 +106,7 @@ internal fun Projects(library: Library, stop: () -> Unit) {
     }
     TextButton({ action = "Delete" }) { Text("Delete project", color = MaterialTheme.colorScheme.error) }
 
-    if (action.isNotEmpty()) {
+    if (action.isNotEmpty() && action!="Wave") {
         val deleting = action == "Delete"
         AlertDialog(onDismissRequest = { action = "" }, title = { Text(action) },
             text = {

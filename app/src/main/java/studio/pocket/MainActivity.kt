@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        library.waveEditor?.player?.close()
         library.flush()
         stopClick()
         super.onPause()
