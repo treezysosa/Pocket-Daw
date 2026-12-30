@@ -30,9 +30,11 @@ data class Clip(
 
 data class Track(
     val name: String, val color: Int, val clips: List<Clip> = emptyList(),
-    val mute: Boolean = false, val solo: Boolean = false, val gain: Int = 90, val pan: Int = 0, val patch: Patch? = null
+    val mute: Boolean = false, val solo: Boolean = false, val gain: Int = 90, val pan: Int = 0, val patch: Patch? = null,
+    val strip: Strip = Strip(), val frozen: String = ""
 ) {
     init {
+        require(frozen.isEmpty() || frozen.matches(Regex("[0-9a-f]{64}")))
         require(name.isNotBlank() && name.length <= 40 && color in 0..7)
         require(clips.size <= 2048 && gain in 0..150 && pan in -100..100)
     }
@@ -42,7 +44,7 @@ data class SongLayout(
     val tracks: List<Track> = listOf(Track("Track 1", 0), Track("Track 2", 1), Track("Track 3", 2)),
     val markers: Map<Int, String> = emptyMap(),
     val rack: Rack = Rack(), val presets: Map<String, Patch> = emptyMap(),
-    val effects: Effects = Effects()
+    val effects: Effects = Effects(), val mixer: Mixer = Mixer()
 ) {
     init {
         require(presets.size <= 64 && presets.keys.all { it.isNotBlank() && it.length <= 40 })
@@ -62,7 +64,7 @@ data class SongLayout(
             .replace(dest, target.copy(clips = target.clips + moved))
     }
 
-    fun uses(hash: String) = presets.values.any { it.uses(hash) } || tracks.any { t -> t.patch?.uses(hash) == true || t.clips.any { it.source == hash } }
+    fun uses(hash: String) = presets.values.any { it.uses(hash) } || tracks.any { t -> t.frozen == hash || t.patch?.uses(hash) == true || t.clips.any { it.source == hash } }
 
     internal fun write(out: DataOutputStream) = with(out) {
         writeInt(tracks.size)
@@ -91,6 +93,8 @@ data class SongLayout(
             }
             writeBoolean(t.patch != null)
             t.patch?.write(out)
+            t.strip.write(out)
+            writeUTF(t.frozen)
         }
         writeInt(markers.size)
         markers.forEach { (at, name) -> writeInt(at); writeUTF(name) }
@@ -98,6 +102,7 @@ data class SongLayout(
         writeInt(presets.size)
         presets.forEach { (name, patch) -> writeUTF(name); patch.write(out) }
         effects.write(out)
+        mixer.write(out)
     }
 
     companion object {
@@ -119,12 +124,14 @@ data class SongLayout(
                             else -> error("Invalid note count")
                         })
                 }
-                Track(name, color, clips, mute, solo, gain, pan, if (version >= 5 && readBoolean()) Patch.read(input) else null)
+                Track(name, color, clips, mute, solo, gain, pan, if (version >= 5 && readBoolean()) Patch.read(input) else null,
+                    if (version>=7) Strip.read(input) else Strip(), if (version>=7) readUTF() else "")
             }
             SongLayout(tracks, List(count(512)) { readInt() to readUTF() }.toMap(),
                 if (version >= 4) Rack.read(input) else Rack(),
                 if (version >= 5) List(count(64)) { readUTF() to Patch.read(input) }.toMap() else emptyMap(),
-                if (version >= 6) Effects.read(input) else Effects())
+                if (version >= 6) Effects.read(input) else Effects(),
+                if (version>=7) Mixer.read(input) else Mixer())
         }
     }
 }

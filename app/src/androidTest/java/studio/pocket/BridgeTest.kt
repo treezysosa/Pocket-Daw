@@ -8,6 +8,39 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun frozenLaneThroughGroupAndMaster() {
+        val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val root=Files.createTempDirectory(cache.toPath(),"mix").toFile()
+        try {
+            val store=ProjectStore(root)
+            val clip=Clip(0,8,gain=100,notes=listOf(Note(0,1920,69,127)))
+            val layout=SongLayout(listOf(Track("Keys",0,listOf(clip))))
+                .withStrip(0,Strip(gain=50,output=64))
+                .withStrip(64,Strip(gain=50))
+            val p=Project(arrangement=layout)
+            val file=store.bounce(p,0,java.io.File(root,"output.wav"))
+            assertEquals(192000,Wave.inspect(file).bytes)
+            val q=file.inputStream().use { store.attach(p,"keys.wav",it) }
+            val frozen=layout.replace(0,layout.tracks[0].copy(frozen=q.assets.single().hash))
+            store.prepare(q.copy(arrangement=frozen))
+            NativeEngine.configure(4,0)
+            check(NativeEngine.start(120)>0)
+            repeat(100) { if(NativeEngine.info(3)<640) Thread.sleep(10) }
+            check(NativeEngine.info(3) in 640..660)
+            check(NativeEngine.meter(0) in 1280..1310)
+            check(NativeEngine.meter(64) in 640..660)
+            frozen.withStrip(0,Strip(output=64)).publishMixer()
+            repeat(100) {
+                if(NativeEngine.info(3)>1250) return
+                Thread.sleep(10)
+            }
+            error("Live fader did not change group output")
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4,100)
+            root.deleteRecursively()
+        }
+    }
     @Test fun liveEffectBypassReachesOutput() {
         val store = ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
         val clip = Clip(0,32,gain=100,notes=listOf(Note(0,PPQ*8,69,127)))

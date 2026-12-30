@@ -12,11 +12,14 @@ struct Region {
     double phase = 0;
     int64_t tick = 0;
     int synth = -1;
+    int lane = 0;
     int velocity = 0, bend = 0, modulation = 0, pressure = 0, voice = 0;
 };
 
 struct Song {
     std::vector<Wave> waves;
+    int lanes = 1;
+    size_t assigned = 0;
     std::vector<Region> regions;
     // Monotone prefix lets the callback skip expired events without a cursor or allocation.
     std::vector<int64_t> latestEnd;
@@ -71,10 +74,11 @@ struct Song {
         }
     }
 
-    void mix(float* out, int count, int64_t frame) noexcept {
+    void mix(float* out, int count, int64_t frame, float** buses=nullptr) noexcept {
         const auto first = std::upper_bound(latestEnd.begin(), latestEnd.end(), frame);
         for (size_t k = first - latestEnd.begin(); k < regions.size(); ++k) {
             const auto& c = regions[k];
+            float* destination=buses?buses[c.lane]:out;
             if (c.begin >= frame + count) break;
             if (c.end <= frame) continue;
             const float gain = c.gain / 10000.f;
@@ -125,11 +129,11 @@ struct Song {
                 const auto i = 2 * (f - frame);
                 const auto edge = std::min(f - c.begin, c.end - f - 1);
                 const float env = c.fade ? float(std::min(1., edge / stepFrames)) : 1.f;
-                out[i] += l * left * env;
-                out[i + 1] += r * right * env;
+                destination[i] += l * left * env;
+                destination[i + 1] += r * right * env;
             }
         }
-        for (int i = 0; i < 2 * count; ++i) out[i] = std::clamp(out[i], -1.f, 1.f);
+        if (!buses) for (int i = 0; i < 2 * count; ++i) out[i] = std::clamp(out[i], -1.f, 1.f);
     }
 };
 }

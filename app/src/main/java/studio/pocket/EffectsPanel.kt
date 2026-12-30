@@ -11,23 +11,24 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 @Composable
-internal fun EffectsPanel(library: Library, open: Boolean, close: () -> Unit) {
+internal fun EffectsPanel(library: Library, open: Boolean, channel: Int? = null, close: () -> Unit) {
     val song = library.current.arrangement
-    val fx = song.effects
+    val strip = channel?.let(song::strip)
+    val fx = strip?.effects ?: song.effects
     val chain = fx.inserts
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val index = selected.coerceIn(0,chain.lastIndex.coerceAtLeast(0))
-    fun store(next: Effects) = library.arrange(song.copy(effects = next))
+    fun store(next: Effects) = library.arrange(if(channel==null) song.copy(effects=next) else song.withStrip(channel,requireNotNull(strip).copy(effects=next)))
     fun change(items: List<Insert>) = store(fx.copy(inserts = items))
     BackHandler { if (picking) picking=false else close() }
     Tools {
         Tool("‹ Mixer",click = close)
-        Text("Playlist effects",fontWeight = FontWeight.Bold,fontSize = 21.sp)
+        Text(if (channel==null) "Playlist effects" else song.channelName(channel)+" inserts",fontWeight = FontWeight.Bold,fontSize = 21.sp)
         Text("${chain.size} / 8",color = Mint)
     }
-    Text("The rack and metronome stay dry. Use Play to hear changes.")
+    Text(if(channel==null) "The rack and metronome bypass this stage." else "Inserts run in order before this fader.")
     Tools {
         Tool("Add effect",!open && chain.size<8) { picking=true }
         chain.forEachIndexed { i,slot ->
@@ -78,7 +79,7 @@ internal fun EffectsPanel(library: Library, open: Boolean, close: () -> Unit) {
                 Tool("Reset") { update(Insert.default(slot.id)) }
             }
             when(slot.id) {
-                10 -> Text("Channel Rack hits reduce the Playlist level.")
+                10 -> Text("Sidechain source · "+song.channelName(strip?.key ?: RACK_BUS))
                 23 -> Text("Beat divisions cap at 990 ms.")
                 35 -> Text("Speed falls on each beat and resets on the next beat.")
                 40 -> Text("Chromatic tuning for a single clear voice, approximately 65–1050 Hz.")

@@ -58,9 +58,16 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false) {
                     .also { check(it >= 0) { "Cannot load ${asset.name}" } }
             }
     var count = 0
-    val solo = p.arrangement.tracks.any { it.solo }
-    for (track in p.arrangement.tracks) {
-        if (track.mute || (solo && !track.solo)) continue
+    if (!preview) p.arrangement.publishMixer()
+    for ((id,sourceTrack) in p.arrangement.tracks.withIndex()) {
+        if (!preview && sourceTrack.frozen.isNotEmpty()) {
+            val hash=sourceTrack.frozen
+            val wave=Wave.inspect(mediaFile(p.assets.first { it.hash==hash }))
+            NativeEngine.clip(0,wave.steps(p.bpm),0,load(hash),0,60,10000,0,false,false,false)
+            NativeEngine.finishLane(id)
+            continue
+        }
+        val track = if (preview) sourceTrack else sourceTrack.copy(gain=100,pan=0)
         track.patch?.let { patch ->
             for (hit in instrumentHits(track, patch)) {
                 require(++count <= 65536) { "Too many instrument voices" }
@@ -91,6 +98,7 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false) {
             NativeEngine.clip(c.start, c.length, c.offset, index, c.steps, c.note,
                 track.gain * c.gain, track.pan, c.reverse, c.loop, c.fade)
         }
+        if (!preview) NativeEngine.finishLane(id)
     }
 }
 

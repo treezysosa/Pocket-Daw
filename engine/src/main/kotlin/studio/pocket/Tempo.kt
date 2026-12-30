@@ -16,6 +16,10 @@ object NativeEngine {
     external fun builtin(): Int
     external fun previewMode(enabled: Boolean)
     external fun preview(samples: ShortArray)
+    external fun renderBlock(bpm: Int, frame: Int, buffer: ShortArray)
+    external fun finishLane(id: Int)
+    external fun strip(id: Int, word: Long, delay: Int, slots: LongArray)
+    external fun meter(id: Int): Int
     external fun effects(values: LongArray)
     external fun clearSong()
     external fun rack(events: IntArray, ticks: Int, loop: Boolean)

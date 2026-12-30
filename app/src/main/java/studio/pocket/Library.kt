@@ -112,7 +112,13 @@ class Library(app: Application) : AndroidViewModel(app) {
 
     fun edit(p: Project) {
         if (busy || current == p) return
-        items = listOf(p) + items.drop(1)
+        val old=current
+        val tracks=p.arrangement.tracks.map { track ->
+            if (track.frozen.isEmpty() || (old.bpm==p.bpm && old.arrangement.tracks.any {
+                it.frozen==track.frozen && it.patch==track.patch && it.clips==track.clips
+            })) track else track.copy(frozen="")
+        }
+        items = listOf(p.copy(arrangement=p.arrangement.copy(tracks=tracks))) + items.drop(1)
         dirty = true
         schedule(400)
     }
@@ -244,11 +250,40 @@ class Library(app: Application) : AndroidViewModel(app) {
                 store.attach(p,sound.name+".wav",bytes.inputStream())
             val a = next.arrangement
             val patch = samplePatch(next.assets.first { it.hash == hash })
-            listOf(next.copy(arrangement = a.replace(row,a.tracks[row].copy(patch = patch)))) + old.drop(1)
+            listOf(next.copy(arrangement = a.replace(row,a.tracks[row].copy(patch = patch, frozen = "")))) + old.drop(1)
         }
     }
 
     private fun samplePatch(asset: Asset) = Patch(Instrument.ATLAS,
         mapOf(Param.ATTACK to 0, Param.SUSTAIN to 100, Param.CUTOFF to 100),
         listOf(Zone(asset.hash,root = 36)))
+
+    fun renderTrack(index: Int, uri: Uri?) = transaction(if(uri==null) "Frozen to project media." else "Dry track exported.") { old ->
+        val project=old.first()
+        val t=project.arrangement.tracks[index]
+        val temp=File(getApplication<Application>().cacheDir,"bounce.tmp")
+        try {
+            store.bounce(project,index,temp)
+            if(uri!=null) {
+                requireNotNull(resolver.openOutputStream(uri,"wt")).use { dst ->
+                    temp.inputStream().use { it.copyTo(dst) }
+                }
+                old
+            } else {
+                val hash=java.security.MessageDigest.getInstance("SHA-256")
+                temp.inputStream().use { input ->
+                    val buf=ByteArray(32768)
+                    while(true) {
+                        val n=input.read(buf)
+                        if(n<0) break
+                        hash.update(buf,0,n)
+                    }
+                }
+                val id=hash.digest().joinToString("") { "%02x".format(it) }
+                val next=if(project.assets.any { it.hash==id }) project else
+                    temp.inputStream().use { store.attach(project,t.name+" freeze.wav",it) }
+                listOf(next.copy(arrangement=next.arrangement.replace(index,t.copy(frozen=id))))+old.drop(1)
+            }
+        } finally { temp.delete() }
+    }
 }

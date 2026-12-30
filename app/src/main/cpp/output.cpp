@@ -4,7 +4,7 @@
 #include <oboe/Oboe.h>
 #include "metronome.hpp"
 #include "song.hpp"
-#include "effects.hpp"
+#include "mixer.hpp"
 #include <fstream>
 #include <mutex>
 
@@ -22,6 +22,7 @@ pocket::Song transportStage;
 pocket::Song& staging() { return previewMode ? previewStage : transportStage; }
 pocket::RackPlayer rack;
 std::array<std::atomic<uint64_t>,8> settings{};
+pocket::mix::Mixer console;
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
@@ -36,20 +37,24 @@ public:
         } else {
             const auto first = clock.position();
             clock.render(samples, count, volume.load() / 100.f);
-            std::array<float,512> bus{}, key{};
+            std::array<float*,64> lanes{};
+            for(int i=0;i<song.lanes;++i) lanes[i]=console.audio[i].data();
+            auto& bus=console.audio[pocket::mix::master];
+            auto& key=console.audio[pocket::mix::rack];
             for(int offset=0;offset<count;offset+=256) {
                 const int n=std::min(256,count-offset);
-                std::fill_n(bus.data(),2*n,0.f);
-                std::fill_n(key.data(),2*n,0.f);
+                console.clear(n);
                 rack.render(key.data(),n,first+offset,outputRate,tempo);
-                song.mix(bus.data(),n,first+offset);
+                song.mix(nullptr,n,first+offset,lanes.data());
+                console.sum(n,first+offset,song.lanes);
                 for(size_t j=0;j<inserts.size();++j) {
                     pocket::fx::Controls p(settings[j].load(std::memory_order_relaxed));
                     inserts[j].process(bus.data(),key.data(),n,first+offset,p);
                 }
+                console.finish(n,first+offset);
                 for(int i=0;i<2*n;++i) {
                     float& v=samples[2*offset+i];
-                    v=std::clamp(v+bus[i]+key[i],-1.f,1.f);
+                    v=std::clamp(v+bus[i],-1.f,1.f);
                 }
             }
             float maximum = 0.f;
@@ -104,6 +109,8 @@ public:
             song = std::move(staging());
         }
         song.setup(rate, bpm);
+        try { console.prepare(rate,bpm); }
+        catch (const std::bad_alloc&) { close(); return 0; }
         for(auto& insert:inserts) insert.prepare(rate,bpm);
         if (stream->requestStart() == oboe::Result::OK) return rate;
         close();
@@ -155,6 +162,7 @@ Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
     staging() = {};
     if (!previewMode) {
         rack.publish({});
+        console.reset();
         for(auto& word:settings) word.store(0);
     }
 }
@@ -296,4 +304,41 @@ Java_studio_pocket_NativeEngine_effects(JNIEnv* env, jobject, jlongArray values)
     jlong words[8];
     env->GetLongArrayRegion(values,0,8,words);
     for(int i=0;i<8;++i) settings[i].store(uint64_t(words[i]),std::memory_order_relaxed);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_finishLane(JNIEnv*, jobject, jint id) {
+    if(id<0 || id>=64) return;
+    std::lock_guard<std::mutex> lock(stagingLock);
+    auto& s=staging();
+    s.lanes=std::max(s.lanes,id+1);
+    while(s.assigned<s.regions.size()) s.regions[s.assigned++].lane=id;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_strip(JNIEnv* env,jobject,jint id,jlong word,jint delay,jlongArray slots) {
+    if(id<0 || id>=pocket::mix::count || env->GetArrayLength(slots)!=8) return;
+    auto& s=console.strips[id];
+    jlong values[8];
+    env->GetLongArrayRegion(slots,0,8,values);
+    for(int i=0;i<8;++i) s.slots[i].store(uint64_t(values[i]));
+    s.word.store(uint64_t(word));
+    s.requestedDelay.store(std::clamp(int(delay),0,4096));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_meter(JNIEnv*,jobject,jint id) {
+    return id<0 || id>=pocket::mix::count ? 0 : console.strips[id].peak.exchange(0);
+}
+
+// The worker owns previewStage for the entire bounce. No disk or JNI on the callback.
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_renderBlock(JNIEnv* env,jobject,jint bpm,jint frame,jshortArray dst) {
+    if(!previewMode || env->GetArrayLength(dst)!=4096) return;
+    if(!frame) previewStage.setup(48000,bpm);
+    std::array<float,4096> data{};
+    std::array<jshort,4096> pcm{};
+    previewStage.mix(data.data(),2048,frame);
+    for(int i=0;i<4096;++i) pcm[i]=jshort(std::lround(data[i]*32767));
+    env->SetShortArrayRegion(dst,0,4096,pcm.data());
 }

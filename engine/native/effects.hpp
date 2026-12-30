@@ -202,12 +202,12 @@ class Processor {
         return y;
     }
 public:
-    void prepare(int hz,int tempo) {
+    void prepare(int hz,int tempo,bool history=true) {
         rate=float(hz); bpm=float(tempo); id=0;
-        ring.resize(hz+4);
+        if(history) ring.resize(hz+4); else decltype(ring){}.swap(ring);
     }
     void process(float* out,const float* side,int frames,int64_t start,Controls p) noexcept {
-        if(p.id<1 || p.id>40) { id=0; return; }
+        if(p.id<1 || p.id>40 || (p.id>=17 && ring.empty())) { id=0; return; }
         if(id!=p.id) {
             window=.05f; id=p.id; a=p.amount*.01f; b=p.tone*.01f; mix=p.enabled?p.wet*.01f:0;
             channels={}; pos=valid=period=0;

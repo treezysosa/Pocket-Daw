@@ -285,14 +285,12 @@ private fun TrackDialog(a: SongLayout, r: Int, close: () -> Unit, apply: (SongLa
             Tool("Down", dest < a.tracks.lastIndex) { dest++ }
         }
         Button({
-            val tracks = a.tracks.toMutableList()
-            tracks.removeAt(r)
-            tracks.add(dest, t.copy(name = name.trim()))
-            apply(a.copy(tracks = tracks), dest)
+            val order = a.tracks.indices.toMutableList().apply { add(dest,removeAt(r)) }
+            apply(a.reorder(order,a.tracks.toMutableList().apply { set(r,t.copy(name=name.trim())) }),dest)
         }, enabled = name.isNotBlank()) { Text("Apply") }
         if (a.tracks.size > 1) TextButton({
             if (!deleting) deleting = true
-            else apply(a.copy(tracks = a.tracks.toMutableList().apply { removeAt(r) }), 0)
+            else apply(a.reorder(a.tracks.indices.filter { it!=r }), 0)
         }) { Text(if (deleting) "Confirm removal with clips" else "Remove track") }
     }
 }
