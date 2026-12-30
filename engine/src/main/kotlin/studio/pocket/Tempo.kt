@@ -32,6 +32,8 @@ object NativeEngine {
     external fun monitor(data: ShortArray, count: Int, channels: Int, patch: Long, level: Int): Float
     external fun stretch(src: ShortArray, begin: Int, size: Int, dst: ShortArray, offset: Int, length: Int,
                          rate: Int, channels: Int, pitch: Int, mode: Int): Boolean
+    external fun live(token: Int, group: Int=0, packet: IntArray?=null): Boolean
+    external fun expression(bend: Int, mod: Int)
     external fun start(bpm: Int): Int
     external fun configure(beats: Int, level: Int)
     external fun pause(hold: Boolean)

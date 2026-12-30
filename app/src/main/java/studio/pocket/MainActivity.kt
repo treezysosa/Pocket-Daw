@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
 
     private fun stopClick() {
         library.recording?.let { it.stopping=true; return }
+        library.performance?.stop()
         NativeEngine.stop()
         audio.abandonAudioFocusRequest(focus)
         held = false

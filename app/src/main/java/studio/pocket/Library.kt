@@ -115,8 +115,9 @@ class Library(app: Application) : AndroidViewModel(app) {
     }
 
     fun preparePlayback(done: () -> Unit) {
-        val snapshot = current
-        background({ store.prepare(snapshot) }) { done() }
+        val session=performance
+        val snapshot=if(session?.backing==false) current.copy(arrangement=SongLayout()) else current
+        background({ store.prepare(snapshot,live=session?.patch) }) { session?.sources=it; done() }
     }
 
     fun waveLength(asset: Asset, done: (Int) -> Unit) {
@@ -311,6 +312,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         } finally { temp.delete() }
     }
 
+    var performance by mutableStateOf<Performance?>(null)
     var waveEditor by mutableStateOf<WaveSession?>(null)
     private fun editTemp()=File.createTempFile("wave-edit-",".wav",getApplication<Application>().cacheDir)
 

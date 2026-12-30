@@ -8,6 +8,24 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun livePolyphonyAndPanic() {
+        NativeEngine.clearSong()
+        NativeEngine.configure(4,0)
+        try {
+            check(NativeEngine.start(120)>0)
+            val patch=factory(Instrument.FLUX).values.first()
+            for(key in listOf(60,64,67)) {
+                val packet=patch.livePackets(Note(0,240,key),0,60,emptyMap()).single()
+                check(NativeEngine.live(key,packet.first,packet.second))
+            }
+            repeat(100) { if(NativeEngine.info(3)==0) Thread.sleep(10) }
+            check(NativeEngine.info(3)>0)
+            NativeEngine.expression(1000,40)
+            check(NativeEngine.live(-60))
+            check(NativeEngine.live(0))
+        } finally { NativeEngine.stop() }
+    }
+
     @Test fun offlineStretchAndWarp() {
         val pcm=AudioBuffer(48000,1,ShortArray(48000) { (10000*kotlin.math.sin(2*Math.PI*220*it/48000)).toInt().toShort() })
         val result=pcm.stretch(72000,12,0)

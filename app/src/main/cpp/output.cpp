@@ -6,6 +6,7 @@
 #include "song.hpp"
 #include "mixer.hpp"
 #include "capture.hpp"
+#include "live.hpp"
 #include <fstream>
 #include <mutex>
 
@@ -34,6 +35,7 @@ class Output final : public oboe::AudioStreamDataCallback {
     int outputRate = 48000, tempo = 120;
 public:
     pocket::Monitor monitor;
+    pocket::Live live;
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
         auto* samples = static_cast<float*>(data);
         if (paused.load()) {
@@ -57,6 +59,7 @@ public:
                     pocket::fx::Controls p(settings[j].load(std::memory_order_relaxed));
                     inserts[j].process(bus.data(),key.data(),n,local,p);
                 }
+                live.render(bus.data(),n,song.waves);
                 console.finish(n,local);
                 for(int i=0;i<2*n;++i) {
                     float& v=samples[2*offset+i];
@@ -112,6 +115,7 @@ public:
         if (builder.openStream(stream) != oboe::Result::OK) return 0;
         const int rate = stream->getSampleRate();
         outputRate = rate;
+        live.reset(rate);
         tempo = bpm;
         callbacks.store(0);
         peak.store(0);
@@ -370,4 +374,21 @@ Java_studio_pocket_NativeEngine_monitor(JNIEnv* env,jobject,jshortArray pcm,jint
     env->GetShortArrayRegion(pcm,0,count,input.data());
     output.monitor.push(input.data(),count/channels,channels,patch,level);
     return patch ? output.monitor.tune.detectedHz() : 0;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_studio_pocket_NativeEngine_live(JNIEnv* env,jobject,jint token,jint group,jintArray values) {
+    pocket::instrument::Packet p{};
+    if(token>0) {
+        if(!values || env->GetArrayLength(values)!=int(p.size())) return false;
+        env->GetIntArrayRegion(values,0,int(p.size()),p.data());
+    }
+    if(token==INT32_MIN) return false;
+    return output.live.push(token,group,p);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_expression(JNIEnv*,jobject,jint bend,jint mod) {
+    output.live.bend.store(std::clamp(int(bend),-8192,8191));
+    output.live.mod.store(std::clamp(int(mod),0,127));
 }

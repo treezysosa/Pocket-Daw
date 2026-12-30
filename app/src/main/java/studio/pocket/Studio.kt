@@ -34,6 +34,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     var page by rememberSaveable { mutableIntStateOf(0) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val project = library.current
+    library.performance?.let { PerformPanel(library,it,rate,{toggle(project.bpm)},stop); return }
     library.waveEditor?.let { session ->
         SampleEditor(library,session)
         return
@@ -147,7 +148,10 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         3 -> Projects(library, stop)
                         4 -> key(project.id) { Playlist(library, beat, open) }
                         0 -> {
-                            Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                            Tools {
+                                Text("Metronome", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                Tool("Perform",!open) { library.performance=Performance(library) }
+                            }
                             val pulse = @Composable { Pulse(beat, beats, open, held, bpm) }
                             val tempo = @Composable { TempoPanel(bpm, beats, !open, { library.edit(project.copy(bpm = it)) }, { library.edit(project.copy(beats = it)) }) }
                             if (dual) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
