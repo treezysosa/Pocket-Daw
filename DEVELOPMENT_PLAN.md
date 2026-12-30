@@ -70,3 +70,7 @@ Check the signed registry against host metadata, validate instance independence 
 ## Mastering validation
 
 Use deterministic tones and silence at 44.1, 48 and 96 kHz. Check K-weighted levels, relative gates, range, anti-phase cancellation, FFT bin, pitch interpolation and intersample overs. Compare to FFmpeg ebur128 and track differences at signal boundaries. Exercise master capture, reference switching, queue overflow, mono and PCM16 preview, preset routing, device playback and the installed screens. Reserve formal compliance and CPU or thermal claims until tested against standardized vectors and physical devices.
+
+## Delivery validation
+
+Compare pre-insert, post-fader and master samples. Verify that range ends exclude later notes during effect decay. Check PCM headers, MIDI round trips, encoded files with Android MediaExtractor, aligned ZIP entries and cancellation. Exercise Android Keystore pairing over loopback with both valid and incorrect tokens. On two physical devices check discovery, QR capture, manual pairing, cancellation, storage failure, network interruption and byte equality for project, MIDI, WAV and pack transfers. Import the bundle into desktop DAWs and verify tempo, alignment and track naming.

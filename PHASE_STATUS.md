@@ -19,7 +19,7 @@
 | 15 | Automation | Editor, ride modes, tempo map and CC lanes implemented. Hardware checks open |
 | 16 | Plugins | Bundled SDK 1, module manager, presets and WAV sharing implemented | |
 | 17 | Mastering | Analysis, master chains and comparison monitoring implemented | |
-| 18 | Delivery | Pending |
+| 18 | Delivery | Export and local transfer implemented. Physical network and desktop verification open |
 | 19 | Personalization | Pending |
 | 20 | Release | Pending |
 
@@ -116,3 +116,9 @@ Local checks passed for 48 JVM tests, the native suite and the signed debug APK.
 | Same 12 kHz signal with abrupt boundaries | dBTP | +0.929 | +1.4 |
 
 [Android verification for e3881be](https://github.com/treezysosa/Pocket-Daw/actions/runs/52681010883) passed. Android 15 x86_64 checked a live 440 Hz master signal, peak and correlation. The installed walkthrough applied Pop, captured live spectrum and loudness readings, opened the scope, stereo field and tuner, switched bypass and mono, and verified six master insert slots.
+
+## Phase 18 export and transfer
+
+[Android verification of 60a0ad2](https://github.com/treezysosa/Pocket-Daw/actions/runs/52806175778) passed. Android 15 x86_64 opened the export panel, read back supported audio containers, checked ZIP alignment and render cancellation, transferred 150,000 bytes over TLS loopback and rejected a receiver with the wrong token. Earlier runs exposed a Conscrypt handshake failure fixed by allowing the Android Keystore key to sign the prehashed TLS transcript.
+
+Native tests measured dry, post-fader and master peaks of 0.26, 0.13 and 0.065 and checked the range cutoff. FFmpeg decoded the separate half-amplitude MP3 fixture at −6.3 dB peak. Two-device discovery, camera pairing, interruption and desktop DAW import remain unverified.

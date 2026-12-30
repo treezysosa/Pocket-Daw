@@ -99,3 +99,10 @@
 - The analyzer runs while the mastering workspace is open. An overflow drops analysis blocks to preserve audio output. Restart the measurement after any drops. UI refresh and sustained high-rate playback need low-end and ARM64 device tests.
 - The tuner tracks the strongest peak around 40–1,600 Hz. Harmonics, chords, noise or stereo cancellation can mislead it. Use a single channel and longer FFT for difficult signals.
 - Reference playback loops a preloaded WAV with linear resampling and no automatic loudness matching. It bypasses master processing. The PCM16 monitor omits dithering, sample-rate conversion and file encoding. Mastering presets provide starting values only.
+
+## Phase 18 delivery
+
+- Stereo 44.1 or 48 kHz. WAV has a 4 GiB RIFF ceiling. Android AAC, FLAC and 48 kHz Ogg Opus depend on installed encoders and use intermediate PCM16 with the same RIFF ceiling. Codec padding can shift loops. Use WAV for alignment. Export reads the arrangement and does not include live input or reference monitoring.
+- Renders need temporary storage and pre-roll from the song start. Cancellation is cooperative. Project packaging and MIDI writing may finish before cancellation takes effect. The document picker may leave an empty or partial destination after cancellation or provider failure. Use a fresh filename.
+- One file per invitation, up to 2 GiB. The sender uses the first active private IPv4 interface. VPNs, isolated clients or multicast restrictions can interfere. Camera preview resolution varies. Manual pairing remains available. Anyone with the invitation can request the file before it expires. A failed connection requires a new invitation.
+- [Image-Line’s FLP documentation](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/fformats_save_flp.htm) describes native project contents and sample packaging, without an interoperable writer specification. No FLP writer has been verified. Desktop ZIP contains standard files and requires manual import. Plugin state and routing are not recreated in desktop DAWs.

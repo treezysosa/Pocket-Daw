@@ -32,5 +32,8 @@
   - [x] Android 15 master capture, live signal checks, analysis views, Pop chain, bypass and mono controls.
   - [ ] Formal meter conformance vectors and sustained physical ARM64 performance.
 - [ ] 18. Delivery. Reimport encoded mixes, stems, MIDI and desktop bundles. Verify paired LAN transfer, integrity and cancellation.
+  - [x] Check WAV PCM and float layouts, offline mixer levels, range boundaries, MP3 signal and multitrack MIDI.
+  - [x] Check emulator audio extraction, desktop ZIP alignment, cancellation, TLS loopback and wrong-token rejection.
+  - [ ] Verify LAN discovery, QR pairing and interruption on two physical devices and import into desktop DAWs.
 - [ ] 19. Personalization. Check 12 themes, accessible sizing, project-linked lyrics, tutorial and editable templates.
 - [ ] 20. Release. Run full creation-to-transfer workflow on diverse hardware, audit licenses, prepare manual, signed APK and AAB.

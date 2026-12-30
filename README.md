@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Full mix export is still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -202,3 +202,14 @@ Open **Mixer → Mastering**. Start playback from this screen to measure the who
 6. Switch **A · Processed** to **B · Bypassed** to hear the master inserts bypassed. The fader, upstream processing and channel routing stay active. PCM16 preview clamps and rounds the monitored signal to 16-bit resolution. It does not write a file.
 7. For comparison, attach a 16-bit PCM WAV to the project, then select **Reference WAV** while stopped. Start playback and use **Listen to reference** to switch to the looping file at the corresponding song time. Set a safe device volume first. The reference bypasses the master chain and plays at its own level.
 8. Monitoring switches, starting playback and Reset meters start a fresh measurement. Leave the monitoring configuration unchanged through a full playback for integrated readings. If the analyzer reports missed blocks, reset and repeat. Monitoring switches and reference selection are temporary. Master inserts save in the project.
+
+## Export and local transfer
+
+Open **Projects → Export**. Swipe tool rows sideways for extra actions. Pick a format, then use **Save file** to choose the destination. Choose **Project** for an editable Pocket Studio archive with media.
+
+- **Audio** — Choose Master, a Playlist track or Channel Rack. Processed stems include channel processing before groups and sends. Dry stems capture the source before mixer processing. The master includes returns and master effects. Individual stems may sound different when recombined.
+- **Range** — Start at zero. Each step is a sixteenth. Enter 0 and 16 for the first bar of 4/4. The end is exclusive. Clear End for the song length. Choose zero tail and WAV for a loop. Additional seconds let effects decay after the input stops. Normalize uses two passes and targets 99% sample peak. Dither is optional on integer WAV.
+- **Desktop ZIP** — Extract the archive, set the tempo and meter in Arrangement.txt and place each Stems WAV at time zero. Keep Master.wav muted for comparison. Use Song.mid or the individual MIDI files to edit notes with desktop instruments. Automation.tsv lists parameter points in ticks for manual mapping. Levels are preserved across stems.
+- **MIDI** — Choose all parts, one note track or the rack. Audio clips require audio export. Use the Piano Roll for an individual pattern.
+
+For transfer, connect both devices to a trusted private IPv4 network. Keep both apps open. Choose **Send on LAN** for the current export or **Send existing** for a file such as a sound pack. On the receiver choose **Receive**, scan the private QR with the system camera or enter the full invitation, specify a filename with extension and choose a destination. Discovery can fill the address and port. Append the private key from the sender. Never post the invitation publicly. One connection consumes it and the listener expires after two minutes. A verified transfer acknowledges receipt in temporary storage. Wait for “File saved” on the receiver before deleting any original. Import received projects through Projects.

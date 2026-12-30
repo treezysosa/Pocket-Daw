@@ -45,3 +45,9 @@ The SDK, Lumen and Ember DSP are original project code. WAV sharing uses Android
 ## Phase 17 analysis and mastering
 
 Original project implementations of the FFT, scope, stereo visualization, tuning, loudness filters, interpolator and monitoring queue. Measurement references include [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) and [EBU Tech 3342](https://tech.ebu.ch/publications/tech3342). FFmpeg ebur128 was used as an external development check. No FFmpeg code, media or libraries ship in the app.
+
+## Phase 18 delivery
+
+- [Jump3r 1.0.5](https://repo.maven.apache.org/maven2/de/sciss/jump3r/1.0.5/) is the Java LAME port used for MP3 encoding under LGPL 2.1. The APK includes the library source archive and license under assets/licenses. To replace or modify the library, build the sources, substitute the local JAR dependency in engine/build.gradle.kts and rebuild the app using the README. Modification and reverse engineering for debugging such modifications are permitted under the LGPL.
+- [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3) by the ZXing authors handles QR encoding and decoding under Apache 2.0. License included in assets/licenses.
+- Android supplies MediaCodec, MediaMuxer, TLS, Keystore and service discovery. FFmpeg was used only for independent MP3 validation.
