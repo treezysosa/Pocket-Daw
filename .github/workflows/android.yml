@@ -19,7 +19,7 @@ jobs:
       - run: tests/native.sh
       - run: tests/sanitize.sh
       - run: ./gradlew :engine:test :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease :app:lintRelease
-      - run: python3 tests/release.py && tests/sign-test.sh
+      - run: python3 tests/release.py && ./gradlew :app:signTestApk
       - uses: actions/upload-artifact@v4
         with:
           name: pocket-studio-release-unsigned

@@ -50,3 +50,12 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
 }
+
+// Use AGP's resolved location, which also honors CI-specific Android user homes.
+val testCertificate = android.signingConfigs.getByName("debug").storeFile!!
+tasks.register<Exec>("signTestApk") {
+    dependsOn("assembleDebug", "assembleRelease")
+    workingDir(rootDir)
+    environment("POCKET_TEST_STORE", testCertificate.absolutePath)
+    commandLine("bash", "tests/sign-test.sh")
+}
