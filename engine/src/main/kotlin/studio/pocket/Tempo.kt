@@ -52,6 +52,7 @@ object NativeEngine {
     external fun stepsAt(frame:Long):Int
     external fun position(): Long
     external fun info(field: Int): Int
+    external fun resizePlayback(frames:Int):Int
     external fun stop()
     external fun callbackCount(): Int
     external fun frameAtTick(tick: Long, bpm: Int, rate: Int): Long

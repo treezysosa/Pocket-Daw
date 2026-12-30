@@ -23,6 +23,7 @@
 | 19 | Personalization | Themes, sizing, notebooks, guide and templates implemented. Accessibility review open |
 | 20 | Release | Internal candidate 0.2.0-rc1. Physical qualification and owner signing open |
 | 21 | Navigation | Five studio destinations, project dashboard and quick-add workflows |
+| 22 | Audio performance | Optimized mixer, adaptive playback options and callback diagnostics. Hardware measurements open |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.

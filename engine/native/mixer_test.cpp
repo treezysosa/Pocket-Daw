@@ -99,4 +99,17 @@ int main() {
     m.sum(256,0,1);
     m.finish(256,0);
     near(m.audio[master][510],.4f);
+    m.reset();
+    m.prepare(48000,120);
+    m.strips[0].word=unity+(50ULL<<8)+(80ULL<<32);
+    for(int block=0;block<200;++block) {
+        if(block==1) m.strips[0].word=unity;
+        m.clear(128,1);
+        m.audio[0].fill(.2f);
+        m.sum(128,128*block,1);
+        m.finish(128,128*block);
+        if(block==1) assert(m.strips[0].pan>0 && m.strips[0].sendA>0);
+    }
+    assert(m.strips[0].pan==0 && m.strips[0].sendA==0);
+    near(m.audio[master][0],.2f);
 }

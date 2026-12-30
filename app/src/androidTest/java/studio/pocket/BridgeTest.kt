@@ -222,6 +222,10 @@ class BridgeTest {
             repeat(100) {
                 if (NativeEngine.callbackCount() >= 3) {
                     check(NativeEngine.info(0) > 0)
+                    check(NativeEngine.info(4)>0 && NativeEngine.info(5)>=NativeEngine.info(0))
+                    check(NativeEngine.info(6)>=0 && NativeEngine.info(7)>=0)
+                    check(NativeEngine.resizePlayback(-1)==-1)
+                    check(NativeEngine.resizePlayback(NativeEngine.info(5)+1)==-1)
                     NativeEngine.pause(true)
                     Thread.sleep(100)
                     val held = NativeEngine.position()

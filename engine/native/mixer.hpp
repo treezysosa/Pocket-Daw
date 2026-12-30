@@ -94,11 +94,46 @@ public:
         p=values.get(1,int(w>>8&255)-100)*.01f;
         width=values.get(2,w>>16&255)*.01f;
         float maximum=0;
-        for(int i=0;i<2*n;i+=2) {
-            float k=s.fresh?1.f:speed;
+        // Inserts and delay lines above always advance, even on muted channels.
+        // Keep the original mid/side rounding order and first-frame smoothing.
+        const bool initial=s.fresh;
+        const bool centered=p==0 && width==1 && a==0 && b==0;
+        if(s.fresh && n>0) {
+            fx::follow(s.gain,g,1.f);
+            fx::follow(s.pan,p,1.f);
+            fx::follow(s.width,width,1.f);
+            fx::follow(s.sendA,a,1.f);
+            fx::follow(s.sendB,b,1.f);
             s.fresh=false;
-            fx::follow(s.gain,g,k); fx::follow(s.pan,p,k); fx::follow(s.width,width,k);
-            fx::follow(s.sendA,a,k); fx::follow(s.sendB,b,k);
+        }
+        // Fades to zero can otherwise leave denormal state consuming CPU indefinitely.
+        auto settle=[](float& state,float target) {
+            if(target==0.f && std::abs(state)<1e-30f) state=0.f;
+        };
+        settle(s.gain,g); settle(s.pan,p); settle(s.width,width);
+        settle(s.sendA,a); settle(s.sendB,b);
+        const bool settled=centered && s.pan==0 && s.width==1 && s.sendA==0 && s.sendB==0;
+        if(settled && id!=stem) {
+            float* target=(id==master || id==rack)?data.data():audio[dest].data();
+            const bool route=!(w>>59&1) || dest!=master;
+            const bool moving=s.gain!=g;
+            for(int i=0;i<2*n;i+=2) {
+                if(moving && !(i==0 && initial)) fx::follow(s.gain,g,speed);
+                const float mid=(data[i]+data[i+1])*.5f;
+                const float side=(data[i]-data[i+1])*.5f;
+                const float left=(mid+side)*s.gain, right=(mid-side)*s.gain;
+                maximum=std::max(maximum,std::max(std::abs(left),std::abs(right)));
+                if(target==data.data()) {
+                    target[i]=left; target[i+1]=right;
+                } else if(route) {
+                    target[i]+=left; target[i+1]+=right;
+                }
+            }
+        } else for(int i=0;i<2*n;i+=2) {
+            if(i!=0 || !initial) {
+                fx::follow(s.gain,g,speed); fx::follow(s.pan,p,speed); fx::follow(s.width,width,speed);
+                fx::follow(s.sendA,a,speed); fx::follow(s.sendB,b,speed);
+            }
             float mid=(data[i]+data[i+1])*.5f, side=(data[i]-data[i+1])*.5f*s.width;
             for(int c=0;c<2;++c) {
                 float input=(mid+(c?-side:side))*(1-std::max(0.f,c?-s.pan:s.pan));

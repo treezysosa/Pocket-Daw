@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha1 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha2 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -227,3 +227,17 @@ For transfer, connect both devices to a trusted private IPv4 network. Keep both 
 - **Projects → Songwriter** keeps the transport available while you type. Add a song title and artist independently of the project name. Select Lyrics to append Verse, Chorus, Hook or Bridge headings. Use Song notes or Rhymes for separate notes. Press the time button during playback to append elapsed minutes and seconds to the active page. Text and headings remain editable. Export text writes all three pages to one UTF-8 document.
 
 The notebook follows the project through autosave, Save as, backup recovery and portable project export. Appearance preferences stay on this device. Share a text export separately when sending a desktop stem package.
+
+## Playback performance
+
+With playback stopped, open the gear → **Playback settings**. The preference stays on the device. Start playback, then reopen the panel to inspect the active stream.
+
+| Mode | Behavior |
+|---|---|
+| Device default | Leaves the size chosen by the Android audio stack unchanged. Start here. |
+| Responsive | Requests two hardware bursts for playing keys or pads. Smaller buffers give the engine less time per block. |
+| Stable | Requests at least four bursts where possible, keeping an already larger buffer. Try this if you hear gaps. |
+
+Responsive and Stable check the output underrun counter twice a second on the main thread. Each check with new underruns requests one additional burst, limited by the open stream's capacity. The device can clamp or decline requests. Restart playback to retry the original preference. Recording and offline export keep their own configurations.
+
+The buffer duration is frames divided by sample rate. Touch processing, audio routing, Bluetooth, the hardware converter and input monitoring can add delay. Callback load estimates how much of the time available for each audio block was spent inside the callback, including scheduling interruptions. Over-budget counts individual callbacks whose elapsed time exceeded the block duration. Underruns come from the audio driver and can be unavailable. Compare the counts during the same part of the song on the same output.

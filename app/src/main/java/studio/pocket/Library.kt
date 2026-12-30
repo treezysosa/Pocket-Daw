@@ -12,6 +12,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class Library(app: Application) : AndroidViewModel(app) {
+    private val audioPrefs=app.getSharedPreferences("playback",0)
+    var playbackMode by mutableStateOf(PlaybackMode.entries.firstOrNull {
+        it.name==audioPrefs.getString("mode","")
+    } ?: PlaybackMode.SYSTEM)
+        private set
+    var bufferStatus by mutableStateOf("")
+    fun choosePlayback(mode:PlaybackMode) {
+        playbackMode=mode
+        audioPrefs.edit().putString("mode",mode.name).apply()
+    }
     var delivery by mutableStateOf<DeliveryTask?>(null)
         private set
     fun deliver(kind:Delivery,opt:MixOptions,output:Uri?=null,existing:Uri?=null,invite:Invitation?=null) {

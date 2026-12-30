@@ -86,3 +86,7 @@ Build release APK, Android App Bundle and debug binaries for ARM64 and x86_64. K
 ## Phase 21 navigation
 
 Use Home, Create, Arrange, Mix and Record on the phone bar and tablet rail. Keep project, tempo, undo, settings and quick-add actions accessible. Preserve schema 11 and existing DSP. Validate new lanes, quick import, undo, project recall, rotation, transport continuity and access to all existing tools. Follow with separately measured audio optimizations in Phase 22.
+
+## Phase 22 audio performance
+
+Profile static, automated and routed mixers against Phase 21 using tests/compare-mixer.sh. Keep the original insert, sidechain, alignment, automation and stem paths. Verify output parity with nonuniform block lengths and regression-test tiny smoothing residuals. Keep playback tuning optional and separate from recording. Evaluate real latency and thermal behavior with physical hardware before claiming device improvements. Phase 23 covers memory management and sample streaming.

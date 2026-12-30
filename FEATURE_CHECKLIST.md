@@ -55,3 +55,10 @@
 - [x] Add instrument, piano, rack, recording, WAV, MIDI, effects and automation shortcuts.
 - [x] Check MIDI duration rounding, WAV attachment, malformed WAV rejection, track limits and preservation of existing lanes.
 - [ ] Test large fonts and device-specific document pickers on physical devices.
+
+## Phase 22 audio performance
+
+- [x] Compare fixed-fixture master PCM, solo stems and peak values with Phase 21 on Linux.
+- [x] Exercise the responsive and stable policies with unavailable counters, repeated readings, counter reset and capacity limits.
+- [x] Expose measured callback timing, active buffer size, burst and driver underruns.
+- [ ] Measure touch-to-audio latency, actual dropout reduction, CPU load and battery life on physical ARM64 devices.

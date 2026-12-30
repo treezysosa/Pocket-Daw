@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val library by viewModels<Library>()
@@ -23,8 +26,40 @@ class MainActivity : ComponentActivity() {
         .setOnAudioFocusChangeListener { if (it < 0) stopClick() }
         .build()
 
+    private var bufferJob:Job?=null
+
+    private fun managePlaybackBuffer() {
+        bufferJob?.cancel()
+        val mode=library.playbackMode
+        library.bufferStatus=""
+        if(mode==PlaybackMode.SYSTEM) return
+        val policy=BufferPolicy(mode)
+        bufferJob=lifecycleScope.launch {
+            val burst=NativeEngine.info(4)
+            val capacity=NativeEngine.info(5)
+            while(rate>0) {
+                val current=NativeEngine.info(0)
+                val xruns=NativeEngine.info(2)
+                if(current !in 1..capacity || burst<=0 || burst>capacity/2 || xruns<0) {
+                    library.bufferStatus="Adaptive buffering unavailable on this output."
+                    break
+                }
+                val requested=policy.request(burst,capacity,current,xruns)
+                if(requested!=null) {
+                    val actual=NativeEngine.resizePlayback(requested)
+                    if(actual<=0 || actual==current) {
+                        library.bufferStatus="Output declined a buffer change."
+                        break
+                    }
+                }
+                delay(500)
+            }
+        }
+    }
+
     private fun stopClick() {
         library.recording?.let { it.stopping=true; return }
+        bufferJob?.cancel()
         library.performance?.stop()
         NativeEngine.stop()
         audio.abandonAudioFocusRequest(focus)
@@ -47,6 +82,7 @@ class MainActivity : ComponentActivity() {
         rate = if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             NativeEngine.start(bpm)
         } else 0
+        if(rate>0) managePlaybackBuffer()
         if (rate == 0) {
             audio.abandonAudioFocusRequest(focus)
             rate = -1

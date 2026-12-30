@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -278,6 +280,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                     }
                                     Text(stringResource(R.string.tagline), color = Mint)
                                     Tool("Plugin manager") { plugins=true }
+                                    PlaybackSettings(library,rate)
                                 }
                             }
                         }
@@ -383,5 +386,48 @@ private fun Diagnostics(rate: Int, beats: Int, bpm: Int, frame: Long) {
                 "Sample peak  %.1f dBFS".format(20 * kotlin.math.log10(peak / 10000.0)))
             Text("Rendered  $frame frames")
         }
+    }
+}
+
+@Composable
+private fun PlaybackSettings(library:Library,rate:Int) {
+    var show by rememberSaveable { mutableStateOf(false) }
+    Tool("Playback settings") { show=true }
+    if(!show) return
+    Editor("Playback settings",{show=false},"Done") {
+        Label("OUTPUT BUFFER")
+        PlaybackMode.entries.forEach { mode ->
+            Row(Modifier.fillMaxWidth().selectable(selected=library.playbackMode==mode,enabled=rate<=0,role=Role.RadioButton) { library.choosePlayback(mode) },
+                verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(library.playbackMode==mode,null,Modifier.padding(12.dp),enabled=rate<=0)
+                Text(mode.title)
+            }
+        }
+        Text(when(library.playbackMode) {
+            PlaybackMode.SYSTEM -> "Use the buffer chosen by the device."
+            PlaybackMode.LIVE -> "Request two hardware bursts for quicker response. Grow the buffer after underruns."
+            PlaybackMode.STABLE -> "Request at least four bursts where possible and grow after underruns."
+        })
+        if(rate>0) {
+            Text("Stop playback to change modes.",color=Mist)
+            if(library.bufferStatus.isNotEmpty()) Text(library.bufferStatus)
+            var stats by remember(rate) { mutableStateOf("") }
+            LaunchedEffect(rate) {
+                while(true) {
+                    val size=NativeEngine.info(0)
+                    val burst=NativeEngine.info(4)
+                    val xruns=NativeEngine.info(2)
+                    if(size>0) stats=buildString {
+                        appendLine("$rate Hz · $size frames · %.1f ms buffer".format(size*1000.0/rate))
+                        appendLine("Burst size  $burst frames")
+                        appendLine("Callback load  %.1f%%".format(NativeEngine.info(6)/10.0))
+                        appendLine("Over-budget callbacks  ${NativeEngine.info(7)}")
+                        append("Underruns  "+if(xruns<0) "Unavailable" else xruns)
+                    }
+                    delay(500)
+                }
+            }
+            Text(stats,color=Mint)
+        } else Text("Press Play and reopen this panel for live measurements. Recording uses separate settings.",color=Mist)
     }
 }

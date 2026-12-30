@@ -124,3 +124,9 @@
 - The Home graphic summarizes up to five nonempty Playlist tracks and two combined rows from the first chained drum pattern. It is not an audio waveform. Open Arrange for precise clip editing.
 - Quick WAV import accepts mono or stereo PCM16. MIDI import uses the existing note reader and combines notes into one lane. Imports start at zero. Use the Playlist or Piano Roll for cursor-based placement. New instrument lanes remain until removed or undone even if you leave preset selection.
 - Performance, waveform and microphone recording retain dedicated full-screen controls. Return to Studio for the five tabs. On narrow layouts use Record in navigation and Settings for mode selection.
+
+## Phase 22 audio performance
+
+- Buffer resizing and underrun counts depend on the connected Android output. If either is unavailable the app keeps the current size. No fixed round-trip latency, CPU percentage or battery improvement has been established.
+- Playback preferences apply to the transport and performance keyboard. Recording retains its dedicated output path. The callback timing value includes scheduling delays and averages about a quarter second. Its over-budget counter resets when a stream starts.
+- The mixer comparison measures only the C++ sum and finish operations. Dense instruments, effects, recording and UI work can dominate the full session. Smoothing state approaching zero below 1e-30 is cleared at block boundaries. This deliberately changes extremely small residuals on long fades.

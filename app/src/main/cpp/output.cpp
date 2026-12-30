@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <atomic>
+#include <chrono>
 #include <algorithm>
 #include <oboe/Oboe.h>
 #include "metronome.hpp"
@@ -38,11 +39,14 @@ class Output final : public oboe::AudioStreamDataCallback {
     std::array<pocket::fx::Processor,8> inserts;
     pocket::CaptureClock capture;
     bool recording=false;
+    std::atomic<int> loadPermille{0}, missed{0};
+    float smoothedLoad=0;
     int outputRate = 48000, tempo = 120;
 public:
     pocket::Monitor monitor;
     pocket::Live live;
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
+        const auto begin=std::chrono::steady_clock::now();
         auto* samples = static_cast<float*>(data);
         if (paused.load()) {
             std::fill_n(samples, count * 2, 0.f);
@@ -87,6 +91,14 @@ public:
             position.store(clock.position());
             songTick.store(std::llround(song.timeline.tick(clock.position())));
         }
+        if(count>0) {
+            const auto elapsed=std::chrono::steady_clock::now()-begin;
+            const double fraction=std::chrono::duration<double>(elapsed).count()*outputRate/count;
+            if(fraction>1.) missed.fetch_add(1,std::memory_order_relaxed);
+            // Time relative to this block's nominal duration, including preemption.
+            smoothedLoad+=std::min(1.f,4.f*count/outputRate)*(float(fraction)-smoothedLoad);
+            loadPermille.store(int(std::min(100.f,smoothedLoad)*1000.f+.5f),std::memory_order_relaxed);
+        }
         callbacks.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
     }
@@ -99,11 +111,22 @@ public:
         }
     }
 
+    int resizePlayback(int frames) {
+        if(!stream || recording || frames<=0 || frames>stream->getBufferCapacityInFrames()
+                || stream->getState()==oboe::StreamState::Disconnected) return -1;
+        auto actual=stream->setBufferSizeInFrames(frames);
+        return actual?actual.value():-1;
+    }
+
     int info(int field) {
         if (!stream || stream->getState() == oboe::StreamState::Disconnected) return -1;
         if (field == 0) return stream->getBufferSizeInFrames();
         if (field == 3) return peak.load();
         if (field == 1) return stream->getDeviceId();
+        if (field == 4) return stream->getFramesPerBurst();
+        if (field == 5) return stream->getBufferCapacityInFrames();
+        if (field == 6) return loadPermille.load(std::memory_order_relaxed);
+        if (field == 7) return missed.load(std::memory_order_relaxed);
         auto result = stream->getXRunCount();
         return result ? result.value() : -1;
     }
@@ -129,6 +152,9 @@ public:
         live.reset(rate);
         masterTap.reset();
         tempo = bpm;
+        smoothedLoad=0;
+        loadPermille.store(0);
+        missed.store(0);
         callbacks.store(0);
         peak.store(0);
         paused.store(0);
@@ -184,6 +210,11 @@ Java_studio_pocket_NativeEngine_pause(JNIEnv*, jobject, jboolean hold) {
 extern "C" JNIEXPORT jlong JNICALL
 Java_studio_pocket_NativeEngine_position(JNIEnv*, jobject) {
     return position.load();
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_resizePlayback(JNIEnv*, jobject, jint frames) {
+    return output.resizePlayback(frames);
 }
 
 extern "C" JNIEXPORT jint JNICALL
