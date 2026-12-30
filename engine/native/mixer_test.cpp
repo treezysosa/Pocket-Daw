@@ -86,4 +86,17 @@ int main() {
     fx.v[9]=80; fx.v[10]=24; fx.v[11]=30;
     auto settings=fx.effect(1ULL|(16ULL<<48),9);
     assert(settings.amount==80 && settings.tone==24 && settings.wet==30 && !settings.beats);
+    // Shrink a session without clearing the retired lane. Its stale samples must
+    // never drive a compressor on the remaining track.
+    m.reset();
+    m.strips[0].word=unity-(69ULL<<48);
+    m.strips[0].slots[0]=10ULL | 100ULL<<8 | 50ULL<<16 | 100ULL<<24 | 1ULL<<32;
+    run();
+    m.prepare(48000,120);
+    m.clear(256,1);
+    near(m.audio[1][0],.2f);
+    m.audio[0].fill(.4f);
+    m.sum(256,0,1);
+    m.finish(256,0);
+    near(m.audio[master][510],.4f);
 }

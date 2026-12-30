@@ -17,7 +17,21 @@ jobs:
           packages: platform-tools
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - run: tests/native.sh
-      - run: ./gradlew :engine:test :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: tests/sanitize.sh
+      - run: ./gradlew :engine:test :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease :app:lintRelease
+      - run: python3 tests/release.py && tests/sign-test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-studio-release-unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-studio-sideload-test
+          path: app/build/outputs/apk/release/pocket-test.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: pocket-studio-debug
@@ -27,9 +41,15 @@ jobs:
         run: sudo chmod a+rw /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
+          api-level: 29
+          avd-name: android10
+          arch: x86_64
+          script: python3 tests/screens.py app/build/outputs/apk/release/pocket-test.apk --smoke
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
           api-level: 35
           arch: x86_64
-          script: ./gradlew :app:connectedDebugAndroidTest && python3 tests/screens.py
+          script: ./gradlew :app:connectedDebugAndroidTest && python3 tests/screens.py app/build/outputs/apk/release/pocket-test.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -12,11 +12,22 @@ android {
         applicationId = "studio.pocket.daw"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 20
+        versionName = "0.2.0-rc1"
         externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_shared"
+        externalNativeBuild.cmake.arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    val signingPath = providers.environmentVariable("POCKET_KEYSTORE").orNull
+    if (signingPath != null) {
+        val production = signingConfigs.create("production") {
+            storeFile = file(signingPath)
+            storePassword = providers.environmentVariable("POCKET_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("POCKET_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("POCKET_KEY_PASSWORD").get()
+        }
+        buildTypes.getByName("release").signingConfig = production
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

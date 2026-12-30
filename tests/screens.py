@@ -1,6 +1,7 @@
 """Exercise the installed build on a disposable CI emulator."""
 from pathlib import Path
 import re
+import sys
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -42,13 +43,28 @@ def tap(label, retry=True):
     time.sleep(.6)
 
 
-adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk")
+apk = sys.argv[1] if len(sys.argv)>1 else "app/build/outputs/apk/debug/app-debug.apk"
+adb("install", "-r", apk)
 try:
     adb("shell", "wm", "density", "240")
     layout("600x1320")
     adb("shell", "am", "start", "-W", "-n", "studio.pocket.daw/studio.pocket.MainActivity")
     time.sleep(3)
     find("Increase tempo")
+    if "--smoke" in sys.argv:
+        tap("Projects")
+        tap("Templates")
+        tap("Hip-hop beat")
+        tap("OK")
+        tap("Rack")
+        tap("Play")
+        find("Pause")
+        capture("minimum-api")
+        tap("Stop")
+        tap("Projects")
+        tap("Export")
+        find("Save file")
+        sys.exit(0)
     capture("phone")
     tap("Increase tempo")
     find("121")

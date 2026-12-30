@@ -57,7 +57,7 @@ public:
                 const auto local=capture.songFrame(first+offset);
                 const int n=capture.chunk(local,std::min(256,count-offset));
                 if(local<0) { offset+=n; continue; }
-                console.clear(n);
+                console.clear(n,song.lanes);
                 rack.render(key.data(),n,local,outputRate,tempo,&song.timeline);
                 song.mix(nullptr,n,local,lanes.data(),rideWord.load());
                 console.sum(n,local,song.lanes);
@@ -141,11 +141,12 @@ public:
         }
         rideWord.store(0);
         console.automation=&song.automation;
-        song.setup(rate, bpm);
-        if(recording) clock.captureTiming(song.timeline,capture.lead,capture.punch,capture.length);
-        try { console.prepare(rate,bpm); }
-        catch (const std::bad_alloc&) { close(); return 0; }
-        for(auto& insert:inserts) insert.prepare(rate,bpm);
+        try {
+            song.setup(rate, bpm);
+            if(recording) clock.captureTiming(song.timeline,capture.lead,capture.punch,capture.length);
+            console.prepare(rate,bpm);
+            for(auto& insert:inserts) insert.prepare(rate,bpm);
+        } catch (const std::bad_alloc&) { close(); return 0; }
         if (stream->requestStart() == oboe::Result::OK) return rate;
         close();
         return 0;

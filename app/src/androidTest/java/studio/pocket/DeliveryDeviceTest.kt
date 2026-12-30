@@ -52,8 +52,9 @@ class DeliveryDeviceTest {
 
     @Test fun pairedTransfer() = transfer(false)
     @Test fun rejectWrongToken() = transfer(true)
+    @Test fun rejectWrongSender() = transfer(false,wrongSender=true)
 
-    private fun transfer(reject:Boolean) {
+    private fun transfer(reject:Boolean,wrongSender:Boolean=false) {
         val executor=Executors.newSingleThreadExecutor()
         val server=LocalLink()
         try {
@@ -66,6 +67,13 @@ class DeliveryDeviceTest {
                 catch(e:Throwable) { ready.completeExceptionally(e); throw e }
             }
             val code=ready.get(20,TimeUnit.SECONDS).code
+            if(wrongSender) {
+                val invite=Invitation.parse(code)
+                val changed=(if(invite.key.first()=='A') "B" else "A")+invite.key.drop(1)
+                val failure=runCatching { LocalLink().use { it.receive(invite.copy(key=changed),dst) {} } }
+                check(failure.exceptionOrNull() is javax.net.ssl.SSLException && !dst.exists())
+                return
+            }
             if(reject) {
                 val invalid=code.dropLast(1)+(if(code.last()=='A') "B" else "A")
                 val error=runCatching { LocalLink().use { it.receive(Invitation.parse(invalid),dst) {} } }

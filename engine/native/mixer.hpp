@@ -39,7 +39,8 @@ struct Strip {
 class Mixer {
     float speed=.004f;
     std::array<Buffer,64> raw{};
-    Buffer dryRack{};
+    Buffer dryRack{}, silence{};
+    int activeTracks=0;
 public:
     std::array<Strip,count> strips{};
     std::array<Buffer,count> audio{};
@@ -60,8 +61,10 @@ public:
         speed=200.f/hz;
         for(auto& s:strips) s.prepare(hz,tempo);
     }
-    void clear(int n) {
-        for(auto& buf:audio) std::fill_n(buf.data(),n*2,0.f);
+    void clear(int n,int tracks=groups) noexcept {
+        // Only live input lanes and the eight shared buses can be written this block.
+        for(int i=0;i<tracks;++i) std::fill_n(audio[i].data(),n*2,0.f);
+        for(int i=groups;i<count;++i) std::fill_n(audio[i].data(),n*2,0.f);
     }
     void channel(int id,int n,int64_t first) noexcept {
         auto& s=strips[id];
@@ -70,7 +73,8 @@ public:
         int dest=w>>24&255, key=w>>48&255;
         if(dest<groups || dest>=returns || id>=groups) dest=master;
         const auto& values=automation?automation->channels[id]:defaults;
-        s.run(values,data,key<groups?raw[key]:dryRack,n,first,id==master && bypassMaster);
+        const Buffer& side=key>=groups?dryRack:(key<activeTracks?raw[key]:silence);
+        s.run(values,data,side,n,first,id==master && bypassMaster);
         if(!s.alignment.empty()) {
             for(int i=0;i<2*n;++i) {
                 std::swap(data[i],s.alignment[s.cursor]);
@@ -116,7 +120,7 @@ public:
     }
     void sum(int n,int64_t first,int tracks) noexcept {
         std::copy_n(audio[rack].data(),2*n,dryRack.data());
-        for(int i=tracks;i<groups;++i) std::fill_n(raw[i].data(),2*n,0.f);
+        activeTracks=tracks;
         for(int i=0;i<tracks;++i) std::copy_n(audio[i].data(),2*n,raw[i].data());
         for(int i=0;i<tracks;++i) channel(i,n,first);
         for(int i=groups;i<=rack;++i) channel(i,n,first);

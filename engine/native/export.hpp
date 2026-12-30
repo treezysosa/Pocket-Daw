@@ -26,7 +26,7 @@ struct ExportGraph {
         for(int i=0;i<song.lanes;++i) lanes[i]=mixer.audio[i].data();
         while(frames>0) {
             int n=std::min(256,frames);
-            mixer.clear(n);
+            mixer.clear(n,song.lanes);
             auto* key=mixer.audio[mix::rack].data();
             auto* bus=mixer.audio[mix::master].data();
             if(frame<inputEnd) rack.mix(key,int(std::min<int64_t>(n,inputEnd-frame)),frame,rate,bpm,&song.timeline);
