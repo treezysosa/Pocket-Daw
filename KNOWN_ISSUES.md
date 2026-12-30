@@ -112,3 +112,9 @@
 - Schema 11 includes song text. Back up with the older version before upgrading. The title and artist each accept 120 UTF-16 units. Each of three pages accepts 20,000 units. The combined library metadata limit remains 4 MiB. The timestamp button appends a text cue at whole-second precision. It does not create a Playlist marker.
 - The guide is optional and available from Home on first and subsequent launches. It is a written walkthrough. Templates provide starting patterns or track configurations and do not include complete songs.
 - Theme accent checks cover the base and panel surfaces. Custom editor canvases, extreme font settings, narrow landscape layouts, system bar visibility and assistive technology require further testing. Compact mode reduces touch target dimensions. Choose Default or Large for larger controls.
+
+## Phase 20 release candidate
+
+- Internal testing only. The directly supplied test APK uses the development signature used for the direct Phase 19 build. GitHub jobs may use different test keys. Production artifacts require publisher signing and a distribution review. No store upload or public release was performed.
+- Android Lint reported no errors locally. The 11 warnings cover five dependency updates, five Kotlin extension suggestions and the local transfer certificate validator. Backup is disabled with explicit Android 12+ extraction exclusions. LAN trust is restricted to the fingerprint in the private invitation. Treat that invitation as a secret.
+- Passing host sanitizers and verifying 16 KB alignment cannot establish device stability or a latency guarantee. See HARDWARE.md for outstanding acceptance tests. The release build targets API 35. Recheck the distribution channel's current target SDK rules before publication.

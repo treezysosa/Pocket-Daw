@@ -78,3 +78,7 @@ Compare pre-insert, post-fader and master samples. Verify that range ends exclud
 ## Phase 19 verification
 
 Check all twelve palette accents against the background and panel at 4.5:1 or above. Exercise the optional guide, theme selection, template creation, playback and section insertion. Restart the app to check preference and lyric recall. Serialize all ten template types, reopen saved projects and round-trip multilingual writing through a portable archive. For release, audit narrow screens, large Android fonts, contrast in custom canvases and TalkBack navigation on physical devices.
+
+## Phase 20 release qualification
+
+Build release APK, Android App Bundle and debug binaries for ARM64 and x86_64. Keep the test signature separate from owner signing. Check ELF and APK alignment for 16 KB devices, archive integrity, manifest flags, library parity and bundle splits. Repeat native tests under sanitizers. Run an Android 10 launch, template, playback and export screen check and the Android 15 full UI walkthrough on the release variant. Run instrumentation on the debug variant. Apply [physical acceptance tests](HARDWARE.md) before distribution. Open issues remain release gates until verified.

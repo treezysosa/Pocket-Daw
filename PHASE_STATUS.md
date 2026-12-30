@@ -21,7 +21,7 @@
 | 17 | Mastering | Analysis, master chains and comparison monitoring implemented | |
 | 18 | Delivery | Export and local transfer implemented. Physical network and desktop verification open |
 | 19 | Personalization | Themes, sizing, notebooks, guide and templates implemented. Accessibility review open |
-| 20 | Release | Pending |
+| 20 | Release | Internal candidate 0.2.0-rc1. Physical qualification and owner signing open |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -126,3 +126,11 @@ Native tests measured dry, post-fader and master peaks of 0.26, 0.13 and 0.065 a
 ## Phase 19 personalization and songwriting
 
 [Android verification of e0f58d0](https://github.com/treezysosa/Pocket-Daw/actions/runs/52809944889) passed. The native suite, 52 local JVM tests and Android 15 emulator checks covered project persistence, palette accent contrast and existing workflows. The walkthrough opened the guide, selected Purple Neon, created a Hip-hop beat, inserted a verse heading, started playback and checked the rack. It force-stopped and relaunched the app and verified the theme and verse heading. Physical accessibility testing remains open.
+
+## Phase 20 internal release candidate
+
+[GitHub verification for cc09328](https://github.com/treezysosa/Pocket-Daw/actions/runs/52817197493) passed. The Android 10 x86_64 emulator installed the test-signed release variant, loaded a template, started and stopped playback and opened Export. Android 15 x86_64 ran 20 debug instrumentation tests and the release variant UI walkthrough. The first CI signing attempt assumed a fixed keystore path. The passing workflow resolves it through the Android Gradle plugin.
+
+The 52 JVM tests, native suite and nine sanitizer fixtures passed. The mixer now clears only active tracks and shared buses. A regression fixture checks that discarded lane audio cannot feed an active sidechain. Local lint reported 0 errors and 11 warnings. APK and AAB had eight identical, aligned native libraries. Bundletool 1.17.2 validated the bundle and produced four test-signed splits for an API 35 ARM64 profile. All passed signature and ZIP alignment verification. No physical ARM64 execution was performed.
+
+See [release guide](RELEASE.md) and [physical qualification plan](HARDWARE.md). Owner signing, distribution review, physical tests and previously open acceptance items remain outstanding.

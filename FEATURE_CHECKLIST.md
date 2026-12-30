@@ -40,3 +40,10 @@
   - [x] Verify all twelve palette accent ratios and exercise guide navigation, template creation, playback, theme and lyric recall on Android 15.
   - [ ] Audit all custom editor surfaces, system font extremes and assistive navigation on physical devices.
 - [ ] 20. Release. Run full creation-to-transfer workflow on diverse hardware, audit licenses, prepare manual, signed APK and AAB.
+  - [x] Compile the release APK, bundle, debug APK and instrumentation suite. Validate the test APK certificate separately from production credentials.
+  - [x] Verify native binary alignment, APK packaging, bundle validation and ARM64 split generation.
+  - [x] Run the native suite and nine sanitizer fixtures, including the reduced-track sidechain regression.
+  - [x] Run Android 10 release smoke checks, 20 Android 15 instrumentation tests and the Android 15 release UI walkthrough.
+  - [x] Provide user, build, signing and hardware instructions, runtime dependency inventory and test packages.
+  - [ ] Verify ARM64 hardware, two-device transfers, external accessories, sustained performance and outstanding workflows above.
+  - [ ] Confirm publisher keys and store requirements, review distribution notices, sign production binaries and verify a signed upgrade.
