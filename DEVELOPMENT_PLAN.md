@@ -46,3 +46,7 @@ Exercise each processor at 44.1 and 48 kHz with stereo fixtures and a key signal
 ## Mixer validation
 
 Use independent synthetic inputs for channel isolation, group summation, pre/post sends, pan, meters, sidechains and an eight-processor strip. Test compensation across callback boundaries with a delayed impulse. Reject routing cycles and remap detector sources after reordering. Round-trip settings. Use Android to exercise offline WAV bounce, frozen playback, group levels, live faders and UI navigation.
+
+## Recording validation
+
+Verify PCM boundaries across partial buffers, count-in, punch, repeated passes, manual offset, take switching and interrupted file recovery. Check the monitor changes a known pitch while leaving source PCM untouched. Exercise capture, stop, project restart and playback on the Android emulator. Keep physical microphone, USB, routing, latency and dropout checks open until measured on actual hardware.

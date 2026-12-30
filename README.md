@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Recording and mix export are still planned. Rename the app through app/src/main/res/values/strings.xml.
+Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Full mix export is still planned. Rename the app through app/src/main/res/values/strings.xml.
 
 ## Build
 
@@ -48,7 +48,7 @@ Use **Attach audio** to copy a file into private storage. **Detach** removes the
 
 ### Project formats v1–v4
 
-Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 7. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
+Version 2 adds tracks, clips and timeline markers after each project’s media references. Phase 4 files load with three empty lanes and save as version 8. Version 3 stores an optional list of notes after each clip’s flags. A count of −1 preserves the earlier step or audio representation. Keep a copy of your older export if using both versions.
 
 A .psdaw file is a ZIP with a binary project entry first, followed by media entries in manifest order named by lowercase SHA-256. The project record uses Java DataOutputStream encoding with PSDAW magic, version, project count, ID, title, BPM, meter numerator, level, mute, asset count and name/hash pairs. A CRC32 is stored as the final long. Portable files contain one project. The private index holds recent projects in active-first order. The importer validates metadata, sizes, order and hashes without extracting arbitrary paths.
 
@@ -96,7 +96,7 @@ Version 4 of .psdaw stores the rack after timeline markers and adds a voice and 
 5. In Mosaic select the source for a zone, then choose equal slices, detected transients or cuts at the project beat interval. These operations replace the entire slice map. Tap a pad to select a slice, then adjust its start, end, pitch, gain or playback direction. Start and end run from 0 to 10000 across the file.
 6. Meridian uses zero-based MIDI program numbers. Channel 10 plays percussion. Imported program and supported bank messages override the preset at note onset. The channel control filters notes. Set it to 0 to hear all channels.
 
-Save a backup before opening an older project. This build reads schemas 1–7 and writes version 7. Earlier builds cannot open version 7.
+Save a backup before opening an older project. This build reads schemas 1–8 and writes version 8. Earlier builds cannot open version 8.
 
 ## Browse the offline library
 
@@ -133,3 +133,16 @@ Open **Mixer → Channels**. Scroll sideways to see Playlist tracks, groups A–
 7. **Export track** writes a dry 48 kHz stereo PCM16 WAV from song start, including leading silence. Choose a new file in the Android picker. This excludes mixer automation, faders, sends, inserts and other tracks. Freeze uses the same renderer.
 
 The original **Mixer → Effects** chain runs on the summed Playlist path after groups and returns. The rack joins after this chain and before the master inserts. Version 7 saves the mixer, source key assignments and freeze references.
+
+## Record vocals and instruments
+
+1. Stop playback. Tap the red **Record** control on the transport. Choose an existing track or **+ Vocal track**. You can also arm a track from **Mixer → Channels** before opening Record. The destination is shown above Start recording.
+2. Select the system input, a built-in mic or an input Android exposes for an attached device. Tap Refresh after connecting hardware. Start with mono. Stereo requires a compatible route. The app requests 48 kHz PCM16 and prefers Android's unprocessed input when supported. Android or device firmware may still process the signal.
+3. Choose zero, one or two count-in bars. Enable the click and raise metronome volume for an audible count. The backing track plays from bar 1 after the count. Start bar sets punch-in. Set Bars to zero for manual stop or choose a fixed length to set punch-out. With multiple passes the backing range repeats. Each pass becomes a separate WAV.
+4. Use headphones. Monitoring starts off. Set a low monitor level only with a wired headset or an appropriate USB headphone output. Verify that an interface's speakers and hardware direct monitor are off first. Avoid feedback. The app blocks monitoring when it cannot identify a supported output. Pitch correction offers key, scale, strength, speed and wet amount. The pitch readout follows the detected input during tuned monitoring. The saved take stays dry.
+5. Tap **Start recording** and grant microphone access when prompted. The meter shows peak input level. Reduce gain on your interface if it reaches red. **Stop & save** ends an open take. Leaving the app or losing audio focus also requests a stop. The app does not record in the background.
+6. The last recorded pass starts active. Select a different take to mute its alternatives. **Split takes** divides a group at the midpoint of the shortest section. Select a different pass on each side to comp a performance. Return to Studio to listen, then reopen Record and select the same track to change takes. Mute or remove unwanted older clips if recording another independent session at the same location.
+7. Positive input compensation skips that many milliseconds before the first captured frame. Use a known timing reference to estimate the value for your device. This control does not remove live monitoring delay.
+8. After an interrupted save, reopen Record, arm a destination and choose **Recover** for the appropriate timestamp. The app repairs complete sample frames and places the WAVs at the stored bar in the current project. Choose the original project and tempo for correct timing.
+
+Version 8 adds a take group identifier to each clip. Stored WAVs count toward the project media limit. A portable project or WAV pack export can include your recordings. No upload service is used.

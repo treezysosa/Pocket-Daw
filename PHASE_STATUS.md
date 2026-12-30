@@ -13,7 +13,7 @@
 | 9 | Library | Offline catalog, audio hashes, search and pack validation passed |
 | 10 | Effects | 40 Playlist processors verified with fixtures and live bypass tested |
 | 11 | Mixer | Routing, inserts, declared alignment, freeze and live levels verified |
-| 12 | Recording | Pending |
+| 12 | Recording | Capture workflow and synthetic checks passed. Physical audio and USB validation pending |
 | 13 | Sample editor | Pending |
 | 14 | Performance | Pending |
 | 15 | Automation | Pending |
@@ -77,3 +77,9 @@ Android 15 x86_64 verified the limiter and live bypass through the output callba
 [Verification of 482099e](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175) passed. Native fixtures covered isolated insert chains, group summation, rack, returns, pre/post sends, pan, mute, sidechain response, meter peaks and a 300-frame alignment delay. The 30 JVM tests included mixer persistence, invalid routing rejection and sidechain remapping.
 
 Android 15 x86_64 verified a dry stereo WAV render, frozen playback through a group, metering and live gain changes. The walkthrough added a compressor and captured the channel view during playback. The local debug APK signature passed verification. [GitHub APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175/artifacts/18202001134) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52656361175/artifacts/18202616832) are available while retained. See KNOWN_ISSUES.md for hardware and routing limitations. Phase 12 recording is pending.
+
+## Phase 12 Recording
+
+[GitHub Android verification for 402b282](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085) passed. The 32 JVM tests include stereo dry PCM boundaries with two passes, punch-in, count-in, manual offset, take selection, reopening and repair of an incomplete header. Native tests verified backing range wrapping and 432 Hz to approximately 440 Hz monitoring while keeping the original samples unchanged. The local debug APK signature passed verification.
+
+On Android 15 x86_64 the walkthrough granted microphone permission to the disposable emulator, started AudioRecord, saved a take, verified the take selector, restarted the app, checked the additional track and clip and started transport. The meter showed no input level. This verifies the workflow only. Audible physical input, USB, routing, monitoring quality and latency tests remain open. [APK archive](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085/artifacts/18202263028) and [screenshots](https://github.com/treezysosa/Pocket-Daw/actions/runs/52659196085/artifacts/18203181834) are available while retained.

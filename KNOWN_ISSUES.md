@@ -4,7 +4,7 @@
 - This machine lacks /dev/kvm. Device tests must run separately. Host tests cannot establish Android audio routing, interruption behavior or latency.
 - The timing calculator uses 48 kHz when stopped and the stream rate during playback. Stop before changing tempo. Disconnect recovery and latency measurement remain pending.
 - Production signing, compatibility checks and distribution remain pending. No VST3, FLP, IAA or Audiobus support.
-- Mixer includes a separate Channels view alongside metronome and rack controls. Recording and transport loop ranges are pending. Advanced mode exposes stream diagnostics.
+- Mixer includes a separate Channels view alongside metronome and rack controls. Recording has its own loop range. Normal playback loop ranges remain pending. Advanced mode exposes stream diagnostics.
 - Layout checks used Android 15 emulator window sizes. Physical fold hinges, audio latency and interruption handling on real devices are unverified. Short landscape windows require vertical scrolling.
 - Phase 4 stores the settings the app currently edits. Phase 5 adds timeline playback for supported WAV files.
 - Limits are 64 media files and 64 MiB total per project, 1,000 projects and a 4 MiB metadata index. Import rejects files outside the supported schema. Local backups retain one previous index, so very recent changes can be lost on a crash.
@@ -50,12 +50,19 @@
 - Processing is shared across Playlist tracks. Phase 11 adds a separate channel mixer with inserts, source keys and declared latency alignment. Channel Rack playback remains dry and serves as the sidechain source. Stop before changing slot order. Stopping transport cuts tails.
 - Automation currently covers one linear ramp per slot, starting at the first beat. Recording gestures and multisegment curves remain Phase 15 work.
 - These are compact DSP implementations. Graphic EQ has two adjustable shelves and fixed mids. Reverbs use synthetic reflection networks. The limiter controls sample peaks without lookahead or true-peak detection. Tempo delay caps at 990 ms. Tape stop repeats each beat.
-- Pitch correction uses filtered zero crossings and overlapping delay windows for a single sustained tone around 65–1050 Hz. Chords, noise, consonants and unstable pitch can cause tracking errors. Pitch effects introduce latency and may color the sound. Microphone monitoring, scale selection and formant preservation are unavailable.
+- Pitch correction uses filtered zero crossings and overlapping delay windows for a single sustained tone around 65–1050 Hz. Chords, noise, consonants and unstable pitch can cause tracking errors. Pitch effects introduce latency and may color the sound. The recording monitor adds scale selection. Formant preservation remains unavailable.
 - No physical Android device, sustained eight-effect stress test or critical listening review has been completed. Start with low playback volume, especially for resonant, nonlinear or feedback processors.
 
 ## Phase 11 mixer
 
-- Routing is feed-forward with four groups and two parallel returns. The combined Channel Rack has a master-bound strip. Its four internal buses retain level and pan. The metronome bypasses the master. Record arming, physical inputs and monitoring await Phase 12.
+- Routing is feed-forward with four groups and two parallel returns. The combined Channel Rack has a master-bound strip. Its four internal buses retain level and pan. The metronome bypasses the master. The recording panel handles input setup for one armed track.
 - Latency compensation accepts declared values from 0 to 4096 frames per source. Hardware latency measurement, variable pitch window compensation and automatic plugin reporting remain unverified. No external plugins are hosted.
 - Dry WAV export and freeze use the existing 64 MiB limit, approximately 5 minutes 49 seconds at 48 kHz stereo PCM16. Freezes also need space within the project media budget. Samples are clipped to PCM full scale. Wet stems and batch export remain Phase 18 work.
 - Playback prepares muted and non-soloed sources for live switching and sidechains. They must have valid media and count toward voice and memory limits. Physical phone performance, touch ergonomics and high-load dropout behavior remain unverified.
+
+## Phase 12 recording
+
+- Recording targets one mono or stereo input and one Playlist track per session. Multitrack overdubs are supported in successive sessions. No simultaneous independent multichannel capture, Bluetooth monitoring or background recording. USB discovery and routing depend on the Android audio driver. Physical devices and interfaces have not been validated.
+- Takes are limited to 64 MiB of total project media and 64 project files. An empty project holds about 11 min 39 s mono or 5 min 49 s stereo. Keep free disk space for temporary and project copies. Recovery requires intact local take data and format metadata.
+- Input timing is anchored to the output frame counter with manual compensation from 0 to 500 ms. Physical round-trip latency and long-term clock drift are unmeasured. Loop boundaries use bar positions. Sustained synth voices and effect tails can differ across passes.
+- The correction monitor is intended for a single sustained voice. Harmonic layering, detailed formant control and automatic latency calibration remain pending. Speaker monitoring is disabled. Android policy, route changes and device limitations may silence capture or disable monitoring. A USB output may still feed speakers. Verify hardware routing before enabling monitoring.

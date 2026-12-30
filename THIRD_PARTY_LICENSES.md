@@ -20,3 +20,5 @@ The 950 Prism configurations are defined in engine/src/main/kotlin/studio/pocket
 Phase 10 adds original C++ DSP, Kotlin control models and generated test signals. No new runtime libraries, impulse responses, recordings, third-party plugins or preset packs are included.
 
 Phase 11 uses original mixer, routing, delay alignment and PCM WAV writer code. It adds no external runtime assets, plugins or library dependencies.
+
+Phase 12 uses Android AudioRecord, the existing Oboe dependency, original monitoring and take management code, and programmatically generated test tones. No new external recordings, codecs or libraries are bundled.
