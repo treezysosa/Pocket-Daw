@@ -7,6 +7,7 @@
 #include "mixer.hpp"
 #include "capture.hpp"
 #include "live.hpp"
+#include "master.hpp"
 #include <fstream>
 #include <mutex>
 
@@ -26,6 +27,7 @@ pocket::Song& staging() { return previewMode ? previewStage : transportStage; }
 pocket::RackPlayer rack;
 std::array<std::atomic<uint64_t>,8> settings{};
 pocket::mix::Mixer console;
+pocket::MasterTap masterTap;
 class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
@@ -61,7 +63,11 @@ public:
                     inserts[j].process(bus.data(),key.data(),n,local,p);
                 }
                 live.render(bus.data(),n,song.waves);
+                const int mode=masterTap.flags.load();
+                console.bypassMaster=mode&2;
                 console.finish(n,local);
+                const auto* ref=song.reference>=0?&song.waves[song.reference]:nullptr;
+                masterTap.process(bus.data(),n,outputRate,local,ref,mode);
                 for(int i=0;i<2*n;++i) {
                     float& v=samples[2*offset+i];
                     v=std::clamp(v+bus[i],-1.f,1.f);
@@ -118,6 +124,7 @@ public:
         const int rate = stream->getSampleRate();
         outputRate = rate;
         live.reset(rate);
+        masterTap.reset();
         tempo = bpm;
         callbacks.store(0);
         peak.store(0);
@@ -450,4 +457,24 @@ Java_studio_pocket_NativeEngine_scanModules(JNIEnv* env,jobject) {
         env->DeleteLocalRef(entry);
     }
     return result;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_reference(JNIEnv*,jobject,jint index) {
+    std::lock_guard<std::mutex> lock(stagingLock);
+    if(index>=0 && index<int(staging().waves.size())) staging().reference=index;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_studio_pocket_NativeEngine_masterMode(JNIEnv*,jobject,jint mode) {
+    masterTap.flags.store(mode&31);
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_masterRead(JNIEnv* env,jobject,jfloatArray dst) {
+    if(!dst) return masterTap.drops.load();
+    const int length=env->GetArrayLength(dst);
+    auto* data=env->GetFloatArrayElements(dst,nullptr);
+    if(!data) return 0;
+    const int n=masterTap.read(data,length&~1);
+    env->ReleaseFloatArrayElements(dst,data,0);
+    return n;
 }

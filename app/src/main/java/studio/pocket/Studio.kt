@@ -169,6 +169,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             var showFx by rememberSaveable { mutableStateOf(false) }
                             var console by rememberSaveable { mutableStateOf(false) }
                             var automation by rememberSaveable { mutableStateOf(false) }
+                            var mastering by rememberSaveable { mutableStateOf(false) }
+                            if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
                             if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
                             if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
                             Tools {
@@ -176,6 +178,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                 Tool("Effects") { showFx = true }
                                 Tool("Channels") { console=true }
                                 Tool("Automation") { automation=true }
+                                Tool("Mastering") { mastering=true }
                             }
                             Block {
                                 Label("METRONOME   /   STEREO")

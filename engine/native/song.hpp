@@ -17,6 +17,7 @@ struct Region {
 };
 
 struct Song {
+    int reference=-1;
     Automation automation;
     Envelope tempoLane{71,57,{}};
     TempoMap timeline;

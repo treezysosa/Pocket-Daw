@@ -44,7 +44,7 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 }
 
 // Build a complete snapshot off the callback thread. Media is shared between duplicate clips.
-fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = null): Map<String,Int> {
+fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = null, reference:String?=null): Map<String,Int> {
     NativeEngine.clearSong()
     if (!preview) p.arrangement.rack.publish()
     if (!preview) p.arrangement.effects.publish()
@@ -57,6 +57,7 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = nu
                 NativeEngine.wave(file.path, w.offset, w.bytes, w.channels, w.rate)
                     .also { check(it >= 0) { "Cannot load ${asset.name}" } }
             }
+    reference?.let { NativeEngine.reference(load(it)) }
     live?.zones?.forEach { z ->
         if (z.sample.isNotEmpty()) load(z.sample)
         else if (live.kind==Instrument.ATLAS || live.kind==Instrument.MOSAIC)

@@ -27,9 +27,12 @@ struct Strip {
         processors.resize(n);
         for(size_t i=0;i<n;++i) processors[i].prepare(hz,tempo,(slots[i].load()&255)>=17);
     }
-    void run(const Values& values,Buffer& data,const Buffer& key,int frames,int64_t first) {
-        for(size_t i=0;i<processors.size();++i)
-            processors[i].process(data.data(),key.data(),frames,first,values.effect(slots[i].load(),9+3*i));
+    void run(const Values& values,Buffer& data,const Buffer& key,int frames,int64_t first,bool bypass) {
+        for(size_t i=0;i<processors.size();++i) {
+            auto p=values.effect(slots[i].load(),9+3*i);
+            if(bypass) p.enabled=0;
+            processors[i].process(data.data(),key.data(),frames,first,p);
+        }
     }
 };
 
@@ -42,6 +45,7 @@ public:
     std::array<Buffer,count> audio{};
     const Automation* automation=nullptr;
     Values defaults;
+    bool bypassMaster=false;
     void reset() {
         automation=nullptr;
         for(auto& s:strips) {
@@ -64,7 +68,7 @@ public:
         int dest=w>>24&255, key=w>>48&255;
         if(dest<groups || dest>=returns || id>=groups) dest=master;
         const auto& values=automation?automation->channels[id]:defaults;
-        s.run(values,data,key<groups?raw[key]:dryRack,n,first);
+        s.run(values,data,key<groups?raw[key]:dryRack,n,first,id==master && bypassMaster);
         if(!s.alignment.empty()) {
             for(int i=0;i<2*n;++i) {
                 std::swap(data[i],s.alignment[s.cursor]);

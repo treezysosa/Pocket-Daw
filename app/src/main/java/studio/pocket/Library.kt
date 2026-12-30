@@ -115,10 +115,12 @@ class Library(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    var reference by mutableStateOf<String?>(null)
     fun preparePlayback(done: () -> Unit) {
         val session=performance
         val snapshot=if(session?.backing==false) current.copy(arrangement=SongLayout()) else current
-        background({ store.prepare(snapshot,live=session?.patch) }) { session?.sources=it; done() }
+        val comparison=reference
+        background({ store.prepare(snapshot,live=session?.patch,reference=comparison) }) { session?.sources=it; done() }
     }
 
     fun waveLength(asset: Asset, done: (Int) -> Unit) {

@@ -8,6 +8,37 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 
 class BridgeTest {
+    @Test fun liveMasterSignal() {
+        NativeEngine.clearSong()
+        NativeEngine.configure(4,0)
+        NativeEngine.tone(0,96000,69,127,0,0,0,10000,0,false,0)
+        NativeEngine.finishLane(0)
+        NativeEngine.masterMode(1)
+        try {
+            val rate=NativeEngine.start(120)
+            check(rate>0)
+            val buffer=FloatArray(131072)
+            var n=0
+            for(i in 0 until 250) {
+                if(NativeEngine.position()>=rate/5) {
+                    n=NativeEngine.masterRead(buffer)
+                    if(n>=16384) break
+                }
+                Thread.sleep(10)
+            }
+            check(n>=16384)
+            val meter=Analyzer(rate)
+            meter.feed(buffer,n)
+            val r=meter.read(8192)
+            assertEquals(440.0,r.hz,1.0)
+            assertEquals(1.0,r.correlation,.001)
+            assertEquals(decibels(.26),r.maximum,.2)
+        } finally {
+            NativeEngine.masterMode(0)
+            NativeEngine.stop()
+        }
+    }
+
     @Test fun bundledPluginsAndPrivateAudioShare() {
         val modules=verifyModules(NativeEngine.scanModules())
         assertEquals(moduleCatalog,modules)
