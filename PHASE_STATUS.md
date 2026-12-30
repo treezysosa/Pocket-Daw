@@ -140,3 +140,19 @@ See [release guide](RELEASE.md) and [physical qualification plan](HARDWARE.md). 
 ## Phase 21 navigation and project shortcuts
 
 [GitHub verification for 56c52c8](https://github.com/treezysosa/Pocket-Daw/actions/runs/52850332939) passed on Android 10 and 15 x86_64 emulators. The walkthrough checked all five destinations, creating an empty piano clip via Add track, undoing that addition, editing BPM, changing layouts, resuming projects and exercising existing editors. The project format stays at schema 11. The build also passed 54 JVM tests, native and sanitizer suites, package checks and bundletool validation. Local release lint reported 0 errors and 11 warnings. No new performance claims or physical-device certifications.
+
+## Phase 22 audio performance
+
+[GitHub verification for 4a63e36](https://github.com/treezysosa/Pocket-Daw/actions/runs/52854868299) passed the Android 10 smoke test, Android 15 instrumentation and UI checks, native suite and sanitizers. Local tests included 57 JVM tests and release lint with 0 errors and 11 warnings. The Android 15 emulator displayed 1,920 frames at 48 kHz in Responsive mode with a 960-frame burst. The snapshot recorded zero underruns. This observation is specific to that virtual device.
+
+Run tests/compare-mixer.sh in a Linux checkout with Phase 21 history. The benchmark uses g++ -O2 with FP contraction disabled, 128-frame blocks at 48 kHz and 1,300 timed blocks after 100 warmups. Results below are median wall times in microseconds for mixer sum and finish on this host.
+
+| Workload | Phase 21 | Phase 22 |
+|---|---:|---:|
+| 3 steady tracks | 9.419 | 3.549 |
+| 16 steady tracks | 21.270 | 8.021 |
+| 64 steady tracks | 65.213 | 24.942 |
+| 16 changing faders | 21.240 | 13.438 |
+| 16 routed tracks | 37.117 | 26.581 |
+
+A second pass compared 120 variable-length blocks per scenario. The emitted PCM, selected stems and meters matched byte for byte across the fixtures. Physical hardware performance and sustained underrun reduction remain unverified.
