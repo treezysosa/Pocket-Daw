@@ -80,6 +80,18 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
                 containerColor=Color(0xFFFF647C),contentColor=Color.Black)) { Text("Start recording") }
             Text("Dry WAV · 48 kHz · 16-bit. Recording stops when you leave the app.")
         }
+        val pendingTakes by produceState<List<PendingAudio>>(emptyList(),library.busy) {
+            value=if(library.busy) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                pendingAudio(context.filesDir)
+            }
+        }
+        pendingTakes.forEach { source ->
+            Block {
+                Text("Unsaved takes · ${java.util.Date(source.folder.lastModified())}")
+                Text("Recover to the armed track at bar ${source.startBar+1}.")
+                Tool("Recover",track!=null) { library.recoverTake(source,row) }
+            }
+        }
         if(track!=null && track.clips.any { it.takeGroup!=0L }) Block {
             Label("TAKES · SELECT TO KEEP")
             track.clips.indices.filter { track.clips[it].takeGroup!=0L }.groupBy {
@@ -173,12 +185,14 @@ private fun RecordSlider(label: String,value: Int,max: Int=100,set: (Int)->Unit)
 internal fun RecordingProgress(session: RecordingSession) {
     var frame by remember { mutableLongStateOf(0L) }
     var level by remember { mutableIntStateOf(0) }
+    var hz by remember { mutableFloatStateOf(0f) }
     var status by remember { mutableStateOf("") }
     var warning by remember { mutableStateOf("") }
     LaunchedEffect(session) {
         while(true) {
             frame=session.elapsed
             level=session.peak
+            hz=session.hz
             status=session.status
             warning=session.warning
             delay(65)
@@ -194,6 +208,10 @@ internal fun RecordingProgress(session: RecordingSession) {
             LinearProgressIndicator(progress={ ((db+60)/60).coerceIn(0f,1f) },
                 color=if(db> -1) Color.Red else Mint,modifier=Modifier.fillMaxWidth())
             Text(if(level==0) "No input level" else "${db.roundToInt()} dBFS")
+            if(hz>0) {
+                val note=(69+12*log2(hz/440f)).roundToInt().coerceIn(0,127)
+                Text("Input · ${pitchLabel(note)}   ${hz.roundToInt()} Hz",color=Mint)
+            }
             if(warning.isNotBlank()) Text(warning)
         }
     },confirmButton={ Button({ session.stopping=true }) { Text("Stop & save") } })

@@ -64,14 +64,7 @@ class TakeWriter(private val folder: File, val plan: TakePlan, private val budge
         val stream=file ?: return
         file=null
         stream.use {
-            val size=(it.length()-44).toInt()
-            val header=ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-            val c=plan.channels
-            header.put("RIFF".toByteArray()).putInt(size+36).put("WAVEfmt ".toByteArray()).putInt(16)
-                .putShort(1).putShort(c.toShort()).putInt(48000).putInt(96000*c)
-                .putShort((2*c).toShort()).putShort(16).put("data".toByteArray()).putInt(size)
-            it.seek(0)
-            it.write(header.array())
+            finishWave(it,plan.channels)
             it.fd.sync()
         }
     }
@@ -111,3 +104,36 @@ fun Track.chooseTake(index: Int): Track {
         if(c.takeGroup==clip.takeGroup && c.start==clip.start) c.copy(muted=i!=index) else c
     },frozen="")
 }
+
+// An interrupted capture may have a placeholder header. Recover complete frames only.
+fun finishWave(file: RandomAccessFile, channels: Int) {
+    require(channels in 1..2 && file.length() in 44L..67108864L)
+    val size=(file.length()-44).toInt()/(2*channels)*(2*channels)
+    file.setLength(size+44L)
+    val header=ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+    header.put("RIFF".toByteArray()).putInt(size+36).put("WAVEfmt ".toByteArray()).putInt(16)
+        .putShort(1).putShort(channels.toShort()).putInt(48000).putInt(96000*channels)
+        .putShort((2*channels).toShort()).putShort(16).put("data".toByteArray()).putInt(size)
+    file.seek(0)
+    file.write(header.array())
+}
+
+data class PendingAudio(val folder: File, val channels: Int, val startBar: Int) {
+    val files get()=folder.listFiles().orEmpty().filter {
+        it.name.startsWith("take-") && it.extension=="wav" && it.length()>=44+channels*2L
+    }.sortedBy { it.name }
+    fun recover(store: ProjectStore,p: Project,row: Int): Project {
+        val takes=files
+        takes.forEach { f -> RandomAccessFile(f,"rw").use { finishWave(it,channels) } }
+        return store.addTakes(p,row,TakePlan(p.bpm,p.beats,channels,0,startBar,0,1,0),takes)
+    }
+}
+
+fun pendingAudio(root: File): List<PendingAudio> = root.listFiles().orEmpty()
+    .filter { it.isDirectory && it.name.startsWith("record-") }.mapNotNull { dir ->
+        runCatching {
+            val (channels,start)=File(dir,"format").readText().split(",").map(String::toInt)
+            require(channels in 1..2 && start in 0..255)
+            PendingAudio(dir,channels,start).takeIf { it.files.isNotEmpty() }
+        }.getOrNull()
+    }

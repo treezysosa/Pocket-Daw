@@ -257,7 +257,7 @@ try:
     find("Start recording")
     capture("recording")
     # Only exercise AudioRecord on the disposable CI emulator.
-    if adb("shell", "getprop", "ro.kernel.qemu").strip() == b"1":
+    if any(adb("shell", "getprop", key).strip() == b"1" for key in ("ro.kernel.qemu", "ro.boot.qemu")):
         adb("shell", "pm", "grant", "studio.pocket.daw", "android.permission.RECORD_AUDIO")
         tap("Start recording")
         time.sleep(3)

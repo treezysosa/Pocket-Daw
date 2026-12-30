@@ -363,10 +363,11 @@ Java_studio_pocket_NativeEngine_recordOutput(JNIEnv*,jobject,jint bpm,jlong lead
     return output.start(bpm,{lead,punch,length},mask);
 }
 
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jfloat JNICALL
 Java_studio_pocket_NativeEngine_monitor(JNIEnv* env,jobject,jshortArray pcm,jint count,jint channels,jlong patch,jint level) {
-    if(count<1 || count>1024 || count>env->GetArrayLength(pcm) || channels<1 || channels>2) return;
+    if(count<1 || count>1024 || count>env->GetArrayLength(pcm) || channels<1 || channels>2) return 0;
     std::array<jshort,1024> input;
     env->GetShortArrayRegion(pcm,0,count,input.data());
     output.monitor.push(input.data(),count/channels,channels,patch,level);
+    return patch ? output.monitor.tune.detectedHz() : 0;
 }

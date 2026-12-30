@@ -211,6 +211,7 @@ class Processor {
         return y;
     }
 public:
+    float detectedHz() const { return period>rate/60 ? 0.f : fundamental; }
     void scale(int mask) { scaleMask=mask&4095; }
     void prepare(int hz,int tempo,bool history=true) {
         rate=float(hz); bpm=float(tempo); id=0;

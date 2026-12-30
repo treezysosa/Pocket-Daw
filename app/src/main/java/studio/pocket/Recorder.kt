@@ -26,6 +26,7 @@ private fun AudioManager.safeMonitor(id: Int)=getDevices(AudioManager.GET_DEVICE
 class RecordingSession(val options: RecordOptions) {
     @Volatile var stopping=false
     @Volatile var peak=0
+    @Volatile var hz=0f
     @Volatile var elapsed=0L
     @Volatile var status="Preparing audio"
     @Volatile var warning=""
@@ -45,6 +46,7 @@ class RecordingSession(val options: RecordOptions) {
         }
         val dir=Files.createTempDirectory(context.filesDir.toPath(),"record-").toFile()
         folder=dir
+        File(dir,"format").writeText("${plan.channels},${plan.startBar}")
         val writer=TakeWriter(dir,plan,capacity)
         val mask=if(plan.channels==1) AudioFormat.CHANNEL_IN_MONO else AudioFormat.CHANNEL_IN_STEREO
         val minimum=AudioRecord.getMinBufferSize(48000,mask,AudioFormat.ENCODING_PCM_16BIT)
@@ -143,7 +145,7 @@ class RecordingSession(val options: RecordOptions) {
             var level=0
             for(i in 0 until n) level=maxOf(level,abs(pcm[i].toInt()))
             peak=maxOf(level,peak*96/100)
-            if(monitoring) NativeEngine.monitor(pcm,n,plan.channels,options.tuning,options.monitor)
+            if(monitoring) hz=NativeEngine.monitor(pcm,n,plan.channels,options.tuning,options.monitor)
             writer.append(pcm,n,frame)
             frame+=frames
             elapsed=frame

@@ -34,4 +34,20 @@ class RecordingTest {
             assertFails { TakeWriter(root,plan,1000) }
         } finally { root.deleteRecursively() }
     }
+    @Test fun recoverInterruptedHeader() {
+        val root=Files.createTempDirectory("recovery").toFile()
+        try {
+            val dir=java.io.File(root,"record-interrupted")
+            dir.mkdirs()
+            java.io.File(dir,"format").writeText("1,3")
+            val wav=java.io.File(dir,"take-1.wav")
+            wav.writeBytes(ByteArray(44)+byteArrayOf(10,25,55,43,64))
+            val store=ProjectStore(root)
+            val resumed=pendingAudio(root).single().recover(store,Project(),0)
+            val file=store.mediaFile(resumed.assets.single())
+            assertEquals(4,Wave.inspect(file).bytes)
+            assertEquals(listOf<Byte>(10,25,55,43),file.readBytes().drop(44))
+            assertEquals(48,resumed.arrangement.tracks.first().clips.single().start)
+        } finally { root.deleteRecursively() }
+    }
 }

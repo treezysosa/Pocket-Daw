@@ -27,6 +27,9 @@ class Library(app: Application) : AndroidViewModel(app) {
     var recording by mutableStateOf<RecordingSession?>(null)
         private set
     var arm by mutableIntStateOf(-1)
+    fun recoverTake(source: PendingAudio,row: Int) = transaction("Takes recovered.",source.folder) { old ->
+        listOf(source.recover(store,old.first(),row))+old.drop(1)
+    }
     fun record(options: RecordOptions) {
         if (busy || recording!=null) return
         val session=RecordingSession(options)
@@ -157,7 +160,7 @@ class Library(app: Application) : AndroidViewModel(app) {
     }
 
     // Serialize operations with autosaves, and publish changes only after committing.
-    private fun transaction(success: String, change: (List<Project>) -> List<Project>) {
+    private fun transaction(success: String, recoveredFolder: File?=null, change: (List<Project>) -> List<Project>) {
         if (busy) return
         busy = true
         pending?.cancel()
@@ -172,6 +175,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                         if (recording!=null) recording?.status="Saving takes"
                         if (before.isNotEmpty()) store.save(result)
                         recording?.folder?.deleteRecursively()
+                        recoveredFolder?.deleteRecursively()
                         result to result.first().assets.filterNot(store::available).toSet()
                     }
                 }
@@ -191,7 +195,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 message = "Project operation failed. " + (e.message ?: "Check storage and file format.")
-                if(recording?.folder?.listFiles()?.isNotEmpty()==true) message+=" Take files retained in app storage."
+                if(recording?.folder?.listFiles()?.any { it.extension=="wav" }==true) message+=" Open Recording and select Recover on the destination track."
             } finally {
                 recording=null
                 busy = false

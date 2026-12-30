@@ -23,6 +23,7 @@ int main() {
         auto before=dry;
         m.push(dry.data(),480,1,40ULL|100ULL<<8|80ULL<<16|100ULL<<24|1ULL<<32,100);
         assert(before==dry);
+        if(n>60) assert(std::abs(m.tune.detectedHz()-432)<2);
         speaker.fill(0);
         m.add(speaker.data(),480);
         for(int i=0;i<480;++i) result.push_back(speaker[i*2]);
