@@ -67,3 +67,7 @@ The tab drawings and arrangement preview are original Compose geometry. Header a
 ## Phase 22 audio performance
 
 The mixer changes, playback policy and benchmark fixtures are original project code. The telemetry uses the C++ standard library and the existing Oboe dependency. No additional libraries or sound assets were introduced.
+
+## Phase 23 sample memory
+
+The PCM reader, waveform analysis changes and benchmark are original project code. They use the existing C++ runtime, platform file APIs and Android LruCache. No new dependencies or third-party samples were added.

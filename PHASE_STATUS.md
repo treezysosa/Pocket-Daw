@@ -24,6 +24,7 @@
 | 20 | Release | Internal candidate 0.2.0-rc1. Physical qualification and owner signing open |
 | 21 | Navigation | Five studio destinations, project dashboard and quick-add workflows |
 | 22 | Audio performance | Optimized mixer, adaptive playback options and callback diagnostics. Hardware measurements open |
+| 23 | Sample memory | Bounded WAV streaming and cached waveform analysis. Physical device testing open |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -156,3 +157,11 @@ Run tests/compare-mixer.sh in a Linux checkout with Phase 21 history. The benchm
 | 16 routed tracks | 37.117 | 26.581 |
 
 A second pass compared 120 variable-length blocks per scenario. The emitted PCM, selected stems and meters matched byte for byte across the fixtures. Physical hardware performance and sustained underrun reduction remain unverified.
+
+## Phase 23 sample memory
+
+Run tests/stream-memory.sh on Linux. For a synthetic 48 MiB stereo PCM file the resident reader allocated 50,331,648 bytes and the four-page reader allocated 262,160 bytes, a 99.48% reduction in sample buffers. Peak RSS in separate host runs was 50,688 KiB and 1,664 KiB respectively. These measurements apply to the isolated test. Android application memory includes additional allocations and system caches.
+
+Native tests compared live and offline output to resident audio for mono and stereo, forward and reverse loops, fades and rate conversion. Local Gradle tests, Android builds, release packaging and bundle validation passed.
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52870272403) passed both emulator runs and the automated build checks. Physical device validation remains open.

@@ -90,3 +90,7 @@ Use Home, Create, Arrange, Mix and Record on the phone bar and tablet rail. Keep
 ## Phase 22 audio performance
 
 Profile static, automated and routed mixers against Phase 21 using tests/compare-mixer.sh. Keep the original insert, sidechain, alignment, automation and stem paths. Verify output parity with nonuniform block lengths and regression-test tiny smoothing residuals. Keep playback tuning optional and separate from recording. Evaluate real latency and thermal behavior with physical hardware before claiming device improvements. Phase 23 covers memory management and sample streaming.
+
+## Phase 23 sample memory
+
+Prime four pages per live reader before starting audio. Refill on a background worker and keep file reads outside the callback. Use a single page per offline reader. Check exact output against resident playback, including looping, reverse and rate conversion. Test stalled reads, restart, truncation and export. Measure buffer storage separately from process memory. Follow with simpler instrument and effect controls in Phase 24.

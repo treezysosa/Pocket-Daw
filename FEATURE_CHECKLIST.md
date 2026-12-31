@@ -62,3 +62,10 @@
 - [x] Exercise the responsive and stable policies with unavailable counters, repeated readings, counter reset and capacity limits.
 - [x] Expose measured callback timing, active buffer size, burst and driver underruns.
 - [ ] Measure touch-to-audio latency, actual dropout reduction, CPU load and battery life on physical ARM64 devices.
+
+## Phase 23 sample memory
+
+- [x] Automatic WAV streaming for eligible arrangement playback, bounce and mix export
+- [x] Playback diagnostics for streaming clips, late pages and sample memory
+- [x] Chunked waveform analysis with a bounded cache keyed by content
+- [ ] Measure memory pressure and dropouts on physical low-memory Android devices

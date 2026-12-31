@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha2 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha3 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -241,3 +241,9 @@ With playback stopped, open the gear → **Playback settings**. The preference s
 Responsive and Stable check the output underrun counter twice a second on the main thread. Each check with new underruns requests one additional burst, limited by the open stream's capacity. The device can clamp or decline requests. Restart playback to retry the original preference. Recording and offline export keep their own configurations.
 
 The buffer duration is frames divided by sample rate. Touch processing, audio routing, Bluetooth, the hardware converter and input monitoring can add delay. Callback load estimates how much of the time available for each audio block was spent inside the callback, including scheduling interruptions. Over-budget counts individual callbacks whose elapsed time exceeded the block duration. Underruns come from the audio driver and can be unavailable. Compare the counts during the same part of the song on the same output.
+
+## Long WAV clips
+
+Press Play as usual. Open Settings → Playback settings during playback to see streaming clips, late pages and PCM buffer usage. A late page can cause a silent gap. Try bouncing a complex arrangement or reducing simultaneous clips. Offline export reads the required audio before rendering and reports a read failure.
+
+Playback, bounce and mix export automatically stream eligible WAV files with at least 1 MiB of PCM per reader and up to eight uses per source. Clips with source offsets, sounds shared with sampler zones and other random-access sources can stay in memory. Project and editor size limits still apply.

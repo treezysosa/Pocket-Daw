@@ -130,3 +130,7 @@
 - Buffer resizing and underrun counts depend on the connected Android output. If either is unavailable the app keeps the current size. No fixed round-trip latency, CPU percentage or battery improvement has been established.
 - Playback preferences apply to the transport and performance keyboard. Recording retains its dedicated output path. The callback timing value includes scheduling delays and averages about a quarter second. Its over-budget counter resets when a stream starts.
 - The mixer comparison measures only the C++ sum and finish operations. Dense instruments, effects, recording and UI work can dominate the full session. Smoothing state approaching zero below 1e-30 is cleared at block boundaries. This deliberately changes extremely small residuals on long fades.
+
+## Phase 23 sample memory
+
+The project media limit remains 64 MiB and the sample editor limit remains 8 MiB. Short clips, recording backing tracks and some shared or offset sources still use resident audio. Slow storage can exhaust read-ahead. The callback emits silence for missed samples and resumes at the current position. Check late pages in Playback settings. Device memory pressure, battery impact and sustained performance on slow storage still need physical testing.
