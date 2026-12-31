@@ -51,6 +51,24 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
     var scroll by rememberSaveable { mutableFloatStateOf(0f) }
     var dialog by rememberSaveable { mutableStateOf("") }
     var copied by remember { mutableStateOf<Clip?>(null) }
+    var multi by remember { mutableStateOf(false) }
+    var picks by remember(a.tracks) { mutableStateOf(emptySet<ClipRef>()) }
+    val waves=remember(p.id,p.assets,library.missing) { mutableStateMapOf<String,SampleMap>() }
+    val sources=remember(a.tracks) { a.tracks.flatMap { it.clips }.map { it.source }.filter { it.isNotEmpty() }.toSet() }
+    LaunchedEffect(sources,waves,p.assets,library.missing) {
+        for(asset in p.assets) {
+            if(asset.hash !in sources || asset.hash in waves || asset in library.missing) continue
+            try { waves[asset.hash]=library.analyze(asset) }
+            catch(e:kotlinx.coroutines.CancellationException) { throw e }
+            catch(_:java.io.IOException) { /* Keep the filename visible for unavailable media. */ }
+            catch(_:IllegalArgumentException) { /* Unsupported media has no preview. */ }
+        }
+    }
+    fun editGroup(edit:GroupEdit,delta:Int=0) {
+        val next=a.editClips(picks,edit,delta)
+        if(next==null) library.message="Selection exceeds the timeline or clip limit."
+        else { library.arrange(next); multi=false; selected=-1; picks=emptySet() }
+    }
     val r = row.coerceIn(a.tracks.indices)
     val t = a.tracks[r]
     val c = t.clips.getOrNull(selected)
@@ -89,12 +107,17 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
         TextButton({
             if (c == null) add(Clip(cursor, bar, steps = 0, notes = emptyList()))
             roll = true
-        }, enabled = !open && (if (c == null) canAdd && cursor <= END - bar else
+        }, enabled = !multi && !open && (if (c == null) canAdd && cursor <= END - bar else
             c.source.isEmpty() && (c.notes != null || c.length <= NOTE_LIMIT))) { Text("Piano roll") }
-        TextButton({ library.history(true); selected = -1 }, enabled = !open && library.canUndo) { Text("Undo") }
-        TextButton({ library.history(false); selected = -1 }, enabled = !open && library.canRedo) { Text("Redo") }
+        TextButton({ library.history(true); selected = -1; multi=false; picks=emptySet() }, enabled = !open && library.canUndo) { Text("Undo") }
+        TextButton({ library.history(false); selected = -1; multi=false; picks=emptySet() }, enabled = !open && library.canRedo) { Text("Redo") }
     }
-    if (!open) Tools {
+    if (!open && multi) Tools {
+        Tool("Done (${picks.size})") { multi=false; picks=emptySet() }
+        Tool("Select lane") { picks=picks+t.clips.indices.map { ClipRef(r,it) } }
+        Tool("Select all clips") { picks=a.tracks.flatMapIndexed { i,tr -> tr.clips.indices.map { ClipRef(i,it) } }.toSet() }
+        Tool("Clear") { picks=emptySet() }
+    } else if (!open) Tools {
         Tool("+ Pattern", canAdd && cursor <= END - bar) { dialog = "Pattern" }
         Tool("Instruments") { instruments = true }
         Tool("+ Audio", canAdd) { dialog = "Audio" }
@@ -104,27 +127,65 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
             select(n, -1, cursor)
         }
         Tool("Marker", a.markers.size < 512 || cursor in a.markers) { dialog = "Marker" }
+        Tool("Select clips") {
+            multi=true
+            picks=if(c!=null) setOf(ClipRef(r,selected)) else emptySet()
+            selected=-1
+        }
     } else Text("Stop playback to edit the arrangement.", color = Mint)
 
-    Timeline(p, r, selected, cursor, snap, zoom, scroll, open, beat,
+    Timeline(p, r, selected, cursor, snap, zoom, scroll, open, beat, waves, multi, picks,
+        { delta -> if(c!=null) update(c.resizeBy(delta)) },
         { scroll = it.coerceIn(0f, maxTime.toFloat()) }, { zoom = it.coerceIn(5f, 42f) },
-        ::select) { lane, index, target, at ->
+        { lane,index,time ->
+            if(!open) {
+                if(multi) {
+                    select(lane,-1,time)
+                    if(index>=0) {
+                        val ref=ClipRef(lane,index)
+                        picks=if(ref in picks) picks-ref else picks+ref
+                    }
+                } else select(lane,index,time)
+            }
+        }) { lane, index, target, at ->
         val next = a.move(lane, index, target, at)
         library.arrange(next)
         val moved = if (lane == target) index else next.tracks[target].clips.lastIndex
         select(target, moved, next.tracks[target].clips[moved].start)
     }
+    if(multi && !open) Tools {
+        Tool("Duplicate group",picks.isNotEmpty()) { editGroup(GroupEdit.DUPLICATE) }
+        Tool("← Move",picks.isNotEmpty()) { editGroup(GroupEdit.MOVE,-snap) }
+        Tool("Move →",picks.isNotEmpty()) { editGroup(GroupEdit.MOVE,snap) }
+        Tool(if(picks.any { !a.tracks[it.row].clips[it.index].muted }) "Mute group" else "Unmute group",
+            picks.isNotEmpty()) { editGroup(GroupEdit.MUTE) }
+        Tool("Delete group",picks.isNotEmpty()) { editGroup(GroupEdit.DELETE) }
+    }
+    fun zoomAtCursor(next:Float) {
+        scroll=(cursor-(cursor-scroll)*zoom/next).coerceIn(0f,maxTime.toFloat())
+        zoom=next
+    }
     Tools {
         Tool("Snap 1/${16 / snap}") { snap = when (snap) { 4 -> 2; 2 -> 1; else -> 4 } }
-        Tool("Zoom −", zoom > 5f) { zoom = max(5f, zoom / 1.5f) }
-        Tool("Zoom +", zoom < 42f) { zoom = min(42f, zoom * 1.5f) }
+        Tool("Zoom −", zoom > 5f) { zoomAtCursor(max(5f, zoom / 1.5f)) }
+        Tool("Zoom +", zoom < 42f) { zoomAtCursor(min(42f, zoom * 1.5f)) }
         Tool("Start") { scroll = 0f; cursor = 0 }
+        Tool("Prev bar",cursor>0) {
+            cursor=max(0,cursor-bar)
+            scroll=cursor.toFloat()
+        }
         Tool("Next bar", cursor <= END - 1 - bar) {
             cursor += bar
             scroll = cursor.toFloat()
         }
     }
-    if (!open) {
+    if(!open && a.markers.isNotEmpty()) Tools {
+        a.markers.toSortedMap().forEach { (at,name) ->
+            Tool("$name · ${at/bar+1}") { cursor=at; scroll=at.toFloat() }
+        }
+    }
+    if (!open && multi) Text("Tap clips across lanes. Group moves use the snap setting. Duplicate preserves spacing.")
+    if (!open && !multi) {
         Label("${t.name}   /   BAR ${cursor / bar + 1}   ·   STEP ${cursor % bar + 1}")
         if (c != null) {
             Tools {
@@ -166,7 +227,7 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
             }
             Tool("Marker", a.markers.size < 512 || cursor in a.markers) { dialog = "Marker" }
         }
-        Text("Tap a lane to place the cursor. Hold and drag a clip to move it. Swipe the grid to scroll or pinch to zoom.",
+        Text("Tap a lane to place the cursor. Hold and drag a clip to move it or its selected right edge to resize. Swipe the grid to scroll or pinch to zoom.",
             color = Mist, fontSize = 13.sp)
     }
     val close = { dialog = "" }
@@ -303,7 +364,8 @@ private fun TrackDialog(a: SongLayout, r: Int, close: () -> Unit, apply: (SongLa
 @Composable
 private fun Timeline(
     project: Project, lane: Int, index: Int, cursor: Int, snap: Int, zoom: Float, scroll: Float,
-    open: Boolean, beat: Double, pan: (Float) -> Unit, scale: (Float) -> Unit,
+    open: Boolean, beat: Double, waves:Map<String,SampleMap>, multi:Boolean, picks:Set<ClipRef>,
+    resize:(Int)->Unit, pan: (Float) -> Unit, scale: (Float) -> Unit,
     select: (Int, Int, Int) -> Unit, move: (Int, Int, Int, Int) -> Unit
 ) {
     val a = project.arrangement
@@ -316,7 +378,12 @@ private fun Timeline(
     val currentScroll by rememberUpdatedState(scroll)
     val currentZoom by rememberUpdatedState(zoom)
     var drag by remember { mutableStateOf(Offset.Zero) }
-    var origin by remember { mutableStateOf<Offset?>(null) }
+    var origin by remember(a,open,multi,snap,index,lane) { mutableStateOf<Offset?>(null) }
+    var resizing by remember { mutableStateOf(false) }
+    fun snappedDelta()=(drag.x/(d*currentZoom*snap)).roundToInt()*snap
+    val onSelect by rememberUpdatedState(select)
+    val onResize by rememberUpdatedState(resize)
+    val sections=remember(a.markers) { a.markers.toSortedMap().entries.toList() }
     fun laneAt(point: Offset) = floor((point.y - top) / h).toInt().coerceIn(a.tracks.indices)
     fun time(point: Offset) = currentScroll + (point.x - header) / (currentZoom * d)
     fun hit(point: Offset) = if (point.x < header || point.y < top) -1 else
@@ -328,19 +395,29 @@ private fun Timeline(
         .semantics { contentDescription = "Timeline, ${a.tracks.size} tracks, ${a.tracks.sumOf { it.clips.size }} clips" }
         .pointerInput(a, snap, lane, cursor) {
             detectTapGestures { pt ->
-                select(if (pt.y < top) lane else laneAt(pt), hit(pt),
+                onSelect(if (pt.y < top) lane else laneAt(pt), hit(pt),
                     if (pt.x < header) cursor else snapped(time(pt)))
             }
         }
-        .pointerInput(a, snap, open) {
-            if (!open) detectDragGesturesAfterLongPress(
-                onDragStart = { if (hit(it) >= 0) origin = it },
+        .pointerInput(a, snap, open,multi,index,lane) {
+            if (!open && !multi) detectDragGesturesAfterLongPress(
+                onDragStart = { point ->
+                    val i=hit(point)
+                    if(i>=0) {
+                        val r=laneAt(point)
+                        val clip=a.tracks[r].clips[i]
+                        resizing=r==lane && i==index && (clip.end-time(point))*currentZoom <= min(16f,clip.length*currentZoom*.35f)
+                        drag=Offset.Zero
+                        origin=point
+                    }
+                },
                 onDragCancel = { origin = null; drag = Offset.Zero },
                 onDragEnd = {
                     origin?.let { from ->
                         val r = laneAt(from)
                         val i = hit(from)
-                        if (i >= 0) move(r, i, laneAt(from + drag),
+                        if(i>=0 && resizing) onResize(snappedDelta())
+                        else if (i >= 0) move(r, i, laneAt(from + drag),
                             snapped(a.tracks[r].clips[i].start + drag.x / (d * currentZoom)))
                     }
                     origin = null
@@ -413,20 +490,33 @@ private fun Timeline(
             if (major && (s/bar) % ceil(32*d/(bar*unit)).toInt().coerceAtLeast(1)==0)
                 text("${s / bar + 1}", x(s)+4*d, 37*d, Mist, 12f)
         }
-        a.markers.forEach { (at, label) -> text("▸ $label", x(at)+2*d, 16*d, Lilac) }
+        sections.forEachIndexed { i,(at,label) ->
+            val start=max(header,x(at))
+            val end=min(size.width,sections.getOrNull(i+1)?.let { x(it.key) } ?: size.width)
+            if(end>start) {
+                val tint=colors[label.lowercase().hashCode().and(7)]
+                drawRect(tint.copy(.22f),Offset(start,0f),Size(end-start,20*d))
+                drawRect(tint,Offset(start,18*d),Size(end-start,2*d))
+                canvas.save()
+                canvas.clipRect(start,0f,end,18*d)
+                text(label,start+4*d,14*d,tint)
+                canvas.restore()
+            }
+        }
         a.tracks.forEachIndexed { i, track ->
             track.clips.forEachIndexed clips@{ j, clip ->
                 val moving = origin?.let { laneAt(it) == i && hit(it) == j } == true
-                val dx = if (moving) drag.x else 0f
+                val dx = if (moving && !resizing) drag.x else 0f
+                val shown=if(moving && resizing) clip.resizeBy(snappedDelta()) else clip
                 val left = x(clip.start) + dx
-                val right = x(clip.end) + dx
+                val right = x(shown.end) + dx
                 if (right <= header || left >= size.width) return@clips
-                val y = top + i*h + 5*d + if (moving) drag.y else 0f
+                val y = top + i*h + 5*d + if (moving && !resizing) drag.y else 0f
                 val w = max(1f, right-left-2*d)
                 val color = colors[track.color].copy(alpha = if (clip.muted || track.mute) .32f else .93f)
                 val radius = CornerRadius(6*d)
                 drawRoundRect(color, Offset(left,y), Size(w,h-10*d), radius)
-                if (lane == i && j == index) drawRoundRect(selectionColor, Offset(left,y), Size(w,h-10*d),
+                if ((lane == i && j == index) || ClipRef(i,j) in picks) drawRoundRect(selectionColor, Offset(left,y), Size(w,h-10*d),
                     radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2*d))
                 canvas.save()
                 canvas.clipRect(left,y,left+w,y+h)
@@ -447,7 +537,23 @@ private fun Timeline(
                         if ((clip.steps and (1 shl (if (clip.reverse) 15-bit else bit))) != 0)
                             drawRect(Ink, Offset(left+k*unit+2*d, y+30*d), Size(max(1f,unit-3*d), 14*d))
                     }
-                } else text(if (clip.loop) "WAV  ·  LOOP" else "WAV", max(header,left)+6*d, y+41*d, Ink, 10f)
+                } else {
+                    val wave=waves[clip.source]
+                    if(wave==null) text("WAV",max(header,left)+6*d,y+41*d,Ink,10f)
+                    else {
+                        var px=max(left,header)
+                        val stop=min(size.width,right)
+                        while(px<stop) {
+                            val to=min(stop,px+2*d)
+                            val peak=wave.clipPeak(clip,(px-left).toDouble()/unit,(to-left).toDouble()/unit,project.bpm)
+                            val amp=max(d*.6f,peak*12*d)
+                            drawLine(Ink,Offset(px,y+37*d-amp),Offset(px,y+37*d+amp),1.5f*d)
+                            px=to
+                        }
+                    }
+                }
+                if(lane==i && j==index && w>16*d)
+                    drawRoundRect(Ink,Offset(left+w-7*d,y+12*d),Size(3*d,30*d),CornerRadius(d))
                 canvas.restore()
             }
         }
