@@ -134,3 +134,7 @@ Add exclusive solo and a global solo reset. Compose channel strips on demand. Sk
 ## Phase 33 vocal recording
 
 Show scale-aware tuning without requiring microphone playback. Verify pitch offsets, scale boundaries, silent monitoring, unmodified PCM and headphone correction. Exercise recording with the guide enabled on the Android emulator.
+
+## Phase 34 sample workflow
+
+Add waveform slice audition, adjustable equal divisions, quiet stereo boundaries and cut history. Fit a selection to project beats through the existing independent pitch and duration processor. Verify ordering, sample rounding, buffer limits and Android slice selection.

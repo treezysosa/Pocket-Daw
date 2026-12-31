@@ -444,6 +444,8 @@ try:
     tap("Reverse")
     tap("Undo")
     tap("Slices")
+    tap("Equal ×2")
+    find("Slice 2")
     tap("Equal ×4")
     tap("Slice 2")
     capture("sample-editor")

@@ -174,3 +174,7 @@ Offscreen strips do not retain a visible peak history. Recheck peaks during play
 ## Phase 33 vocal guide
 
 The readout estimates a single input pitch. Noise, strong overtones, backing tracks leaking into the mic and overlapping voices can produce incorrect notes. The target shows the scale reference, not a measurement of corrected output. Presets adjust existing monitor parameters and do not add formant preservation. Physical headset and USB latency still require device testing.
+
+## Phase 34 samples
+
+Beat fitting uses the project BPM without following tempo automation. The 8 MiB PCM limit and 25–400% stretch range still apply. Projects hold 64 unique WAVs including source assets. A 64-slice set may need a new project or fewer divisions. Quiet cuts minimize nearby sample levels without guaranteeing a zero crossing.

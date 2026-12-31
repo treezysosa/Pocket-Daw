@@ -133,3 +133,9 @@
 - [x] Compute target note and signed cents for the selected scale.
 - [x] Track pitch with no audio queued at zero monitor gain and preserve dry PCM.
 - [ ] Audition the three correction profiles with real voices on physical headphone and USB routes.
+
+## Phase 34
+
+- [x] Equal divisions through 64 slices, individual boundary removal and cut history.
+- [x] Stereo quiet-point search and beat-based stretch length checks.
+- [ ] Check slice audition responsiveness on a physical phone.

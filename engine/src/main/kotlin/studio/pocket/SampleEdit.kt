@@ -155,3 +155,44 @@ fun beatMarkers(cuts: List<Int>,frames: Int,rate: Int,bpm: Int): List<Warp> {
     }
     return points
 }
+
+fun equalCuts(frames: Int, count: Int): List<Int> {
+    require(count in 2..64 && frames >= count)
+    return (1 until count).map { (frames.toLong() * it / count).toInt() }
+}
+
+// Search within 3 ms, never crossing a neighboring cut's midpoint.
+// Minimize the worst sample on either side across all channels.
+fun AudioBuffer.quietCuts(cuts: List<Int>): List<Int> {
+    val edges = listOf(0) + cuts + frames
+    require(cuts.size <= 63 && edges.zipWithNext().all { (a,b) -> a < b })
+    val radius = rate * 3 / 1000
+    fun cost(at: Int): Int {
+        var peak = 0
+        for (i in (at-1)*channels until (at+1)*channels)
+            peak = max(peak, abs(data[i].toInt()))
+        return peak
+    }
+    return cuts.mapIndexed { i, cut ->
+        val lo = cut - min(radius, (cut - edges[i] - 1) / 2)
+        val hi = cut + min(radius, (edges[i+2] - cut - 1) / 2)
+        var best = cut
+        var score = cost(cut)
+        for (at in lo..hi) {
+            val value = cost(at)
+            if (value < score || (value == score && abs(at-cut) < abs(best-cut))) {
+                best = at
+                score = value
+            }
+        }
+        best
+    }
+}
+
+fun AudioBuffer.fitBeats(start: Int, end: Int, bpm: Int, beats: Int): Int? {
+    require(start in 0 until end && end <= frames && bpm > 0 && beats in 1..64)
+    val length = (rate * 60.0 * beats / bpm).roundToInt()
+    val n = end - start
+    return length.takeIf { it * 4L >= n && it <= n * 4L &&
+        frames - n + it <= MAX_SAMPLES / channels }
+}

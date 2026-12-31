@@ -35,6 +35,7 @@
 | 31 | Playlist | Cross-track duplication and group undo verified on emulator |
 | 32 | Mixer | Exclusive solo, lazy channel bank and sidechain copy optimization. Native tests and 72 JVM tests passed. |
 | 33 | Vocal guide | 74 JVM tests and native suite passed. Headphone and USB listening checks pending. |
+| 34 | Sample editor | 77 JVM tests and native suite passed. Physical slice audition checks pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -215,3 +216,7 @@ Run `bash tests/compare-mixer.sh bfa6fc4` to reproduce the byte comparison. Mast
 ## Phase 33 vocal pitch checks
 
 A 432 Hz stereo signal produced a pitch reading with an empty monitoring queue and unchanged input. The detector cleared on silence. A separate mono test checked correction toward 440 Hz. JVM tests cover signed cents, scale ties, octave boundaries and invalid readings.
+
+## Phase 34 sample checks
+
+Verified uneven divisions, stereo quiet cuts, stable silent boundaries, tightly spaced cuts, exact beat lengths and the final PCM size limit. Android automation switches between two and four slices before cropping and saving a copy.

@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha13 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha14 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -313,3 +313,11 @@ The channel bank scrolls to the selected bus. Meters resume with fresh readings 
 Open Record and tap **Pitch guide off** to switch it on. Record a sustained note. The guide shows input frequency, the closest note in the selected scale and cents above or below it. The center line marks the target. Within five cents the guide shows **On target**. The indicator stops at ±100 cents and the text continues to show the full deviation.
 
 Under **Recording settings → Headphone monitor**, choose a key and scale. Start with **Natural** for gentler correction, **Focused** for a stronger pull or **Hard tune** for the fastest response. Adjust strength, speed and wet mix before recording. At zero monitor level the guide is visual only. Raising the level with the guide enabled activates correction on a supported wired or USB monitor. Set Wet to zero for dry monitoring with the guide visible. Playback and export of the saved take remain dry unless you apply separate effects.
+
+## Phase 34 sample editing
+
+In **Sample editor → Slices**, swipe the tools row for equal divisions of 2, 4, 8, 16, 32 or 64. Tap **Audition off** to enable playback, then tap the waveform or a numbered slice. Disable audition to place a manual cut. Select a boundary with the active Start or End edge and use **Remove cut** to merge adjacent slices.
+
+**Quiet cuts** searches up to 3 ms either side of each cut for a lower level across both channels. It can reduce clicks but can shift the timing of an attack. **Undo cut** restores up to 32 previous boundary sets for the current waveform. Save slices before editing the audio. Each unique new WAV requires a free project media slot.
+
+In **Stretch**, select the algorithm and pitch first. Tap a beat count to fit the selection to that duration at the project BPM. The choices include one, two and four bars in the project meter. This runs immediately and ignores the length slider. Use **Undo** to compare. Disabled choices exceed the stretch ratio or memory limits.

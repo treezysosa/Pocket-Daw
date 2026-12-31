@@ -61,7 +61,25 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
     var pitch by remember { mutableIntStateOf(0) }
     var duration by remember { mutableIntStateOf(100) }
     var sourceBpm by remember(pcm) { mutableIntStateOf(info.bpm ?: bpm) }
+    var listen by remember { mutableStateOf(false) }
     var cuts by remember(pcm) { mutableStateOf(listOf<Int>()) }
+    val cutHistory=remember(pcm) { mutableStateListOf<List<Int>>() }
+    fun setBoundaries(next: List<Int>, record: Boolean=true) {
+        if(next==cuts) return
+        player.close()
+        if(record) {
+            if(cutHistory.size==32) cutHistory.removeAt(0)
+            cutHistory.add(cuts)
+        }
+        val old=listOf(0)+cuts+n
+        val a=old.indexOf(start)
+        val b=old.indexOf(end)
+        if(next.size==cuts.size && a>=0 && b>a) {
+            val edges=listOf(0)+next+n
+            start=edges[a]; end=edges[b]
+        }
+        cuts=next
+    }
     var warps by remember(pcm) { mutableStateOf(listOf<Warp>()) }
     val transients=remember(pcm) { info.cuts.map { (it*n.toLong()/10000).toInt() }.distinct().filter { it in 1 until n } }
     val width=max(1,n/zoom)
@@ -137,8 +155,16 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
             }
         }
         Canvas(Modifier.fillMaxWidth().height(waveHeight).background(Panel)
-            .pointerInput(pcm,left,width,moveEnd,start,end) {
-                detectTapGestures { select(left+(it.x/size.width*width).roundToInt()) }
+            .pointerInput(pcm,left,width,moveEnd,start,end,tab,listen,cuts) {
+                detectTapGestures {
+                    val at=left+(it.x/size.width*width).roundToInt()
+                    if(tab==1 && listen && cuts.isNotEmpty()) {
+                        val frame=at.coerceIn(0,n-1)
+                        start=cuts.lastOrNull { it<=frame } ?: 0
+                        end=cuts.firstOrNull { it>frame } ?: n
+                        audition(false)
+                    } else select(at)
+                }
             }) {
             fun x(i:Int)=((i-left)*size.width/width).coerceIn(0f,size.width)
             val mid=size.height/2
@@ -220,20 +246,41 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
                 Text("Tap the waveform to move the selected edge. Paste inserts there. Crossfade blends the selection into the clipboard, repeating short audio.")
             }
             1 -> {
-                Text("Orange lines are slice boundaries. Faint lines are detected attacks.")
+                Text(if(listen) "Tap a slice on the waveform to hear it. Turn audition off to place cuts."
+                    else "Orange lines are slice boundaries. Faint lines are detected attacks.")
                 Tools {
                     val cursor=if(moveEnd) end else start
-                    Tool("Split here",cursor in 1 until n && cursor !in cuts && cuts.size<63) { cuts=(cuts+cursor).sorted() }
-                    Tool("Transients",transients.isNotEmpty()) { cuts=transients }
-                    Tool("Equal ×4",n>=4) { cuts=(1..3).map { n*it/4 } }
-                    Tool("Clear") { cuts=emptyList() }
+                    Tool("Split here",cursor in 1 until n && cursor !in cuts && cuts.size<63) { setBoundaries((cuts+cursor).sorted()) }
+                    Tool("Transients",transients.isNotEmpty()) { setBoundaries(transients) }
+                    Tool("Equal ×4",n>=4) { setBoundaries(equalCuts(n,4)) }
+                    Tool("Clear") { setBoundaries(emptyList()) }
+                    for(count in listOf(2,8,16,32,64)) {
+                        Tool("Equal ×$count",n>=count) { setBoundaries(equalCuts(n,count)) }
+                    }
                 }
                 Tools {
                     (listOf(0)+cuts+n).zipWithNext().forEachIndexed { i,(a,b) ->
-                        Tool("Slice ${i+1}") { start=a; end=b; zoom=1; scroll=0 }
+                        Tool("Slice ${i+1}") {
+                            start=a; end=b; zoom=1; scroll=0
+                            if(listen) audition(false)
+                        }
                     }
                 }
-                Tool("Save slices",cuts.isNotEmpty()) { dialog="Slices" }
+                Tools {
+                    Tool("Save slices",cuts.isNotEmpty()) { dialog="Slices" }
+                    Tool(if(listen) "Audition on" else "Audition off") {
+                        listen=!listen
+                        if(!listen) player.close()
+                    }
+                    Tool("Quiet cuts",cuts.isNotEmpty()) {
+                        setBoundaries(pcm.quietCuts(cuts))
+                    }
+                    Tool("Undo cut",cutHistory.isNotEmpty()) {
+                        setBoundaries(cutHistory.removeAt(cutHistory.lastIndex),false)
+                    }
+                    val cursor=if(moveEnd) end else start
+                    Tool("Remove cut",cursor in cuts) { setBoundaries(cuts-cursor) }
+                }
             }
             2 -> {
                 Tools {
@@ -241,6 +288,16 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
                         Tool(if(i==mode) "✓ $name" else name) { mode=i }
                     }
                 }
+                val bar=library.current.beats
+                Tools {
+                    Text("Fit at $bpm BPM")
+                    for(beats in listOf(1,2,bar,bar*2,bar*4).distinct().sorted()) {
+                        val length=pcm.fitBeats(start,end,bpm,beats)
+                        val label=if(beats==1) "1 beat" else "$beats beats"
+                        Tool(label,length!=null) { stretchBy(requireNotNull(length).toDouble()/(end-start)) }
+                    }
+                }
+                Text("Fit stretches the selection immediately. Choose pitch first. Limits are 25–400% and 8 MiB.")
                 ValueSlider("Pitch · st",pitch,-12..12) { pitch=it }
                 ValueSlider("Length %",duration,25..400) { duration=it }
                 ValueSlider("Source BPM",sourceBpm,20..400) { sourceBpm=it }
