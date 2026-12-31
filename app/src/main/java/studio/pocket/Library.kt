@@ -67,8 +67,10 @@ class Library(app: Application) : AndroidViewModel(app) {
         if (busy || recording!=null) return
         val session=RecordingSession(options)
         recording=session
-        transaction("Dry takes saved to Playlist.") { old ->
-            listOf(session.record(getApplication(),store,old.first()))+old.drop(1)
+        transaction("Dry takes saved to Playlist.", afterSave={ arm=options.row }) { old ->
+            val project=old.first()
+            val target=project.arrangement.recordDestination(options.row)
+            listOf(session.record(getApplication(),store,project.copy(arrangement=target)))+old.drop(1)
         }
     }
     override fun onCleared() { recording?.stopping=true; delivery?.cancel() }

@@ -26,12 +26,15 @@ private fun AudioManager.safeMonitor(id: Int)=getDevices(AudioManager.GET_DEVICE
 class RecordingSession(val options: RecordOptions) {
     @Volatile var stopping=false
     @Volatile var peak=0
+    @Volatile var rightPeak=0
+    @Volatile var highest=0
     @Volatile var hz=0f
     @Volatile var elapsed=0L
     @Volatile var status="Preparing audio"
     @Volatile var warning=""
     var folder: File?=null
-    private var plan=options.plan
+    @Volatile var plan=options.plan
+        private set
 
     fun record(context: Context,store: ProjectStore,p: Project): Project {
         plan=options.plan.forSong(p.arrangement)
@@ -144,7 +147,14 @@ class RecordingSession(val options: RecordOptions) {
                 anchored=true
             }
             var level=0
-            for(i in 0 until n) level=maxOf(level,abs(pcm[i].toInt()))
+            var right=0
+            var i=0
+            while(i<n) {
+                level=maxOf(level,abs(pcm[i++].toInt()))
+                if(plan.channels==2 && i<n) right=maxOf(right,abs(pcm[i++].toInt()))
+            }
+            highest=maxOf(highest,level,right)
+            rightPeak=maxOf(right,rightPeak*96/100)
             peak=maxOf(level,peak*96/100)
             if(monitoring) hz=NativeEngine.monitor(pcm,n,plan.channels,options.tuning,options.monitor)
             writer.append(pcm,n,frame)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -27,28 +28,31 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
     val song=p.arrangement
     val audio=context.getSystemService(AudioManager::class.java)
     var devices by remember { mutableStateOf(audio.inputs()) }
-    var device by remember { mutableIntStateOf(0) }
-    var channels by remember { mutableIntStateOf(1) }
-    var count by remember { mutableIntStateOf(1) }
-    var start by remember { mutableIntStateOf(0) }
-    var bars by remember { mutableIntStateOf(0) }
-    var passes by remember { mutableIntStateOf(1) }
-    var latency by remember { mutableIntStateOf(0) }
-    var monitor by remember { mutableIntStateOf(0) }
-    var tune by remember { mutableStateOf(false) }
-    var root by remember { mutableIntStateOf(0) }
-    var scale by remember { mutableStateOf("Chromatic") }
-    var strength by remember { mutableIntStateOf(90) }
-    var speed by remember { mutableIntStateOf(70) }
-    var wet by remember { mutableIntStateOf(100) }
+    var device by rememberSaveable { mutableIntStateOf(0) }
+    var channels by rememberSaveable { mutableIntStateOf(1) }
+    var count by rememberSaveable { mutableIntStateOf(1) }
+    var start by rememberSaveable { mutableIntStateOf(0) }
+    var bars by rememberSaveable { mutableIntStateOf(0) }
+    var passes by rememberSaveable { mutableIntStateOf(1) }
+    var latency by rememberSaveable { mutableIntStateOf(0) }
+    var monitor by rememberSaveable { mutableIntStateOf(0) }
+    var tune by rememberSaveable { mutableStateOf(false) }
+    var root by rememberSaveable { mutableIntStateOf(0) }
+    var scale by rememberSaveable { mutableStateOf("Chromatic") }
+    var strength by rememberSaveable { mutableIntStateOf(90) }
+    var speed by rememberSaveable { mutableIntStateOf(70) }
+    var wet by rememberSaveable { mutableIntStateOf(100) }
     val row=library.arm
     val track=song.tracks.getOrNull(row)
     val plan=TakePlan(p.bpm,p.beats,channels,count,start,bars,if(bars==0) 1 else passes,latency)
     val mask=(0..11).filter { inScale(it,root,scales.getValue(scale)) }.sumOf { 1 shl it }
-    val options=RecordOptions(row,plan,device,monitor,if(tune) Insert(40,strength,speed,wet).packet() else 0L,mask)
+    val options=RecordOptions(if(track==null) song.tracks.size else row,plan,device,monitor,if(tune) Insert(40,strength,speed,wet).packet() else 0L,mask)
+    var settings by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(library.recording) { if(library.recording!=null) settings=false }
+    var presets by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<RecordOptions?>(null) }
     val request=rememberLauncherForActivityResult(RequestPermission()) { granted ->
-        if(granted) pending?.let(library::record)
+        if(granted) pending?.let(library::record) ?: run { library.message="Microphone enabled. Tap Record again." }
         else library.message="Microphone access denied. Enable it in Android app permissions to record."
         pending=null
     }
@@ -61,24 +65,55 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
         }
         Block {
             Label("DESTINATION")
+            Text(track?.name ?: "New vocal track",fontSize=22.sp,fontWeight=FontWeight.Bold)
+            Text("${if(channels==1) "Mono" else "Stereo"} · Bar ${start+1} · ${count} bar count-in · ${latency} ms",color=Mint)
+            if (bars>0 || monitor>0) {
+                Text(buildList {
+                    if (bars>0) add("$bars bars × $passes passes")
+                    if (monitor>0) add("Monitor $monitor%")
+                }.joinToString(" · "),color=Mist)
+            }
+            Button({
+                if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+                    library.record(options)
+                else { pending=options; request.launch(Manifest.permission.RECORD_AUDIO) }
+            },modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),
+                enabled=(track!=null || song.tracks.size<64) && !library.busy && pending==null,
+                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFF647C),contentColor=Color.Black)) {
+                Text(if(track==null) "Record new vocal" else "Start recording",fontWeight=FontWeight.Bold)
+            }
+            Text("Dry WAV · 48 kHz · 16-bit. Stay in the app and use headphones.",fontSize=13.sp)
+            if(track==null && song.tracks.size>=64) Text("Track limit reached. Choose a destination below.")
+            Tools {
+                Tool(if(settings) "Hide settings" else "Recording settings") { settings=!settings }
+                if(track!=null) Tool("Vocal FX") { presets=true }
+                if(track!=null) Tool("New destination") { library.arm=-1 }
+            }
             Tools {
                 Tool("+ Vocal track",song.tracks.size<64) {
-                    val n=song.tracks.size
-                    library.arrange(song.copy(tracks=song.tracks+Track("Vocal ${n+1}",n%8)))
-                    library.arm=n
+                    library.arrange(song.recordDestination(song.tracks.size))
+                    library.arm=song.tracks.size
                 }
                 song.tracks.forEachIndexed { i,t ->
                     Tool(if(i==row) "● ${t.name}" else t.name) { library.arm=i }
                 }
             }
-            Text(if(track==null) "Arm a track above or in Mixer → Channels." else "Armed · ${track.name}",color=Mint)
-            Button({
-                if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
-                    library.record(options)
-                else { pending=options; request.launch(Manifest.permission.RECORD_AUDIO) }
-            },enabled=track!=null && !library.busy, colors=ButtonDefaults.buttonColors(
-                containerColor=Color(0xFFFF647C),contentColor=Color.Black)) { Text("Start recording") }
-            Text("Dry WAV · 48 kHz · 16-bit. Recording stops when you leave the app.")
+        }
+        if(presets && track!=null) Editor("Vocal FX",{presets=false}) {
+            val free=8-song.strip(row).effects.inserts.size
+            Text("Add two playback effects to ${track.name}. Dry takes stay unchanged.")
+            if(free<2) Text("Free two slots in Mixer → Channels → Inserts.")
+            VocalPreset.entries.forEach { preset ->
+                Tool(preset.title,free>=2) {
+                    library.arrange(song.addVocalPreset(row,preset))
+                    presets=false
+                }
+                Text(preset.chain.joinToString(" → ") { it.type.name },color=Mist)
+            }
+        }
+        if(track!=null && song.strip(row).effects.inserts.isNotEmpty()) Tools {
+            Text("${song.strip(row).effects.inserts.size} inserts · ${track.name}",color=Mint)
+            Tool("Undo edit",library.canUndo) { library.history(true) }
         }
         val pendingTakes by produceState<List<PendingAudio>>(emptyList(),library.busy) {
             value=if(library.busy) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -92,11 +127,19 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
                 Tool("Recover",track!=null) { library.recoverTake(source,row) }
             }
         }
-        if(track!=null && track.clips.any { it.takeGroup!=0L }) Block {
-            Label("TAKES · SELECT TO KEEP")
+        if(!settings && track!=null && track.clips.any { it.takeGroup!=0L }) Block {
+            Label("TAKES · NEWEST FIRST")
             track.clips.indices.filter { track.clips[it].takeGroup!=0L }.groupBy {
                 track.clips[it].let { c -> c.takeGroup to c.start }
-            }.forEach { (key,indices) ->
+            }.entries.sortedByDescending { it.key.first }.forEach { (key,indices) ->
+                if(indices.size>1) Tools {
+                    val current=indices.indexOfFirst { !track.clips[it].muted }
+                    Tool("Next take") {
+                        val next=indices[(current+1)%indices.size]
+                        library.arrange(song.replace(row,track.chooseTake(next)))
+                    }
+                    Text("Bar ${key.second/(p.beats*4)+1} · ${indices.size} takes")
+                }
                 Tools {
                     Text("Step ${key.second+1}")
                     indices.forEachIndexed { i,index ->
@@ -116,8 +159,9 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
                     }
                 }
             }
-            Text("Split a group in half to choose different takes for each section. Return to Studio for playback.")
+            Text("Return to Studio for playback. Split a multi-take group to choose each section separately.")
         }
+        if(!settings) return@Column
         Block {
             Label("INPUT")
             Tools {
@@ -145,6 +189,12 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
             if(bars>0) Stepper("Passes",passes,1..8) { passes=it }
             Text("Playback starts at bar 1. Only the selected range is saved. Extra passes repeat that range.")
             RecordSlider("Input compensation · ms",latency,500) { latency=it }
+            Tools {
+                Tool("−1 ms",latency>0) { latency-- }
+                Tool("+1 ms",latency<500) { latency++ }
+                Tool("Reset timing",latency!=0) { latency=0 }
+            }
+            Text("For late recordings, increase this by the measured delay. It trims the start of new takes. Existing clips stay in place.")
         }
         Block {
             Label("HEADPHONE MONITOR")
@@ -185,6 +235,8 @@ private fun RecordSlider(label: String,value: Int,max: Int=100,set: (Int)->Unit)
 internal fun RecordingProgress(session: RecordingSession) {
     var frame by remember { mutableLongStateOf(0L) }
     var level by remember { mutableIntStateOf(0) }
+    var right by remember { mutableIntStateOf(0) }
+    var highest by remember { mutableIntStateOf(0) }
     var hz by remember { mutableFloatStateOf(0f) }
     var status by remember { mutableStateOf("") }
     var warning by remember { mutableStateOf("") }
@@ -192,22 +244,29 @@ internal fun RecordingProgress(session: RecordingSession) {
         while(true) {
             frame=session.elapsed
             level=session.peak
+            right=session.rightPeak
+            highest=session.highest
             hz=session.hz
             status=session.status
             warning=session.warning
             delay(65)
         }
     }
-    val plan=session.options.plan
+    val plan=session.plan
     AlertDialog(onDismissRequest={},title={ Text(status) },text={
-        Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             val pos=(frame-plan.first).coerceAtLeast(0)
             val pass=if(plan.length==0L) 1 else minOf(plan.passes,1+(pos/plan.length).toInt())
-            val db=20*log10(max(.0001f,level/32768f))
-            Text("Pass $pass / ${plan.passes}    ·    ${pos/48000} s")
-            LinearProgressIndicator(progress={ ((db+60)/60).coerceIn(0f,1f) },
-                color=if(db> -1) Color.Red else Mint,modifier=Modifier.fillMaxWidth())
-            Text(if(level==0) "No input level" else "${db.roundToInt()} dBFS")
+            if(frame<plan.first) Text("Capture in %.1f s".format((plan.first-frame)/48000.0))
+            else Text("%02d:%02d   ·   Pass %d / %d".format(pos/2880000,pos/48000%60,pass,plan.passes),
+                fontWeight=FontWeight.Bold,fontSize=21.sp)
+            InputMeter(if(plan.channels==1) "Input" else "Left",level)
+            if(plan.channels==2) InputMeter("Right",right)
+            Text(when {
+                highest>=32767 -> "Full scale reached · reduce input gain"
+                highest==0 -> "No input signal"
+                else -> "Peak %.1f dBFS".format(20*log10(highest/32768.0))
+            },color=if(highest>=32767) MaterialTheme.colorScheme.error else Mist)
             if(hz>0) {
                 val note=(69+12*log2(hz/440f)).roundToInt().coerceIn(0,127)
                 Text("Input · ${pitchLabel(note)}   ${hz.roundToInt()} Hz",color=Mint)
@@ -215,4 +274,13 @@ internal fun RecordingProgress(session: RecordingSession) {
             if(warning.isNotBlank()) Text(warning)
         }
     },confirmButton={ Button({ session.stopping=true }) { Text("Stop & save") } })
+}
+
+@Composable
+private fun InputMeter(name:String,level:Int) {
+    val db=20*log10(max(.00001f,level/32768f))
+    Text(if(level==0) "$name · silent" else "$name · %.1f dBFS".format(db))
+    LinearProgressIndicator(progress={ ((db+60)/60).coerceIn(0f,1f) },
+        color=when { db>=-1 -> MaterialTheme.colorScheme.error; db>=-6 -> colors[2]; else -> Mint },
+        modifier=Modifier.fillMaxWidth().height(12.dp))
 }
