@@ -75,3 +75,9 @@
 - [x] Search and cycle instrument presets within the selected instrument
 - [x] Expand instrument and effect parameters in place
 - [x] Show active effect ramps in the collapsed editor
+
+## Phase 25
+
+- [x] Quick beat and five styles with undo
+- [x] Chord insertion from one note or the cursor with scale lock
+- [x] Collapsible Piano Roll tools, starter guidance and recorder shortcut

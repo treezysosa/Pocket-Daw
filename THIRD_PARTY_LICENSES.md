@@ -75,3 +75,7 @@ The PCM reader, waveform analysis changes and benchmark are original project cod
 ## Phase 24
 
 The editor changes use existing Compose dependencies. No additional third-party code or assets were added.
+
+## Phase 25
+
+Beat starters and chords reuse the existing project templates and keyboard voicings. No new third-party assets or dependencies.

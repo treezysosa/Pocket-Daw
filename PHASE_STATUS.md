@@ -26,6 +26,7 @@
 | 22 | Audio performance | Optimized mixer, adaptive playback options and callback diagnostics. Hardware measurements open |
 | 23 | Sample memory | Bounded WAV streaming and cached waveform analysis. Physical device testing open |
 | 24 | Instrument and effect controls | Preset navigation and expandable editors passed emulator verification |
+| 25 | Faster creation | Starter beats, chord entry and recorder shortcut passed emulator verification |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -170,3 +171,7 @@ Native tests compared live and offline output to resident audio for mono and ste
 ## Phase 24 instrument and effect controls
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52875133878) passed both emulator runs. UI checks cycle Flux Mini presets, restore Copper lead using the picker and toggle both instrument and stereo delay details. Local builds and bundle validation passed. Lint reported 11 warnings and zero errors. Physical device testing remains open.
+
+## Phase 25 faster creation
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52879897824) passed both emulator runs. UI checks insert and undo a major chord, append a trap beat after Quick beat, undo both changes and record from Create. Local engine tests, builds and bundle validation passed. Lint reported 11 warnings and zero errors. Physical device testing remains open.

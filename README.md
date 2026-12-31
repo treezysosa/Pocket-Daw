@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha4 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha5 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -253,3 +253,12 @@ Playback, bounce and mix export automatically stream eligible WAV files with at 
 Choose an instrument and tap **Presets** to search its factory and project sounds. **Next preset** applies the next sound immediately. Tap a key or pad to hear it. Undo restores the previous patch. Save custom settings before cycling if you want to recall them later.
 
 Simple mode shows velocity, fade in, release and filter cutoff. On effects, start with Subtle or Full and adjust the first parameter and Wet %. **More controls** reveals the full editor, including sample zones on supported instruments or automation on effects. **Fewer controls** keeps the sound and any automation running. Advanced mode opens both editors expanded.
+
+## Start a beat and add chords
+
+1. Stop playback and open **Create → Quick beat** for a hip-hop pattern. **Styles** also offers trap, R&B, drill and boom bap. Press Play to listen. Tap individual steps to edit. The current tempo stays in place.
+2. A blank default pattern used once in the chain is filled directly. Otherwise the beat goes at the end of the chain. The rack turns on. Undo reverses the whole change.
+3. In the Piano Roll, select one note and tap **Chord**. Choose Major, Minor, Scale triad or an extension. The editor selects the chord for group edits. To start at the ruler cursor, clear the selection first and adjust the root with − and +. Tap **More edits** for extra tools.
+4. **Create → Record take** opens the recorder. It stops playback first. Choose the recording destination and start recording there.
+
+To start a separate project at a suggested tempo, choose Home → Templates.

@@ -98,3 +98,7 @@ Prime four pages per live reader before starting audio. Refill on a background w
 ## Phase 24 instrument and effect controls
 
 Keep patch and insert data independent of view state. Test cycling, preset recall and both detail toggles alongside the existing playback and mixer scenarios.
+
+## Phase 25 faster creation
+
+Reuse session patterns and keyboard voicings in the rack and roll. Preserve tempo, hidden steps and existing notes. Verify bounded insertion, undo and recording navigation.

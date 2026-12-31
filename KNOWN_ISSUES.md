@@ -138,3 +138,7 @@ The project media limit remains 64 MiB and the sample editor limit remains 8 MiB
 ## Phase 24
 
 Preset matching uses patch values. Identical patches display the first matching name. The preset picker searches one instrument at a time. Use Sounds for the full library.
+
+## Phase 25
+
+Beat starters use 16 steps regardless of meter. They retain mixer mute and solo settings. Appending requires a free pattern and chain entry. Chord insertion skips existing pitches on the same channel and voice at the same tick, including muted notes. A chord is unavailable if incomplete under scale lock, MIDI range or project limits.
