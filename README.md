@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha9 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha10 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -289,3 +289,11 @@ To start a separate project at a suggested tempo, choose Home → Templates.
 - **Create → Play pads** opens Volt directly. With audio stopped, **Next kit** cycles through Volt banks, Dust, saved Volt presets and Volt track patches. The sound menu also includes Circuit. Blank pad positions are inactive.
 - Tap **Fixed velocity** to enable position-sensitive velocity. The top of a pad uses the slider value and the bottom plays at about one quarter of it. Tap **Enable audio**, then **Record notes**. Hold pads for rolls and tap **Finish take** to save the performance.
 - **Take swing** delays alternate grid positions when saving quantized pad takes. Free timing preserves your played timing. This setting is independent of rack swing.
+
+## Piano Roll shortcuts
+
+- Tap the ruler to set the cursor. **Progression** inserts four scale-based triads, one beat or one bar per chord. The numbers are scale degrees. Use the octave controls if the notes would exceed the MIDI range. Existing pitches at the same start time are preserved.
+- **Select chord** selects every note spanning the cursor. **Select view** selects pitches and times visible in the grid. In Select mode, tap a piano key to toggle all notes at that pitch across the clip.
+- Drag a selected note to move the group. Drag its right edge to change all selected durations by the same amount. The group stays together at pitch, scale and timeline boundaries.
+- **Dynamics** sets a uniform velocity or ramps velocity across note starts. Humanize selection varies timing and velocity within the displayed bounds. Selected notes starting together share a timing offset.
+- In the scale dialog, choose **Custom**, toggle the pitch classes and tap **Done** to remember the latest interval set on this device. Choose Custom again in another clip to reuse it.

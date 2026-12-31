@@ -97,3 +97,7 @@ Sound indexing, preview caching and kit building use existing platform APIs and 
 ## Phase 29
 
 Beat tools reuse the existing instruments and project sounds. No new third-party assets or dependencies.
+
+## Phase 30
+
+Piano Roll edits use project code, platform preferences and Compose Canvas. No third-party assets or dependencies were added.

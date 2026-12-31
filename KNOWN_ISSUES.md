@@ -158,3 +158,7 @@ Preview cache lifetime is one browser session and changes to project assets clea
 ## Phase 29
 
 Performance rolls follow the transport clock from the UI polling loop. Heavy load can affect live repeat timing. Pad swing is applied when saving quantized takes. Touch velocity uses position within the pad. Change kits with audio stopped. Variations need free pattern and chain slots.
+
+## Phase 30
+
+The latest custom interval set is stored locally. Scale choices are editor settings. Progressions require at least five distinct scale tones and every requested degree. They preserve matching pitch and start pairs, including muted notes. Test gesture precision on physical touchscreens.

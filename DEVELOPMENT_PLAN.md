@@ -118,3 +118,7 @@ Index normalized search fields once per catalog. Reuse bounded previews. Validat
 ## Phase 29 beat performance
 
 Preserve source patterns during variation, retain per-step parameters in rolls and protect hidden steps. Exercise fixed and touch velocity, kit switching, recorded swing and held notes at 1/64. Measure real touch latency separately on devices.
+
+## Phase 30 Piano Roll
+
+Support grouped preview, move and resize with all-or-nothing bounds checks. Add progression insertion, keyboard row selection, velocity ramps, adjustable humanization and reusable custom intervals. Verify independent undo for progression and dynamics edits.

@@ -108,3 +108,10 @@
 - [x] Pattern swing presets and separate quantized pad swing
 - [x] Direct pad navigation, labels, position-sensitive velocity and kit cycling
 - [x] Hold-to-repeat controls through 1/64 and MIDI note capture
+
+## Phase 30
+
+- [x] Group move and resize, chord, pitch and viewport selection
+- [x] Degree-based progressions with adjustable chord length
+- [x] Velocity ramps and humanization that preserves simultaneous attacks
+- [x] Remember custom scale intervals on this device
