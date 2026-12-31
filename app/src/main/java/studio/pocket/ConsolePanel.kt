@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +54,7 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
         ids.forEach { i ->
             val color=colors[if(i<GROUP) song.tracks[i].color else i-GROUP]
             val s=song.strip(i)
-            Column(Modifier.width(116.dp).background(Panel,RoundedCornerShape(12.dp))
+            Column(Modifier.width(124.dp).semantics { this.selected = id == i }.background(if(id==i) androidx.compose.ui.graphics.lerp(Panel,color,.14f) else Panel,RoundedCornerShape(12.dp))
                 .border(if(id==i) 2.dp else 0.dp,if(id==i) color else Panel,RoundedCornerShape(12.dp))
                 .clickable { selected=i }.padding(10.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text(song.channelName(i),color=color,maxLines=1,fontWeight=FontWeight.Bold)
@@ -75,9 +76,10 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
             }
         }
         Block {
-            Fader("Volume",strip.gain,0..150) { update(strip.copy(gain=it)) }
+            Fader("Volume",strip.gain,0..150,100) { update(strip.copy(gain=it)) }
             Fader("Pan",strip.pan,-100..100) { update(strip.copy(pan=it)) }
-            Fader("Width",strip.width,0..200) { update(strip.copy(width=it)) }
+            Fader("Width",strip.width,0..200,100) { update(strip.copy(width=it)) }
+            Text("Tap a value to reset it.",fontSize=12.sp,color=Mist)
         }
         if(id<GROUP) Tools {
             Text("Output")
@@ -151,12 +153,26 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
 }
 
 @Composable
-private fun Fader(label: String,value: Int,range: IntRange,change: (Int)->Unit) {
-    Row(verticalAlignment=Alignment.CenterVertically) {
-        Text(label,Modifier.width(74.dp))
+internal fun Fader(label: String,value: Int,range: IntRange,reset: Int=0,change: (Int)->Unit) {
+    val display = when(label) {
+        "Pan" -> if(value==0) "Center" else "${if(value<0) "L" else "R"} ${abs(value)}"
+        "Latency" -> "$value smp"
+        else -> "$value%"
+    }
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        Text(label,Modifier.widthIn(min=64.dp),fontWeight=FontWeight.Medium)
         Slider(value.toFloat(),{ val v=it.roundToInt(); if(v!=value) change(v) },
-            Modifier.weight(1f),valueRange=range.first.toFloat()..range.last.toFloat())
-        Text(value.toString(),Modifier.width(42.dp),color=Mint)
+            Modifier.weight(1f).heightIn(min=52.dp).semantics {
+                contentDescription = "$label fader"
+                stateDescription = display
+            },valueRange=range.first.toFloat()..range.last.toFloat(),
+            colors=SliderDefaults.colors(thumbColor=Mint,activeTrackColor=Mint,inactiveTrackColor=Mist.copy(.24f)))
+        TextButton({ change(reset) },Modifier.widthIn(min=76.dp).heightIn(min=48.dp).semantics {
+            contentDescription = "Reset $label to $reset"
+        },enabled=value!=reset,contentPadding=PaddingValues(4.dp),
+            colors=ButtonDefaults.textButtonColors(contentColor=Mint,disabledContentColor=Mist)) {
+            Text(display,fontWeight=FontWeight.Bold)
+        }
     }
 }
 
@@ -171,6 +187,6 @@ private fun Peak(id: Int,open: Boolean,tint: Color) {
     }
     val db=20*log10(max(.0001f,peak))
     LinearProgressIndicator(progress={ ((db+60)/60).coerceIn(0f,1f) },
-        color=if(db>=0) Color.Red else tint, modifier=Modifier.fillMaxWidth())
+        color=if(db>=0) Color.Red else tint, modifier=Modifier.fillMaxWidth().height(7.dp))
     Text(if(db<=-60) "−∞ dB" else "${db.roundToInt()} dB",fontSize=12.sp)
 }

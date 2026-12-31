@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
@@ -52,10 +53,16 @@ internal fun TabIcon(tab:Workspace) {
 private fun SessionPreview(layout:SongLayout) {
     val tracks=remember(layout.tracks) { layout.tracks.filter { it.clips.isNotEmpty() }.take(5) }
     val end=remember(tracks) { tracks.maxOfOrNull { t -> t.clips.maxOf { it.end } } ?: 1 }
-    val pattern=layout.rack.patterns[layout.rack.chain.first()]
-    val hasDrums=pattern.lanes.any { it.isNotEmpty() } && !layout.rack.bypass
+    val pattern=remember(layout.rack) {
+        layout.rack.chain.asSequence().map { layout.rack.patterns[it] }
+            .firstOrNull { p -> p.lanes.any { lane -> lane.keys.any { it < p.size } } }
+    }
+    val hasDrums=pattern != null && !layout.rack.bypass
     if(tracks.isEmpty() && !hasDrums) return
-    Canvas(Modifier.fillMaxWidth().height(62.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(68.dp).semantics {
+        contentDescription = "Project overview, ${tracks.size} populated tracks shown" +
+            if (hasDrums) ", drum pattern" else ""
+    }) {
         val rows=tracks.size+if(hasDrums) 2 else 0
         val h=size.height/rows
         repeat(rows) { r ->
@@ -86,13 +93,24 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(lerp(Panel,Mint,.14f),
             Panel,lerp(Panel,Lilac,.12f))),RoundedCornerShape(22.dp)).padding(20.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Label(if(library.dirty) "SAVING…" else "CURRENT PROJECT")
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Label("CURRENT PROJECT")
+                Spacer(Modifier.weight(1f))
+                Text(if(library.dirty) "Saving…" else "Local",color=Mint,fontSize=13.sp)
+            }
             Text(p.name,fontSize=28.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
             Text("${p.bpm} BPM   ·   ${p.beats}/4   ·   ${p.arrangement.tracks.size} tracks",color=Mist)
             SessionPreview(p.arrangement)
-            Tools {
-                Button(add) { Icon(Icons.Default.Add,null); Text("Add track") }
-                TextButton({go(Workspace.Arrange)}) { Text("Open timeline") }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(add,Modifier.weight(1f).heightIn(min=50.dp),contentPadding=PaddingValues(8.dp)) {
+                    Icon(Icons.Default.Add,null); Text("Add track")
+                }
+                OutlinedButton({go(Workspace.Arrange)},Modifier.weight(1f).heightIn(min=50.dp),
+                    contentPadding=PaddingValues(8.dp)) { Text("Open timeline") }
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Shortcut(Modifier.weight(1f),"Make a beat",null,Mint,Workspace.Create) { go(Workspace.Create) }
+                Shortcut(Modifier.weight(1f),"Record take",null,Lilac,Workspace.Record) { go(Workspace.Record) }
             }
         }
     }
@@ -117,12 +135,12 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
         Box(Modifier.weight(1f)) { hero() }
         Box(Modifier.weight(1f)) { shortcuts() }
     } else { hero(); shortcuts() }
-    Label("RECENT PROJECTS")
-    if(library.items.size==1) Text("Open Projects to import an existing session.",color=Mist)
+    if(library.items.size>1) Label("RECENT PROJECTS")
+    else Tool("Open project library") { projects("") }
     library.items.drop(1).take(4).forEach { item ->
         Surface(onClick={stop(); library.open(item)},shape=RoundedCornerShape(14.dp),color=Panel) {
             Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                Icon(Icons.Default.Menu,null,tint=Mint)
+                CompositionLocalProvider(LocalContentColor provides Mint) { TabIcon(Workspace.Arrange) }
                 Text(item.name,Modifier.weight(1f).padding(horizontal=10.dp),maxLines=1,overflow=TextOverflow.Ellipsis)
                 Text("${item.bpm} BPM",color=Mist)
             }
@@ -131,10 +149,13 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
 }
 
 @Composable
-private fun Shortcut(modifier:Modifier,label:String,icon:ImageVector,tint:Color,action:()->Unit) {
+private fun Shortcut(modifier:Modifier,label:String,icon:ImageVector?,tint:Color,tab:Workspace?=null,action:()->Unit) {
     Surface(onClick=action,modifier=modifier,shape=RoundedCornerShape(16.dp),color=Panel) {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Icon(icon,null,tint=tint)
+        Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(12.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            CompositionLocalProvider(LocalContentColor provides tint) {
+                if(tab!=null) TabIcon(tab) else Icon(requireNotNull(icon),null)
+            }
             Text(label,fontWeight=FontWeight.SemiBold)
         }
     }

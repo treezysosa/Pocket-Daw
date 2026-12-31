@@ -265,13 +265,22 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                         Tool("Automation") { automation=true }
                                         Tool("Mastering") { mastering=true }
                                     }
-                                    Block {
-                                        Label("METRONOME   /   STEREO")
-                                        Text("$volume%", fontSize = 36.sp)
-                                        Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
-                                        Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
+                                    val clickControls: @Composable () -> Unit = {
+                                        Block {
+                                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                                Text("Metronome",Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.Bold)
+                                                Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
+                                            }
+                                            Fader("Level",volume,0..100,80) { library.edit(project.copy(volume=it)) }
+                                        }
                                     }
-                                    RackMixer(library)
+                                    if (dual) Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                        Box(Modifier.weight(1f)) { clickControls() }
+                                        Box(Modifier.weight(1.2f)) { RackMixer(library) }
+                                    } else {
+                                        clickControls()
+                                        RackMixer(library)
+                                    }
                                     }
                                 }
                                 Workspace.Settings -> {

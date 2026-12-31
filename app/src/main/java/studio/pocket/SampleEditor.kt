@@ -48,6 +48,7 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
     val player=session.player
     var start by remember(pcm) { mutableIntStateOf(0) }
     var end by remember(pcm) { mutableIntStateOf(n) }
+    var boost by remember { mutableIntStateOf(1) }
     var zoom by remember(pcm) { mutableIntStateOf(1) }
     var scroll by remember(pcm) { mutableIntStateOf(0) }
     var moveEnd by remember { mutableStateOf(false) }
@@ -121,26 +122,37 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
                 peak/32768f
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(162.dp).background(Panel)
+        Tools {
+            Tool("View ×$boost") { boost = if (boost == 4) 1 else boost*2 }
+            Text("%.3f – %.3f s".format(start.toDouble()/pcm.rate,end.toDouble()/pcm.rate),color=Mint)
+        }
+        Canvas(Modifier.fillMaxWidth().height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760) 224.dp else 172.dp).background(Panel)
             .pointerInput(pcm,left,width,moveEnd,start,end) {
                 detectTapGestures { select(left+(it.x/size.width*width).roundToInt()) }
             }) {
             fun x(i:Int)=((i-left)*size.width/width).coerceIn(0f,size.width)
             val mid=size.height/2
             drawRect(Mint.copy(alpha=.12f),Offset(x(start),0f),Size(x(end)-x(start),size.height))
+            for (i in 1..7) {
+                val px=size.width*i/8
+                drawLine(Mist.copy(.18f),Offset(px,0f),Offset(px,size.height),1.dp.toPx())
+            }
+            drawLine(Mist.copy(.55f),Offset(0f,mid),Offset(size.width,mid),1.dp.toPx())
             peaks.forEachIndexed { i,v ->
                 val px=i*size.width/peaks.size
-                val h=max(.6f,mid*v)
-                drawLine(if(left+i*width.toLong()/peaks.size in start.toLong() until end.toLong()) Mint else colors[7],Offset(px,mid-h),Offset(px,mid+h),size.width/999)
+                val h=(mid*v*boost).coerceIn(.6f,mid)
+                drawLine(if(left+i*width.toLong()/peaks.size in start.toLong() until end.toLong()) Mint else Mist,Offset(px,mid-h),Offset(px,mid+h),max(1f,size.width/999))
             }
             fun line(at:Int,tint:Color,weight:Float) {
                 if(at in left..left+width) drawLine(tint,Offset(x(at),0f),Offset(x(at),size.height),weight)
             }
-            transients.forEach { line(it,Color.White.copy(alpha=.36f),1.5f) }
+            transients.forEach { line(it,Mist.copy(alpha=.55f),1.5f) }
             cuts.forEach { line(it,colors[2],4f) }
             warps.forEach { line(it.source,colors[1],4f); line(it.target,colors[4],3f) }
             line(start,Mint,6f)
-            line(end,Color.White,6f)
+            line(end,Lilac,6f)
+            if(start in left..left+width) drawCircle(Mint,7.dp.toPx(),Offset(x(start),0f))
+            if(end in left..left+width) drawCircle(Lilac,7.dp.toPx(),Offset(x(end),size.height))
         }
         Tools {
             Tool("Preview") { audition(false) }

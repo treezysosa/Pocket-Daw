@@ -33,7 +33,7 @@ internal fun Tools(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 internal fun Tool(name: String, enabled: Boolean = true, click: () -> Unit) {
-    FilledTonalButton(click, enabled = enabled, contentPadding = PaddingValues(horizontal = 12.dp),
+    FilledTonalButton(click, modifier = Modifier.heightIn(min=48.dp), enabled = enabled, contentPadding = PaddingValues(horizontal = 12.dp),
         shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = Panel, contentColor = Mint)) { Text(name) }
 }
@@ -386,26 +386,32 @@ private fun Timeline(
             floor(beat * 4 / width).toFloat() * width
         } else scroll
         fun x(step: Int) = header + (step - x0) * unit
+        drawRect(Panel, size=Size(size.width,top))
         text("BAR", 10*d, 31*d, Mint)
         a.tracks.forEachIndexed { i, track ->
             val y = top + h * i
             val color = colors[track.color]
-            if (i == lane) drawRect(color.copy(alpha = .1f), Offset(0f,y), Size(size.width,h))
+            drawRect(Panel, Offset(0f,y), Size(header,h))
+            if (i == lane) drawRect(color.copy(alpha = .18f), Offset(0f,y), Size(size.width,h))
             drawRect(color, Offset(0f,y+4*d), Size(3*d,h-8*d))
             text(track.name.take(9), 8*d, y+25*d, color)
             text(when { track.mute -> "MUTE"; track.solo -> "SOLO"; else -> "0${i+1}".takeLast(2) },
                 8*d, y+44*d, Mist, 10f)
             drawLine(Ink, Offset(0f,y), Offset(size.width,y), d)
         }
+        val selectionColor = if (Panel.luminance()>.5f) Color.Black else Color.White
         val canvas = drawContext.canvas
         canvas.save()
         canvas.clipRect(header, 0f, size.width, size.height)
-        for (s in x0.toInt()..(x0 + size.width / unit + 1).toInt()) {
+        for (s in (x0.toInt()/bar*bar)..(x0 + size.width / unit + 1).toInt()) {
+            if (s % bar == 0 && s / bar % 2 == 1)
+                drawRect(Mist.copy(.055f),Offset(x(s),top),Size(unit*bar,size.height-top))
             if (s % 4 != 0 && zoom < 12) continue
             val major = s % bar == 0
-            drawLine(Mist.copy(alpha = if (major) .28f else .08f),
+            drawLine(Mist.copy(alpha = if (major) .4f else if (s%4==0) .18f else .07f),
                 Offset(x(s),top), Offset(x(s),size.height), d)
-            if (major) text("${s / bar + 1}", x(s)+4*d, 37*d, Mist, 11f)
+            if (major && (s/bar) % ceil(32*d/(bar*unit)).toInt().coerceAtLeast(1)==0)
+                text("${s / bar + 1}", x(s)+4*d, 37*d, Mist, 12f)
         }
         a.markers.forEach { (at, label) -> text("▸ $label", x(at)+2*d, 16*d, Lilac) }
         a.tracks.forEachIndexed { i, track ->
@@ -420,7 +426,7 @@ private fun Timeline(
                 val color = colors[track.color].copy(alpha = if (clip.muted || track.mute) .32f else .93f)
                 val radius = CornerRadius(6*d)
                 drawRoundRect(color, Offset(left,y), Size(w,h-10*d), radius)
-                if (lane == i && j == index) drawRoundRect(Mist, Offset(left,y), Size(w,h-10*d),
+                if (lane == i && j == index) drawRoundRect(selectionColor, Offset(left,y), Size(w,h-10*d),
                     radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2*d))
                 canvas.save()
                 canvas.clipRect(left,y,left+w,y+h)
@@ -446,7 +452,9 @@ private fun Timeline(
             }
         }
         val pos = if (open) header + (beat.toFloat()*4 - x0) * unit else x(cursor)
-        drawLine(Mist, Offset(pos,22*d), Offset(pos,size.height), 1.5f*d)
+        drawLine(Ink, Offset(pos,22*d), Offset(pos,size.height), 4*d)
+        drawLine(Mint, Offset(pos,22*d), Offset(pos,size.height), 2*d)
+        drawCircle(Mint, 5*d, Offset(pos,22*d))
         canvas.restore()
     }
 }
