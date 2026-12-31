@@ -168,7 +168,7 @@ internal fun Fader(label: String,value: Int,range: IntRange,reset: Int=0,change:
             },valueRange=range.first.toFloat()..range.last.toFloat(),
             colors=SliderDefaults.colors(thumbColor=Mint,activeTrackColor=Mint,inactiveTrackColor=Mist.copy(.24f)))
         TextButton({ change(reset) },Modifier.widthIn(min=76.dp).heightIn(min=48.dp).semantics {
-            contentDescription = "Reset $label to $reset"
+            contentDescription = "$label $display. Reset to $reset"
         },enabled=value!=reset,contentPadding=PaddingValues(4.dp),
             colors=ButtonDefaults.textButtonColors(contentColor=Mint,disabledContentColor=Mist)) {
             Text(display,fontWeight=FontWeight.Bold)
