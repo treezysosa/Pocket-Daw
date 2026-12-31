@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha16 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha17 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -337,3 +337,9 @@ Open **Create → Perform** and enable audio. Pick a key and scale. Tap **Snap r
 Choose **Scale seventh** or **Scale ninth** to build chords from alternating degrees in the active scale. Both shapes are also in **Piano Roll → Chord**. With **Arp** selected, choose Ascending, Descending, Up and down or Outside in, then tap the octave count to expand the range. Changes apply to the next press. Hold the key to repeat the pattern. Up and down skips repeated endpoints. Duplicate pitches and notes above MIDI 127 are omitted.
 
 The note readout follows sounding voices. Use **Record notes → Finish take** to save the resulting notes to the Playlist for Piano Roll editing or MIDI export.
+
+## Phase 37 sound browser
+
+Open **Instruments → Sounds**. Tap **A–Z** to sort by filename or sound name and tap again for the original order. Tap **Hear** to reveal preview controls. **Loop off** starts repeating the preview, **Next sound** and **Prev sound** follow the filtered results across pages, and **Stop preview** releases the player. The recent list keeps its order while browsing and refreshes when reopened.
+
+For a custom ZIP, open **My WAVs → New pack**. Tap **Include** on individual WAVs or **Add matches** to include every page of the current search. Selections survive folder and search changes. **Remove** drops one selection. **Clear pack** clears the list without deleting audio. Tap **Export ZIP** and choose a filename in Android. **Done** closes the selection. **Export WAVs** remains available for the entire project.

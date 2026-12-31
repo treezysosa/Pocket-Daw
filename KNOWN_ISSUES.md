@@ -186,3 +186,7 @@ The editor previews one rendered hit at a time. Use Perform for simultaneous hit
 ## Phase 36 performance
 
 Live arpeggios use the existing performance clock and can jitter under load. Range and order changes apply to new presses. Keyboard controls are session settings. Recorded notes persist in the project. Physical controller timing remains unverified.
+
+## Phase 37 sound packs
+
+Loop repeats the short browser preview at its rendered rate. It does not tempo-match the full file. Packs contain WAV audio with numbered filenames in selection order. They omit pad settings and instrument presets. Staging an export requires temporary storage for the ZIP. Preview latency varies by device.

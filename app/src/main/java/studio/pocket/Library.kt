@@ -302,8 +302,14 @@ class Library(app: Application) : AndroidViewModel(app) {
             listOf(next) + old.drop(1)
         }
 
-    fun exportSounds(uri: Uri) = transaction("WAV pack exported.") { old ->
-        requireNotNull(resolver.openOutputStream(uri,"wt")).use { store.exportPack(old.first(),it) }
+    fun exportSounds(uri: Uri, selected: List<String>? = null) = transaction("WAV pack exported.") { old ->
+        val temp = File.createTempFile("pack-", ".zip", getApplication<Application>().cacheDir)
+        try {
+            temp.outputStream().use { store.exportPack(old.first(),it,selected) }
+            requireNotNull(resolver.openOutputStream(uri,"wt")).use { dest ->
+                temp.inputStream().use { it.copyTo(dest) }
+            }
+        } finally { temp.delete() }
         old
     }
 

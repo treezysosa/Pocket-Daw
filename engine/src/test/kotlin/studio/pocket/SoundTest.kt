@@ -48,6 +48,27 @@ class SoundTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun selectedPackRoundTrip() {
+        val dir=Files.createTempDirectory("selection").toFile()
+        try {
+            val store=ProjectStore(dir)
+            val p=store.importWaves(Project(),listOf("A.wav","B.wav","C.wav")) {
+                File("../app/src/main/assets/drums/$it.wav").inputStream()
+            }
+            val ids=p.assets.map { it.hash }
+            val selection=listOf(ids[2],ids[0])
+            val bytes=ByteArrayOutputStream()
+            store.exportPack(p,bytes,selection)
+            val restored=store.importPack(Project(),bytes.toByteArray().inputStream())
+            assertEquals(selection,restored.assets.map { it.hash })
+            for(invalid in listOf(emptyList(),selection+selection,selection+"missing")) {
+                val output=ByteArrayOutputStream()
+                assertFails { store.exportPack(p,output,invalid) }
+                assertEquals(0,output.size())
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun indexedDiscovery() {
         val index=SoundIndex(catalog)
         val sound=catalog.first { it.genre=="Hip-hop" }

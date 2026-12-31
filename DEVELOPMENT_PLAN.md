@@ -146,3 +146,7 @@ Preview draft pads, rearrange and duplicate samples, edit per-pad sound and chok
 ## Phase 36 keyboard and harmony
 
 Share scale seventh and ninth voicings between Perform and Piano Roll. Add optional input snapping, real-time note labels and four arpeggio orders over one to three octaves. Check scale boundaries, MIDI range, note order and Android control selection.
+
+## Phase 37 sound browser
+
+Add name sorting and continuous preview controls, prefetch a single neighboring sound within the existing memory budget, and export a selection of project WAVs. Verify ZIP contents, invalid selection rejection and Android navigation.

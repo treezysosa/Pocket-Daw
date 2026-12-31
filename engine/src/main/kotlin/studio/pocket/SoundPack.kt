@@ -44,8 +44,18 @@ fun ProjectStore.importPack(project: Project, source: InputStream): Project {
     } finally { temp.deleteRecursively() }
 }
 
-fun ProjectStore.exportPack(project: Project, output: OutputStream) {
-    val waves = project.assets.filter { runCatching { Wave.inspect(mediaFile(it)) }.isSuccess }
+fun ProjectStore.exportPack(project: Project, output: OutputStream, selected: List<String>? = null) {
+    val waves = if (selected == null) {
+        project.assets.filter { runCatching { Wave.inspect(mediaFile(it)) }.isSuccess }
+    } else {
+        require(selected.size in 1..64 && selected.distinct().size == selected.size) { "Select up to 64 different WAVs." }
+        val assets = project.assets.associateBy { it.hash }
+        selected.map { hash ->
+            val asset = requireNotNull(assets[hash]) { "Selected sample is no longer attached." }
+            Wave.inspect(mediaFile(asset))
+            asset
+        }
+    }
     require(waves.isNotEmpty()) { "Attach WAV samples before exporting" }
     ZipOutputStream(output.buffered()).use { zip ->
         waves.forEachIndexed { i,asset ->

@@ -151,3 +151,9 @@
 - [x] Nearest scale roots and shared diatonic seventh and ninth shapes.
 - [x] Ascending, descending, bounce and outside-in cycles with MIDI range checks.
 - [ ] Measure live timing on physical MIDI controllers.
+
+## Phase 37
+
+- [x] Select project WAVs for ZIP export and verify selected contents after import.
+- [x] Sort results by name, navigate previews and prepare one neighboring preview in the background.
+- [ ] Measure preview latency on physical devices.
