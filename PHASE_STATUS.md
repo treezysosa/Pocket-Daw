@@ -28,6 +28,7 @@
 | 24 | Instrument and effect controls | Preset navigation and expandable editors passed emulator verification |
 | 25 | Faster creation | Starter beats, chord entry and recorder shortcut passed emulator verification |
 | 26 | Studio layout | Dashboard, mixer, timeline and waveform updates passed Android verification |
+| 27 | Recording and vocals | One-tap capture, saved take and effect undo passed emulator verification |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -180,3 +181,7 @@ Native tests compared live and offline output to resident audio for mono and ste
 ## Phase 26 studio layout
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52885023574) passed both emulator runs. The tests open the rack and timeline from Home, change and reset the metronome level, check pan accessibility and cycle waveform magnification. Phone and tablet screenshots were reviewed. Local builds and bundle validation passed. Lint reported zero errors and 11 warnings. Physical device testing remains open.
+
+## Phase 27 recording and vocals
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52898732526) passed both emulator runs. The UI test opened settings, recorded a new track, saved a take, applied Clear lead, checked two inserts, undid the edit and reopened the project. Local engine tests (62), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Emulator input was nearly silent. Physical stereo input, monitoring, audible results and latency remain unverified.

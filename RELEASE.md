@@ -1,6 +1,6 @@
-# Pocket Studio DAW 0.3.0-alpha6
+# Pocket Studio DAW 0.3.0-alpha7
 
-Internal testing only. Version code 26, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
+Internal testing only. Version code 27, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
 
 ## Install or update
 

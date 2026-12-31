@@ -88,3 +88,10 @@
 - [x] Resettable mixer faders with units, selection tint and wide mixer layout
 - [x] Alternating bars, high-contrast selection and marked playhead
 - [x] Waveform display magnification, selection times and edge markers
+
+## Phase 27
+
+- [x] Record to a fresh track without separate arming
+- [x] Countdown, per-channel recording meters and peak hold
+- [x] Recent take groups first and loop take cycling
+- [x] Four playback presets and manual compensation in 1 ms steps

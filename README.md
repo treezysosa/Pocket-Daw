@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha6 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha7 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -269,3 +269,11 @@ To start a separate project at a suggested tempo, choose Home → Templates.
 - **Mix** shows the metronome alongside rack buses on wide screens. In **Channels**, a tinted strip marks the selection. Tap a fader value to reset it. Volume and width return to 100%, pan to center, sends and latency to zero, and metronome level to 80%.
 - **Arrange** shades alternating bars and marks the current position with a dot and line. Clip editing gestures are unchanged.
 - **Sample editor** shows the selected time range in seconds. Tap **View ×1** to cycle through 2× and 4× vertical magnification. **Zoom +** still changes the visible time span. View magnification leaves playback, exports and the source unchanged.
+
+## Record a vocal
+
+1. Connect headphones and open **Record**. With no track armed, tap **Record new vocal** and allow microphone access when prompted. The new track is committed with the saved take. If a track is armed, **Start recording** uses that destination. Choose **New destination** for a fresh track.
+2. The default count-in is one bar. Watch the countdown and input meter. If the peak reaches full scale, lower the microphone or interface gain. Stereo shows separate left and right meters. Stay in the app until you tap **Stop & save**.
+3. Recent groups appear first. Tap a take or use **Next take** to cycle through loop passes. Return to Studio to listen. Recording another single pass creates a separate group that can play alongside earlier groups.
+4. **Vocal FX** appends two editable playback inserts to the entire armed track. Choose Clear lead, Small room, Wide plate or Hard tune. The last uses chromatic pitch correction. Use **Undo edit** immediately to revert, or edit the chain in Mix → Channels → Inserts. The original 48 kHz, 16-bit WAV stays dry.
+5. Under **Recording settings**, select input, mono or stereo, count-in, punch range, passes and optional headphone monitoring. If a test take lands late, increase input compensation by the measured delay (0–500 ms). Fine-tune by 1 ms or tap **Reset timing**. This affects future takes only.

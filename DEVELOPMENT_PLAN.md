@@ -106,3 +106,7 @@ Reuse session patterns and keyboard voicings in the rack and roll. Preserve temp
 ## Phase 26 studio layout
 
 Improve dashboard actions, theme contrast, touch targets, mixer precision, timeline navigation and waveform readability. Exercise shortcuts, fader reset and visual magnification on the emulator. Preserve existing audio processing, project schema and timeline coordinates.
+
+## Phase 27 recording and vocals
+
+Commit new vocal destinations with successful captures. Preserve existing track selection, dry recording and recovery. Check insert limits, existing effects, one-tap capture, take selection and undo. Validate actual input levels and latency separately on hardware.

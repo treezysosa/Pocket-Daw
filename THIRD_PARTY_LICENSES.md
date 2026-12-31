@@ -83,3 +83,7 @@ Beat starters and chords reuse the existing project templates and keyboard voici
 ## Phase 26
 
 The layout uses existing Compose components, Material icons and original Canvas drawing code. No new dependencies or assets.
+
+## Phase 27
+
+The vocal presets use the existing internal effects. No new dependencies, recordings or third-party assets were added.

@@ -146,3 +146,7 @@ Beat starters use 16 steps regardless of meter. They retain mixer mute and solo 
 ## Phase 26
 
 Waveform magnification caps the drawing at the view bounds. Return to 1× to judge relative peak heights. The overview is a summary of up to five populated tracks. Mixer and dashboard layout depend on available width. Large text and foldable hinge positions still need physical device testing.
+
+## Phase 27
+
+Meters run during capture and show sample peaks. Full-scale warnings cover the whole session including count-in. Input compensation is manual. Hardware monitoring latency, USB routing and acoustic results need device tests. Vocal presets need two free slots, affect all clips on the track and are separate from headphone monitoring. New vocal tracks require a free track slot.
