@@ -25,6 +25,7 @@
 | 21 | Navigation | Five studio destinations, project dashboard and quick-add workflows |
 | 22 | Audio performance | Optimized mixer, adaptive playback options and callback diagnostics. Hardware measurements open |
 | 23 | Sample memory | Bounded WAV streaming and cached waveform analysis. Physical device testing open |
+| 24 | Instrument and effect controls | Preset navigation and expandable editors passed emulator verification |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -165,3 +166,7 @@ Run tests/stream-memory.sh on Linux. For a synthetic 48 MiB stereo PCM file the 
 Native tests compared live and offline output to resident audio for mono and stereo, forward and reverse loops, fades and rate conversion. Local Gradle tests, Android builds, release packaging and bundle validation passed.
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52870272403) passed both emulator runs and the automated build checks. Physical device validation remains open.
+
+## Phase 24 instrument and effect controls
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52875133878) passed both emulator runs. UI checks cycle Flux Mini presets, restore Copper lead using the picker and toggle both instrument and stereo delay details. Local builds and bundle validation passed. Lint reported 11 warnings and zero errors. Physical device testing remains open.

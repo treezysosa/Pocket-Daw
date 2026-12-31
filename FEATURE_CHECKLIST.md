@@ -69,3 +69,9 @@
 - [x] Playback diagnostics for streaming clips, late pages and sample memory
 - [x] Chunked waveform analysis with a bounded cache keyed by content
 - [ ] Measure memory pressure and dropouts on physical low-memory Android devices
+
+## Phase 24
+
+- [x] Search and cycle instrument presets within the selected instrument
+- [x] Expand instrument and effect parameters in place
+- [x] Show active effect ramps in the collapsed editor

@@ -71,3 +71,7 @@ The mixer changes, playback policy and benchmark fixtures are original project c
 ## Phase 23 sample memory
 
 The PCM reader, waveform analysis changes and benchmark are original project code. They use the existing C++ runtime, platform file APIs and Android LruCache. No new dependencies or third-party samples were added.
+
+## Phase 24
+
+The editor changes use existing Compose dependencies. No additional third-party code or assets were added.

@@ -134,3 +134,7 @@
 ## Phase 23 sample memory
 
 The project media limit remains 64 MiB and the sample editor limit remains 8 MiB. Short clips, recording backing tracks and some shared or offset sources still use resident audio. Slow storage can exhaust read-ahead. The callback emits silence for missed samples and resumes at the current position. Check late pages in Playback settings. Device memory pressure, battery impact and sustained performance on slow storage still need physical testing.
+
+## Phase 24
+
+Preset matching uses patch values. Identical patches display the first matching name. The preset picker searches one instrument at a time. Use Sounds for the full library.

@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha3 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha4 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -247,3 +247,9 @@ The buffer duration is frames divided by sample rate. Touch processing, audio ro
 Press Play as usual. Open Settings → Playback settings during playback to see streaming clips, late pages and PCM buffer usage. A late page can cause a silent gap. Try bouncing a complex arrangement or reducing simultaneous clips. Offline export reads the required audio before rendering and reports a read failure.
 
 Playback, bounce and mix export automatically stream eligible WAV files with at least 1 MiB of PCM per reader and up to eight uses per source. Clips with source offsets, sounds shared with sampler zones and other random-access sources can stay in memory. Project and editor size limits still apply.
+
+## Quick sound edits
+
+Choose an instrument and tap **Presets** to search its factory and project sounds. **Next preset** applies the next sound immediately. Tap a key or pad to hear it. Undo restores the previous patch. Save custom settings before cycling if you want to recall them later.
+
+Simple mode shows velocity, fade in, release and filter cutoff. On effects, start with Subtle or Full and adjust the first parameter and Wet %. **More controls** reveals the full editor, including sample zones on supported instruments or automation on effects. **Fewer controls** keeps the sound and any automation running. Advanced mode opens both editors expanded.

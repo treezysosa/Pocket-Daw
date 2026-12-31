@@ -94,3 +94,7 @@ Profile static, automated and routed mixers against Phase 21 using tests/compare
 ## Phase 23 sample memory
 
 Prime four pages per live reader before starting audio. Refill on a background worker and keep file reads outside the callback. Use a single page per offline reader. Check exact output against resident playback, including looping, reverse and rate conversion. Test stalled reads, restart, truncation and export. Measure buffer storage separately from process memory. Follow with simpler instrument and effect controls in Phase 24.
+
+## Phase 24 instrument and effect controls
+
+Keep patch and insert data independent of view state. Test cycling, preset recall and both detail toggles alongside the existing playback and mixer scenarios.
