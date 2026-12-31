@@ -5,6 +5,14 @@ import java.nio.file.Files
 import kotlin.test.*
 
 class SampleEditTest {
+    @Test fun chunkedStereoLoad() {
+        val f=Files.createTempFile("sample",".wav").toFile()
+        try {
+            val audio=AudioBuffer(44100,2,ShortArray(8192*3+6) { (it*37).toShort() })
+            audio.save(f)
+            assertContentEquals(audio.data,AudioBuffer.load(f).data)
+        } finally { f.delete() }
+    }
     private val pcm=AudioBuffer(48000,2,shortArrayOf(1,-1,2,-2,3,-3,4,-4))
     @Test fun channelPairsAndBoundaries() {
         assertContentEquals(shortArrayOf(4,-4,3,-3,2,-2,1,-1),pcm.edit("Reverse").data)

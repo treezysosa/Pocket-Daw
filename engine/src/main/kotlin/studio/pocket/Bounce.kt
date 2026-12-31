@@ -13,7 +13,7 @@ fun ProjectStore.bounce(p: Project, index: Int, temp: File): File {
     NativeEngine.previewMode(true)
     try {
         val synth=p.arrangement.automation.filter { it.channel==index && it.target in 5..8 }.map { it.copy(channel=0) }
-        prepare(p.copy(arrangement=SongLayout(listOf(dry),automation=synth+p.arrangement.automation.filter { it.target==TEMPO_LANE })),preview=true)
+        prepare(p.copy(arrangement=SongLayout(listOf(dry),automation=synth+p.arrangement.automation.filter { it.target==TEMPO_LANE })),preview=true,streamClips=true)
         val frames=NativeEngine.mappedFrame(end*STEP.toLong(),p.bpm)+release*48
         require(frames*4+44<=64L*1024*1024) { "Render exceeds 64 MiB. Shorten the arrangement." }
         val size=frames.toInt()*4

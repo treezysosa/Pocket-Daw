@@ -37,6 +37,10 @@ struct Song {
         }
     }
     std::vector<Wave> waves;
+    bool streamError() const noexcept {
+        for(const auto& wave:waves) if(wave.stream && wave.stream->error()) return true;
+        return false;
+    }
     int lanes = 1;
     size_t assigned = 0;
     std::vector<Region> regions;
@@ -135,13 +139,18 @@ struct Song {
                     l = r = float(.34 * env * env * std::sin(t * c.phase));
                 } else {
                     const auto& w = waves[c.source];
-                    const int size = int(w.data.size()) / w.channels;
+                    auto* stream=w.stream.get();
+                    const int size = stream ? stream->size() : int(w.data.size()) / w.channels;
                     double x = pos * w.rate / rate;
                     if (!c.loop && x >= size) break;
+                    const int64_t cycle=stream && c.loop ? int64_t(x/size) : 0;
                     if (c.loop) x = std::fmod(x, size);
                     const int k = int(x);
+                    const auto* pair=stream?stream->at(k,cycle):nullptr;
+                    if(stream && !pair) continue;
                     auto sample = [&](int channel) {
                         auto read = [&](int i) {
+                            if(pair) return pair[(i-k)*w.channels+channel];
                             return w.data[(c.reverse ? size - 1 - i : i) * w.channels + channel];
                         };
                         int a = read(k), b = read(std::min(k + 1, size - 1));

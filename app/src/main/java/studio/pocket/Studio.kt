@@ -59,6 +59,11 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     LaunchedEffect(level, beats) { NativeEngine.configure(beats, level) }
     LaunchedEffect(rate) {
         while (rate > 0 && streamOpen()) {
+            if(NativeEngine.info(11)==1) {
+                stop()
+                library.message="WAV read failed. Check project media and local storage."
+                break
+            }
             if (NativeEngine.info(0) < 0) {
                 disconnected = true
                 stop()
@@ -420,6 +425,8 @@ private fun PlaybackSettings(library:Library,rate:Int) {
                     if(size>0) stats=buildString {
                         appendLine("$rate Hz · $size frames · %.1f ms buffer".format(size*1000.0/rate))
                         appendLine("Burst size  $burst frames")
+                        appendLine("Streaming clips  ${NativeEngine.info(8)} · Late pages  ${NativeEngine.info(9)}")
+                        appendLine("Sample buffers  %.2f MiB".format(NativeEngine.info(10)/1048576.0))
                         appendLine("Callback load  %.1f%%".format(NativeEngine.info(6)/10.0))
                         appendLine("Over-budget callbacks  ${NativeEngine.info(7)}")
                         append("Underruns  "+if(xruns<0) "Unavailable" else xruns)

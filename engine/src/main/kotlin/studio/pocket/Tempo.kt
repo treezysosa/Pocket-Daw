@@ -33,6 +33,7 @@ object NativeEngine {
     external fun effects(values: LongArray)
     external fun clearSong()
     external fun rack(events: IntArray, ticks: Int, loop: Boolean)
+    external fun streamWave(path:String,offset:Long,bytes:Int,channels:Int,rate:Int,reverse:Boolean,loop:Boolean):Int
     external fun wave(path: String, offset: Long, bytes: Int, channels: Int, rate: Int): Int
     external fun clip(start: Int, length: Int, offset: Int, wave: Int, steps: Int, note: Int,
         gain: Int, pan: Int, reverse: Boolean, loop: Boolean, fade: Boolean)

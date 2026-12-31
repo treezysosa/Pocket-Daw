@@ -62,7 +62,7 @@ fun ProjectStore.mix(p:Project,opt:MixOptions,out:OutputStream,mp3:Boolean=false
         val encode=pass==passes-1
         check(NativeEngine.exportGraph(true)) { "Insufficient memory for rendering" }
         try {
-            prepare(p)
+            prepare(p,streamClips=true)
             check(NativeEngine.exportSetup(opt.rate,p.bpm,opt.source,opt.dry)) { "Cannot prepare this mix" }
             val start=NativeEngine.exportFrame(opt.start*STEP.toLong())
             val last=NativeEngine.exportFrame(end*STEP.toLong())

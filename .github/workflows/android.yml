@@ -17,6 +17,7 @@ jobs:
           packages: platform-tools
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - run: tests/native.sh
+      - run: tests/stream-memory.sh
       - run: tests/sanitize.sh
       - run: ./gradlew :engine:test :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease :app:lintRelease
       - run: python3 tests/release.py && ./gradlew :app:signTestApk

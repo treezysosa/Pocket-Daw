@@ -3,6 +3,8 @@
 #include "rack.hpp"
 #include "automation.hpp"
 #include <array>
+#include <memory>
+#include "pcm_stream.hpp"
 #include <cmath>
 
 namespace pocket {
@@ -10,6 +12,7 @@ struct Wave {
     int channels, rate;
     std::vector<int16_t> data;
     float normal = 1;
+    std::shared_ptr<PcmStream> stream{};
 };
 
 namespace instrument {

@@ -41,7 +41,13 @@ class Library(app: Application) : AndroidViewModel(app) {
     }
     private val resolver = app.contentResolver
     private val store by lazy { ProjectStore(File(app.filesDir, "studio")) }
-    suspend fun analyze(asset: Asset) = withContext(Dispatchers.IO) { analyzeSample(store.mediaFile(asset)) }
+    // Project media is content-addressed. Cache compact maps only, never the PCM.
+    private val analysis=android.util.LruCache<String,SampleMap>(24)
+    private fun sampleMap(asset:Asset):SampleMap {
+        require(store.available(asset)) { "Relink ${asset.name} in Projects." }
+        return analysis.get(asset.hash) ?: analyzeSample(store.mediaFile(asset)).also { analysis.put(asset.hash,it) }
+    }
+    suspend fun analyze(asset: Asset) = withContext(Dispatchers.IO) { sampleMap(asset) }
     suspend fun renderPreview(project: Project, patch: Patch, note: Note) =
         withContext(Dispatchers.IO) { writer.withLock { store.auditionPatch(project, patch, note) } }
     private val writer = Mutex()
@@ -155,7 +161,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         val session=performance
         val snapshot=if(session?.backing==false) current.copy(arrangement=SongLayout()) else current
         val comparison=reference
-        background({ store.prepare(snapshot,live=session?.patch,reference=comparison) }) { session?.sources=it; done() }
+        background({ store.prepare(snapshot,live=session?.patch,reference=comparison,streamClips=true) }) { session?.sources=it; done() }
     }
 
     fun waveLength(asset: Asset, done: (Int) -> Unit) {
@@ -387,7 +393,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                     f.outputStream().use { input.copyTo(it) }
                 }
             }
-            WaveSession(asset?.name ?: "Crash 1.wav",row,clip,WaveState(AudioBuffer.load(file),analyzeSample(file)))
+            WaveSession(asset?.name ?: "Crash 1.wav",row,clip,WaveState(AudioBuffer.load(file),asset?.let(::sampleMap) ?: analyzeSample(file)))
         } finally { temp?.delete() }
     }) { waveEditor=it }
 

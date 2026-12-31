@@ -39,6 +39,7 @@ fun PerformPanel(library:Library,p:Performance,outputRate:Int,start:()->Unit,sto
         if(rate>0) status="Ready · ${rate/1000f} kHz"
         if(rate<0) status="Audio unavailable"
         while(rate>0) {
+            if(NativeEngine.info(11)==1) { stop(); status="WAV read failed. Check project media."; break }
             if(NativeEngine.info(0)<0) { stop(); status="Audio disconnected"; break }
             pump()
             delay(7)

@@ -25,9 +25,14 @@ class AudioBuffer(val rate: Int,val channels: Int,val data: ShortArray) {
             val samples=buffer(w.bytes/2)
             RandomAccessFile(file,"r").use {
                 it.seek(w.offset)
-                val bytes=ByteArray(w.bytes)
-                it.readFully(bytes)
-                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
+                val bytes=ByteArray(minOf(w.bytes,16384))
+                val pcm=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                for(start in samples.indices step pcm.capacity()) {
+                    val n=minOf(samples.size-start,pcm.capacity())
+                    it.readFully(bytes,0,n*2)
+                    pcm.rewind()
+                    pcm.get(samples,start,n)
+                }
             }
             return AudioBuffer(w.rate,w.channels,samples)
         }

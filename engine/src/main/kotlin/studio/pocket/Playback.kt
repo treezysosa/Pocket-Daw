@@ -44,7 +44,7 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
 }
 
 // Build a complete snapshot off the callback thread. Media is shared between duplicate clips.
-fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = null, reference:String?=null): Map<String,Int> {
+fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = null, reference:String?=null, streamClips:Boolean=false): Map<String,Int> {
     NativeEngine.clearSong()
     if (!preview) p.arrangement.rack.publish()
     if (!preview) p.arrangement.effects.publish()
@@ -57,6 +57,36 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = nu
                 NativeEngine.wave(file.path, w.offset, w.bytes, w.channels, w.rate)
                     .also { check(it >= 0) { "Cannot load ${asset.name}" } }
             }
+    // Shared random-access sources stay resident. Give each eligible sequential
+    // reader its own cursor, with combined cache memory below the full PCM size.
+    val uses=mutableMapOf<String,Int>()
+    val resident=mutableSetOf<String>()
+    if(streamClips) {
+        reference?.let(resident::add)
+        live?.zones?.forEach { resident.add(it.sample) }
+        for(track in p.arrangement.tracks) {
+            if(!preview && track.frozen.isNotEmpty()) {
+                uses[track.frozen]=(uses[track.frozen]?:0)+1
+                continue
+            }
+            track.patch?.zones?.forEach { resident.add(it.sample) }
+            for(c in track.clips) if(!c.muted && c.source.isNotEmpty()) {
+                uses[c.source]=(uses[c.source]?:0)+1
+                if(c.offset!=0) resident.add(c.source)
+            }
+        }
+    }
+    fun clipSource(hash:String,reverse:Boolean=false,loop:Boolean=false):Int {
+        val readers=uses[hash] ?: return load(hash)
+        if(hash in resident || readers>8) return load(hash)
+        val asset=p.assets.firstOrNull { it.hash==hash } ?: error("Missing media reference")
+        val file=mediaFile(asset)
+        if(file.length()<readers*1024L*1024) return load(hash)
+        val w=Wave.inspect(file)
+        if(w.bytes<readers*1024L*1024) return load(hash)
+        return NativeEngine.streamWave(file.path,w.offset,w.bytes,w.channels,w.rate,reverse,loop)
+            .also { check(it>=0) { "Cannot stream ${asset.name}. Check project media." } }
+    }
     reference?.let { NativeEngine.reference(load(it)) }
     live?.zones?.forEach { z ->
         if (z.sample.isNotEmpty()) load(z.sample)
@@ -70,7 +100,7 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = nu
         if (!preview && sourceTrack.frozen.isNotEmpty()) {
             val hash=sourceTrack.frozen
             val wave=Wave.inspect(mediaFile(p.assets.first { it.hash==hash }))
-            NativeEngine.clip(0,wave.steps(p.bpm),0,load(hash),0,60,10000,0,false,false,false)
+            NativeEngine.clip(0,wave.steps(p.bpm),0,clipSource(hash),0,60,10000,0,false,false,false)
             NativeEngine.finishLane(id)
             continue
         }
@@ -101,7 +131,7 @@ fun ProjectStore.prepare(p: Project, preview: Boolean = false, live: Patch? = nu
                 }
                 continue
             }
-            val index = if (c.source.isEmpty()) -1 else load(c.source)
+            val index = if (c.source.isEmpty()) -1 else clipSource(c.source,c.reverse,c.loop)
             NativeEngine.clip(c.start, c.length, c.offset, index, c.steps, c.note,
                 track.gain * c.gain, track.pan, c.reverse, c.loop, c.fade)
         }

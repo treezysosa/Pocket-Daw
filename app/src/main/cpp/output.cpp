@@ -1,6 +1,8 @@
 #include <jni.h>
 #include <atomic>
 #include <chrono>
+#include <thread>
+#include <system_error>
 #include <algorithm>
 #include <oboe/Oboe.h>
 #include "metronome.hpp"
@@ -36,6 +38,18 @@ class Output final : public oboe::AudioStreamDataCallback {
     std::shared_ptr<oboe::AudioStream> stream;
     pocket::Metronome clock{48000, 120};
     pocket::Song song;
+    std::thread reader;
+    std::atomic<bool> quit{false};
+    int streams=0;
+    void runReader() {
+        quit.store(false);
+        reader=std::thread([this] {
+            while(!quit.load()) {
+                for(const auto& w:song.waves) if(w.stream) w.stream->refill();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        });
+    }
     std::array<pocket::fx::Processor,8> inserts;
     pocket::CaptureClock capture;
     bool recording=false;
@@ -43,6 +57,7 @@ class Output final : public oboe::AudioStreamDataCallback {
     float smoothedLoad=0;
     int outputRate = 48000, tempo = 120;
 public:
+    ~Output() { close(); }
     pocket::Monitor monitor;
     pocket::Live live;
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* data, int32_t count) override {
@@ -109,6 +124,12 @@ public:
             stream->close();
             stream.reset();
         }
+        quit.store(true);
+        if(reader.joinable()) reader.join();
+        streams=0;
+        song.waves.clear();
+        song.voices.clear();
+        song.regions.clear();
     }
 
     int resizePlayback(int frames) {
@@ -127,6 +148,16 @@ public:
         if (field == 5) return stream->getBufferCapacityInFrames();
         if (field == 6) return loadPermille.load(std::memory_order_relaxed);
         if (field == 7) return missed.load(std::memory_order_relaxed);
+        if(field==8) return streams;
+        if(field==9 || field==10) {
+            int total=0;
+            for(const auto& w:song.waves) {
+                if(field==9 && w.stream) total+=w.stream->latePages();
+                if(field==10) total+=int(w.stream?w.stream->memory():w.data.capacity()*2);
+            }
+            return total;
+        }
+        if(field==11) return song.streamError();
         auto result = stream->getXRunCount();
         return result ? result.value() : -1;
     }
@@ -172,7 +203,10 @@ public:
             if(recording) clock.captureTiming(song.timeline,capture.lead,capture.punch,capture.length);
             console.prepare(rate,bpm);
             for(auto& insert:inserts) insert.prepare(rate,bpm);
+            for(const auto& w:song.waves) if(w.stream) ++streams;
+            if(streams) runReader();
         } catch (const std::bad_alloc&) { close(); return 0; }
+          catch (const std::system_error&) { close(); return 0; }
         if (stream->requestStart() == oboe::Result::OK) return rate;
         close();
         return 0;
@@ -231,6 +265,35 @@ Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
         console.reset();
         for(auto& word:settings) word.store(0);
     }
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_streamWave(JNIEnv* env,jobject,jstring path,jlong offset,
+        jint bytes,jint channels,jint rate,jboolean reverse,jboolean loop) {
+    if(channels<1 || channels>2 || bytes<=0 || bytes>67108864 || rate<=0) return -1;
+    const char* name=env->GetStringUTFChars(path,nullptr);
+    if(!name) return -1;
+    pocket::Wave wave{channels,rate,{}};
+    try {
+        wave.stream=std::make_shared<pocket::PcmStream>(name,offset,bytes,channels,
+            reverse,loop,previewMode || offline!=nullptr);
+    } catch(const std::bad_alloc&) {
+        env->ReleaseStringUTFChars(path,name);
+        return -1;
+    }
+    env->ReleaseStringUTFChars(path,name);
+    if(!wave.stream->prime()) return -1;
+    try {
+        std::lock_guard<std::mutex> lock(stagingLock);
+        staging().waves.push_back(std::move(wave));
+        return jint(staging().waves.size()-1);
+    } catch(const std::bad_alloc&) { return -1; }
+}
+
+static bool checkRead(JNIEnv* env,const pocket::Song& song) {
+    if(!song.streamError()) return true;
+    env->ThrowNew(env->FindClass("java/io/IOException"),"Cannot read WAV data. Check project media.");
+    return false;
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -406,6 +469,7 @@ Java_studio_pocket_NativeEngine_renderBlock(JNIEnv* env,jobject,jint bpm,jint fr
     std::array<float,4096> data{};
     std::array<jshort,4096> pcm{};
     for(int i=0;i<2048;i+=256) previewStage.mix(data.data()+2*i,256,frame+i);
+    if(!checkRead(env,previewStage)) return;
     for(int i=0;i<4096;++i) pcm[i]=jshort(std::lround(data[i]*32767));
     env->SetShortArrayRegion(dst,0,4096,pcm.data());
 }
@@ -544,5 +608,5 @@ Java_studio_pocket_NativeEngine_exportAudio(JNIEnv* env,jobject,jfloatArray dst,
     if(!offline || frames<=0 || frames>4096 || env->GetArrayLength(dst)<frames*2) return;
     std::array<float,8192> block{};
     offline->render(block.data(),frames,rackEnd);
-    env->SetFloatArrayRegion(dst,0,2*frames,block.data());
+    if(checkRead(env,offline->song)) env->SetFloatArrayRegion(dst,0,2*frames,block.data());
 }
