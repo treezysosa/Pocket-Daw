@@ -130,3 +130,7 @@ Add multi-lane selection and bounded group edits, snapped edge resizing, colored
 ## Phase 32 mixer
 
 Add exclusive solo and a global solo reset. Compose channel strips on demand. Skip raw sidechain snapshots for sessions without insert processors. Compare mix, stem and meter output against Phase 31 and test restoring a normal mix.
+
+## Phase 33 vocal recording
+
+Show scale-aware tuning without requiring microphone playback. Verify pitch offsets, scale boundaries, silent monitoring, unmodified PCM and headphone correction. Exercise recording with the guide enabled on the Android emulator.

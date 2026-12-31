@@ -34,6 +34,8 @@ struct Monitor {
             block[2*i+1]=samples[channels*i+channels-1]/32768.f;
         }
         tune.process(block.data(),block.data(),frames,0,fx::Controls(settings));
+        // A muted pitch guide must never enqueue microphone audio.
+        if(level<=0) return;
         unsigned w=head.load(std::memory_order_relaxed),r=tail.load(std::memory_order_acquire);
         const float gain=std::clamp(level,0,100)*.01f;
         for(int i=0;i<frames && w-r<capacity;++i,++w)

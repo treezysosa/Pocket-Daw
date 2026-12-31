@@ -156,7 +156,9 @@ class RecordingSession(val options: RecordOptions) {
             highest=maxOf(highest,level,right)
             rightPeak=maxOf(right,rightPeak*96/100)
             peak=maxOf(level,peak*96/100)
-            if(monitoring) hz=NativeEngine.monitor(pcm,n,plan.channels,options.tuning,options.monitor)
+            if(monitoring || options.tuning != 0L) {
+                hz=NativeEngine.monitor(pcm,n,plan.channels,options.tuning,if(monitoring) options.monitor else 0)
+            }
             writer.append(pcm,n,frame)
             frame+=frames
             elapsed=frame

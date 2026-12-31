@@ -16,6 +16,21 @@ int main() {
     m.add(speaker.data(),480);
     assert(speaker[0]==.125 && speaker[1]==.125);
     m.reset(1<<9);
+    // Visual-only tracking on a stereo input must not feed the speaker ring.
+    std::array<int16_t,960> stereo{};
+    constexpr uint64_t patch=40ULL|100ULL<<8|80ULL<<16|100ULL<<24|1ULL<<32;
+    for(int n=0;n<10;++n) {
+        for(int i=0;i<480;++i)
+            stereo[2*i]=stereo[2*i+1]=int16_t(std::sin(pocket::fx::tau*432*(480*n+i)/48000)*16384);
+        auto original=stereo;
+        m.push(stereo.data(),480,2,patch,0);
+        assert(original==stereo && m.head.load()==0);
+    }
+    assert(std::abs(m.tune.detectedHz()-432)<2);
+    stereo.fill(0);
+    for(int i=0;i<5;++i) m.push(stereo.data(),480,2,patch,0);
+    assert(m.tune.detectedHz()==0);
+    m.reset(1<<9);
     std::vector<float> result;
     for(int n=0;n<100;++n) {
         for(int i=0;i<480;++i)

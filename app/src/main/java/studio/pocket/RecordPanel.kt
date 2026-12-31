@@ -87,6 +87,7 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
             Tools {
                 Tool(if(settings) "Hide settings" else "Recording settings") { settings=!settings }
                 if(track!=null) Tool("Vocal FX") { presets=true }
+                Tool(if(tune) "Pitch guide on" else "Pitch guide off") { tune=!tune }
                 if(track!=null) Tool("New destination") { library.arm=-1 }
             }
             Tools {
@@ -200,17 +201,27 @@ internal fun RecordPanel(library: Library,exit: () -> Unit) {
             Label("HEADPHONE MONITOR")
             Text("Use a wired headset or USB headphone output. Start low to avoid feedback. Processing affects monitoring only.")
             RecordSlider("Monitor level",monitor) { monitor=it }
-            if(monitor>0) {
-                Tool(if(tune) "Pitch correction on" else "Pitch correction off") { tune=!tune }
-                if(tune) {
-                    Tools {
-                        Tool("Key · ${pitchNames[root]}") { root=(root+1)%12 }
-                        scales.keys.forEach { s -> Tool(if(s==scale) "✓ $s" else s) { scale=s } }
-                    }
-                    RecordSlider("Strength",strength) { strength=it }
-                    RecordSlider("Speed",speed) { speed=it }
-                    RecordSlider("Wet",wet) { wet=it }
+            Tool(if(tune) "Disable pitch guide" else "Enable pitch guide") { tune=!tune }
+            if(tune) {
+                Text(if(monitor==0) "Visual guide only. Raise the monitor level for headphone correction."
+                    else "Pitch correction applies only to the headphone mix. The take stays dry.")
+                Tools {
+                    Tool("Key · ${pitchNames[root]}") { root=(root+1)%12 }
+                    scales.keys.forEach { s -> Tool(if(s==scale) "✓ $s" else s) { scale=s } }
                 }
+                Tools {
+                    VocalTuning.entries.forEach { preset ->
+                        val active = strength==preset.strength && speed==preset.speed && wet==preset.wet
+                        Tool(if(active) "✓ ${preset.label}" else preset.label) {
+                            strength=preset.strength
+                            speed=preset.speed
+                            wet=preset.wet
+                        }
+                    }
+                }
+                RecordSlider("Strength",strength) { strength=it }
+                RecordSlider("Speed",speed) { speed=it }
+                RecordSlider("Wet",wet) { wet=it }
             }
         }
     }
@@ -267,9 +278,26 @@ internal fun RecordingProgress(session: RecordingSession) {
                 highest==0 -> "No input signal"
                 else -> "Peak %.1f dBFS".format(20*log10(highest/32768.0))
             },color=if(highest>=32767) MaterialTheme.colorScheme.error else Mist)
-            if(hz>0) {
-                val note=(69+12*log2(hz/440f)).roundToInt().coerceIn(0,127)
-                Text("Input · ${pitchLabel(note)}   ${hz.roundToInt()} Hz",color=Mint)
+            if(session.options.tuning != 0L) {
+                val pitch = vocalPitch(hz,session.options.scale)
+                if(pitch==null) Text("Pitch guide · sing a steady note",color=Mist)
+                else {
+                    val error = pitch.cents
+                    val cue = when {
+                        abs(error)<=5 -> "On target"
+                        error<0 -> "${-error} cents flat"
+                        else -> "$error cents sharp"
+                    }
+                    Text("Input · ${pitchLabel(pitch.input)}   ${hz.roundToInt()} Hz")
+                    Text("Target · ${pitchLabel(pitch.target)}   $cue",color=Mint)
+                    BoxWithConstraints(Modifier.fillMaxWidth().height(20.dp)) {
+                        val span = maxWidth - 10.dp
+                        Box(Modifier.offset(y=9.dp).fillMaxWidth().height(2.dp).background(Mist))
+                        Box(Modifier.offset(x=span/2+4.dp).width(2.dp).fillMaxHeight().background(Mist))
+                        Box(Modifier.offset(x=span*((error.coerceIn(-100,100)+100)/200f),y=3.dp)
+                            .size(10.dp,14.dp).background(Mint))
+                    }
+                }
             }
             if(warning.isNotBlank()) Text(warning)
         }

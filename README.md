@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha12 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha13 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -150,7 +150,7 @@ The original **Mix → Effects** chain runs on the summed Playlist path after gr
 1. Stop playback. Tap **Record** in the navigation bar. Choose an existing track or **+ Vocal track**. You can also arm a track from **Mix → Channels** before opening Record. The destination is shown above Start recording.
 2. Select the system input, a built-in mic or an input Android exposes for an attached device. Tap Refresh after connecting hardware. Start with mono. Stereo requires a compatible route. The app requests 48 kHz PCM16 and prefers Android's unprocessed input when supported. Android or device firmware may still process the signal.
 3. Choose zero, one or two count-in bars. Enable the click and raise metronome volume for an audible count. The backing track plays from bar 1 after the count. Start bar sets punch-in. Set Bars to zero for manual stop or choose a fixed length to set punch-out. With multiple passes the backing range repeats. Each pass becomes a separate WAV.
-4. Use headphones. Monitoring starts off. Set a low monitor level only with a wired headset or an appropriate USB headphone output. Verify that an interface's speakers and hardware direct monitor are off first. Avoid feedback. The app blocks monitoring when it cannot identify a supported output. Pitch correction offers key, scale, strength, speed and wet amount. The pitch readout follows the detected input during tuned monitoring. The saved take stays dry.
+4. Use headphones. Monitoring starts off. Set a low monitor level only with a wired headset or an appropriate USB headphone output. Verify that an interface's speakers and hardware direct monitor are off first. Avoid feedback. The app blocks monitoring when it cannot identify a supported output. Pitch correction offers key, scale, strength, speed and wet amount. Enable the pitch guide to see your input even at zero monitor level. The saved take stays dry.
 5. Tap **Start recording** and grant microphone access when prompted. The meter shows peak input level. Reduce gain on your interface if it reaches red. **Stop & save** ends an open take. Leaving the app or losing audio focus also requests a stop. The app does not record in the background.
 6. The last recorded pass starts active. Select a different take to mute its alternatives. **Split takes** divides a group at the midpoint of the shortest section. Select a different pass on each side to comp a performance. Return to Studio to listen, then reopen Record and select the same track to change takes. Mute or remove unwanted older clips if recording another independent session at the same location.
 7. Positive input compensation skips that many milliseconds before the first captured frame. Use a known timing reference to estimate the value for your device. This control does not remove live monitoring delay.
@@ -307,3 +307,9 @@ To start a separate project at a suggested tempo, choose Home → Templates.
 Open Mixer → Channels. Tap **Solo** to add a channel to your listening group. **Solo only** replaces every solo with the selected track, group, return or rack. **Clear solos** restores normal routing. Both actions preserve mutes, so unmute a silent source and its output bus if necessary. Each action takes one undo step. Swipe the tool row on narrow screens.
 
 The channel bank scrolls to the selected bus. Meters resume with fresh readings when a channel returns to view.
+
+## Phase 33 vocal pitch guide
+
+Open Record and tap **Pitch guide off** to switch it on. Record a sustained note. The guide shows input frequency, the closest note in the selected scale and cents above or below it. The center line marks the target. Within five cents the guide shows **On target**. The indicator stops at ±100 cents and the text continues to show the full deviation.
+
+Under **Recording settings → Headphone monitor**, choose a key and scale. Start with **Natural** for gentler correction, **Focused** for a stronger pull or **Hard tune** for the fastest response. Adjust strength, speed and wet mix before recording. At zero monitor level the guide is visual only. Raising the level with the guide enabled activates correction on a supported wired or USB monitor. Set Wet to zero for dry monitoring with the guide visible. Playback and export of the saved take remain dry unless you apply separate effects.

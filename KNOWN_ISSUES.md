@@ -170,3 +170,7 @@ Playlist waveform previews use 512 source peak bins at the project BPM. They omi
 ## Phase 32
 
 Offscreen strips do not retain a visible peak history. Recheck peaks during playback after scrolling. The sidechain copy optimization applies only when no insert processors are prepared, including on buses. Physical device CPU and underrun changes remain unmeasured.
+
+## Phase 33 vocal guide
+
+The readout estimates a single input pitch. Noise, strong overtones, backing tracks leaking into the mic and overlapping voices can produce incorrect notes. The target shows the scale reference, not a measurement of corrected output. Presets adjust existing monitor parameters and do not add formant preservation. Physical headset and USB latency still require device testing.

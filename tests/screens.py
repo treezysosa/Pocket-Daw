@@ -392,6 +392,8 @@ try:
     # Only exercise AudioRecord on the disposable CI emulator.
     if any(adb("shell", "getprop", key).strip() == b"1" for key in ("ro.kernel.qemu", "ro.boot.qemu")):
         adb("shell", "pm", "grant", "studio.pocket.daw", "android.permission.RECORD_AUDIO")
+        tap("Pitch guide off")
+        find("Pitch guide on")
         tap("Record new vocal")
         time.sleep(3)
         capture("recording-live")

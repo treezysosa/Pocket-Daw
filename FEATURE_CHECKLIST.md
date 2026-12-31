@@ -127,3 +127,9 @@
 
 - [x] Exclusive solo and clearing all solos preserve mute, send and routing settings in the mixer model.
 - [ ] Check scrolling, peak readings and CPU use on a physical device with 64 tracks.
+
+## Phase 33
+
+- [x] Compute target note and signed cents for the selected scale.
+- [x] Track pitch with no audio queued at zero monitor gain and preserve dry PCM.
+- [ ] Audition the three correction profiles with real voices on physical headphone and USB routes.
