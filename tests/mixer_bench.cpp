@@ -11,11 +11,16 @@ using namespace pocket::mix;
 using Clock=std::chrono::steady_clock;
 int main(int argc,char**) {
     bool dump=argc>1;
-    for(int tracks:{3,16,64}) for(int mode:{0,1,2,3}) {
+    for(int tracks:{3,16,64}) for(int mode:{0,1,2,3,4}) {
         auto mixer=std::make_unique<Mixer>();
         auto& m=*mixer;
         for(int i=0;i<tracks;++i) {
             m.strips[i].word=unity-10;
+            if(mode==4) {
+                const auto pan=uint64_t((i*37+12)%201);
+                const auto width=uint64_t((i*23+65)%201);
+                m.strips[i].word=(unity & ~0xffff00ULL) | (pan<<8) | (width<<16);
+            }
             if(mode==2 && i%4==0) {
                 m.strips[i].word=unity-(7ULL<<24)+(20ULL<<32);
                 m.strips[i].slots[0]=10ULL | 100ULL<<8 | 50ULL<<16 | 100ULL<<24 | 1ULL<<32;
@@ -41,6 +46,11 @@ int main(int argc,char**) {
                 m.stem=b%tracks;
                 m.strips[0].word=unity-(uint64_t(70-b%tracks)<<48)+(b%2?1ULL<<57:0)+(30ULL<<40);
             }
+            if(dump && mode==4) {
+                m.stem=b%tracks;
+                m.strips[0].word=(m.strips[0].word.load() & ~255ULL) | (b%100);
+                if(b==60) m.strips[1].word=unity+(25ULL<<40);
+            }
             auto t=Clock::now();
             m.sum(n,first,tracks);
             m.finish(n,first);
@@ -49,7 +59,7 @@ int main(int argc,char**) {
             for(int i=0;i<n*2;++i) total+=std::abs(m.audio[master][i]);
             if(dump) {
                 std::fwrite(m.audio[master].data(),sizeof(float),2*n,stdout);
-                if(mode==2) std::fwrite(m.stemAudio.data(),sizeof(float),2*n,stdout);
+                if(mode==2 || mode==4) std::fwrite(m.stemAudio.data(),sizeof(float),2*n,stdout);
                 for(auto& s:m.strips) { int peak=s.peak.exchange(0); std::fwrite(&peak,sizeof peak,1,stdout); }
             }
             first+=n;
@@ -58,7 +68,7 @@ int main(int argc,char**) {
         if(!dump) {
             std::sort(ns.begin(),ns.end());
             std::printf("%2d %-8s median %7lld ns p95 %7lld ns sum %.6f\n",tracks,
-                mode==0?"steady":mode==1?"riding":mode==2?"routed":"pan",ns[ns.size()/2],ns[ns.size()*95/100],total);
+                mode==0?"steady":mode==1?"riding":mode==2?"routed":mode==3?"pan":"stereo",ns[ns.size()/2],ns[ns.size()*95/100],total);
         }
     }
 }

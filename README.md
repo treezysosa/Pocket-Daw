@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha21 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha22 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -245,6 +245,7 @@ With playback stopped, open the gear → **Playback settings**. The preference s
 | Device default | Leaves the size chosen by the Android audio stack unchanged. Start here. |
 | Responsive | Requests two hardware bursts for playing keys or pads. Smaller buffers give the engine less time per block. |
 | Stable | Requests at least four bursts where possible, keeping an already larger buffer. Try this if you hear gaps. |
+| Adaptive | Tries smaller buffers after light playback and adds headroom after underruns or sustained overload. |
 
 Responsive and Stable check the output underrun counter twice a second on the main thread. Each check with new underruns requests one additional burst, limited by the open stream's capacity. The device can clamp or decline requests. Restart playback to retry the original preference. Recording and offline export keep their own configurations.
 
@@ -375,3 +376,9 @@ Simple and Advanced mode now persist across launches. On narrow screens use **Se
 Open **Projects → Verify media** to check every attached file against the original fingerprint. The button appears when a project contains media. The app also checks files when opening a project and when its list of attachments changes. If a check fails, scroll to **Project media → Relink** and choose the original file. A different recording with the same filename cannot replace it. Verify again before exporting a portable backup.
 
 A normal save repairs a missing or damaged previous index when the current index is valid. The local backup shares the same media files. Keep separate portable backups outside the app before uninstalling or changing signing keys.
+
+## Phase 42 adaptive playback
+
+Stop playback, open **Settings → Playback settings** and select **Adaptive**. Device default remains the initial choice. Adaptive checks the active output every half second. After 20 consecutive checks below 50% callback load without new underruns or missed deadlines, it requests one burst less, down to two bursts. Paused playback does not count.
+
+A new underrun, or two successive checks with both a new missed deadline and at least 75% load, requests one extra burst up to the device limit. After either event the policy avoids shrinking again until you stop. The output may decline a request. Reopen Playback settings while playing to inspect the actual frame count. Buffer duration is only one part of touch-to-sound latency. Recording uses separate settings.

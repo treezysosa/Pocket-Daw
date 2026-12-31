@@ -44,13 +44,18 @@ class MainActivity : ComponentActivity() {
                     library.bufferStatus="Adaptive buffering unavailable on this output."
                     break
                 }
-                val requested=policy.request(burst,capacity,current,xruns)
+                val requested=if(mode==PlaybackMode.ADAPTIVE) {
+                    if(held) { delay(500); continue }
+                    policy.request(burst,capacity,current,xruns,NativeEngine.info(6),NativeEngine.info(7))
+                } else policy.request(burst,capacity,current,xruns)
                 if(requested!=null) {
                     val actual=NativeEngine.resizePlayback(requested)
                     if(actual<=0 || actual==current) {
                         library.bufferStatus="Output declined a buffer change."
                         break
                     }
+                    library.bufferStatus=if(actual<current) "Reduced to $actual frames."
+                        else "Increased to $actual frames for stability."
                 }
                 delay(500)
             }

@@ -166,3 +166,7 @@ Provide four configurable Home actions with safe defaults and device-local mode 
 ## Phase 41 stability and release preparation
 
 Audit recovery, media integrity and archive import. Validate local backup repair, relinking and late archive errors. Check Android package identity, factory WAVs, permissions, ABI alignment, licenses, native safety and emulator workflows. Keep production signing and physical hardware checks open.
+
+## Phase 42 playback performance
+
+Adapt buffer requests to observed load and missed deadlines without changing the default route policy. Reduce redundant smoothing and send processing on tracks with fixed stereo placement. Compare PCM, stems and meters with Phase 41 using `bash tests/compare-mixer.sh 2849555`. Test physical-device latency separately.

@@ -206,3 +206,7 @@ Shortcuts and interface mode stay on the device and are not included in portable
 ## Phase 41 release audit
 
 Media verification reads each attachment in the background and may add time when opening projects. Staged imports require enough space for all incoming media. Interrupted writes can leave temporary files or unreferenced media. A metadata backup cannot reconstruct lost audio. External document providers control final writes. This internal build has no production signature or physical device certification.
+
+## Phase 42 performance
+
+Adaptive mode needs a working output buffer API and underrun counter. It cannot guarantee a particular latency or remove CPU overload. Host benchmark results apply to synthetic mixer workloads. Device touch latency, thermal throttling and power use remain unmeasured.

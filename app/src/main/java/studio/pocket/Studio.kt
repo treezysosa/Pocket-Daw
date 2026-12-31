@@ -451,6 +451,7 @@ private fun PlaybackSettings(library:Library,rate:Int) {
         Text(when(library.playbackMode) {
             PlaybackMode.SYSTEM -> "Use the buffer chosen by the device."
             PlaybackMode.LIVE -> "Request two hardware bursts for quicker response. Grow the buffer after underruns."
+            PlaybackMode.ADAPTIVE -> "Try a smaller buffer after 10 seconds of light load. Grow after underruns or repeated overload and keep the extra headroom until Stop."
             PlaybackMode.STABLE -> "Request at least four bursts where possible and grow after underruns."
         })
         if(rate>0) {

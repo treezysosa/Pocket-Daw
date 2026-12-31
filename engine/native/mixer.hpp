@@ -135,6 +135,21 @@ public:
                     target[i]+=left; target[i+1]+=right;
                 }
             }
+        } else if(id<groups && id!=stem && s.pan==p && s.width==width &&
+                  s.sendA==0 && s.sendB==0 && a==0 && b==0) {
+            // Static stereo placement. Keep gain ramps and mid/side rounding intact.
+            const float l=1-std::max(0.f,p), r=1-std::max(0.f,-p);
+            const bool route=!(w>>59&1) || dest!=master;
+            auto& target=audio[dest];
+            const bool moving=s.gain!=g;
+            for(int i=0;i<2*n;i+=2) {
+                if(moving && !(i==0 && initial)) fx::follow(s.gain,g,speed);
+                const float mid=(data[i]+data[i+1])*.5f;
+                const float side=(data[i]-data[i+1])*.5f*s.width;
+                const float left=(mid+side)*l*s.gain, right=(mid-side)*r*s.gain;
+                maximum=std::max(maximum,std::max(std::abs(left),std::abs(right)));
+                if(route) { target[i]+=left; target[i+1]+=right; }
+            }
         } else for(int i=0;i<2*n;i+=2) {
             if(i!=0 || !initial) {
                 fx::follow(s.gain,g,speed); fx::follow(s.pan,p,speed); fx::follow(s.width,width,speed);

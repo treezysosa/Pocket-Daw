@@ -43,6 +43,7 @@
 | 39 | Loudness matching | Native tests and 87 JVM tests passed. Independent meter checks pending. |
 | 40 | Home and playback | Native suite and 89 JVM tests passed. Hardware profiling pending. |
 | 41 | Stability and release audit | 92 JVM tests and native suite passed. Production and physical device checks pending. |
+| 42 | Adaptive playback | Native suite and 95 JVM tests passed. Physical profiling pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -255,3 +256,7 @@ JVM tests cover pinning, swapping, restoring saved order and recovering from unk
 ## Phase 41 recovery checks
 
 Tests simulate a truncated backup, missing index, altered media of the same length, rejected replacement and incomplete portable archive. The emulator workflow runs Verify media after recording and the package audit checks WAV contents, permissions and release version.
+
+## Phase 42 playback evidence
+
+The Phase 41 comparison produced identical PCM, stems and peak values for 3, 16 and 64 tracks. On this host, median time per 128-frame stereo placement block changed from 17.42 to 10.34 µs for 16 tracks and from 61.95 to 31.85 µs for 64 tracks. These are single-run synthetic measurements. The buffer tests cover the two-burst floor, isolated spikes, sustained load, underruns and device capacity.

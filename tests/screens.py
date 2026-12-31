@@ -621,6 +621,7 @@ try:
     tap("Done")
     tap("Playback settings")
     tap("Responsive")
+    tap("Adaptive")
     tap("Done")
     tap("Play")
     find("Pause")

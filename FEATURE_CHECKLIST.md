@@ -181,3 +181,9 @@
 - [x] Detect missing and altered project media and verify original-file relinking.
 - [x] Preserve good backup history, repair missing or damaged backups and reject incomplete archives before publishing media.
 - [ ] Verify physical device matrix, publisher signing and production upgrades.
+
+## Phase 42
+
+- [x] Opt-in adaptive buffer sizing with quiet windows, overload protection and capacity limits.
+- [x] Compare stereo mixer output, stems and peak values against Phase 41.
+- [ ] Measure low-end Android touch latency, temperature and underruns.
