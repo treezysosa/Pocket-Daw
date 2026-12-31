@@ -138,3 +138,7 @@ Show scale-aware tuning without requiring microphone playback. Verify pitch offs
 ## Phase 34 sample workflow
 
 Add waveform slice audition, adjustable equal divisions, quiet stereo boundaries and cut history. Fit a selection to project beats through the existing independent pitch and duration processor. Verify ordering, sample rounding, buffer limits and Android slice selection.
+
+## Phase 35 drum kits
+
+Preview draft pads, rearrange and duplicate samples, edit per-pad sound and choke settings and recall named kits in Perform. Test independent duplicate settings, project round trips, preset collisions and the 16-pad limit.

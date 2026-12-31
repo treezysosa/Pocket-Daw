@@ -42,7 +42,7 @@ internal fun rememberPreview(library: Library, open: Boolean): (Patch?, Note) ->
 }
 
 @Composable
-private fun Control(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
+internal fun Control(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
     var draft by remember(label,value) { mutableIntStateOf(value) }
     Column {
         Text("$label   $draft", color = Mint)

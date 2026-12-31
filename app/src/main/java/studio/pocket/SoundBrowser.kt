@@ -21,7 +21,9 @@ import kotlinx.coroutines.*
 @Composable
 internal fun SoundBrowser(library: Library,row: Int,exit: () -> Unit) {
     var building by rememberSaveable { mutableStateOf(false) }
-    var picks by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var picks by rememberSaveable(stateSaver=padSaver) { mutableStateOf(emptyList<Zone>()) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
     BackHandler { if (building) building=false else exit() }
     val project = library.current
     val context = LocalContext.current
@@ -117,18 +119,32 @@ internal fun SoundBrowser(library: Library,row: Int,exit: () -> Unit) {
         }
         Tools {
             Filter("Folders",folders,folder) { folder=it }
-            if(!building) Tool("Build kit",folders.isNotEmpty()) { picks=emptyList(); building=true }
+            if(!building) Tool("Build kit",folders.isNotEmpty()) { picks=emptyList(); title=""; building=true }
             else {
-                Tool("Load kit (${picks.size})",picks.isNotEmpty() && !library.busy) {
-                    val a=project.arrangement
-                    val track=a.tracks[row].copy(patch=project.drumKit(picks),frozen="")
-                    library.arrange(a.replace(row,track))
+                Tool("Load kit (${picks.size})",picks.isNotEmpty() && !library.busy && kitNameError(project,title)==null) {
+                    library.arrange(project.installKit(row,picks,title))
                     exit()
                 }
+                Tool("Edit pads",picks.isNotEmpty()) { editing=true }
                 Tool("Cancel") { building=false }
             }
         }
-        if(building) Text("Pick up to 16 WAVs in pad order from C2. Load kit replaces this track’s instrument.")
+        if(building) {
+            Text(kitNameError(project,title) ?: "Add WAVs from C2. Edit pads to preview or name your kit. Load kit replaces this instrument.")
+            if(editing && picks.isNotEmpty()) KitEditor(project,picks,title,{ title=it },{ picks=it },{ slot ->
+                job?.cancel()
+                player.close()
+                val kit=project.padKit(picks)
+                job=scope.launch {
+                    try {
+                        val samples=library.renderPreview(project,kit,Note(0,PPQ,36+slot))
+                        ensureActive()
+                        player.play(samples,true)
+                    } catch(e: CancellationException) { throw e }
+                    catch(e: Exception) { library.message=e.message ?: "Cannot preview pad" }
+                }
+            }) { job?.cancel(); player.close(); editing=false }
+        }
         if(folders.isEmpty()) Text("Import PCM16 WAV files or a ZIP of WAVs to start a kit.")
     }
     Tools {
@@ -165,9 +181,9 @@ internal fun SoundBrowser(library: Library,row: Int,exit: () -> Unit) {
             }
             Tool("Hear") { hear(sound) }
             if(building) {
-                val pad=picks.indexOf(id)
+                val pad=picks.indexOfFirst { it.sample==id }
                 Tool(if(pad<0) "Add" else "Pad ${pad+1}",pad>=0 || picks.size<16) {
-                    picks=if(pad<0) picks+id else picks-id
+                    picks=if(pad<0) picks+Zone(sample=id) else picks.filterIndexed { i,_ -> i!=pad }
                 }
             } else Tool("Load",!library.busy) {
                 library.useSound(sound,row) { visit(id) }

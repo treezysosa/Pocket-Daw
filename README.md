@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha14 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha15 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -115,7 +115,7 @@ Load a factory drum to add its WAV to project media and play it through Atlas at
 
 1. Choose **Import WAVs** for one or more files or **Import ZIP** for a WAV pack. Imported files appear under Imported. Use **Folders** to browse original ZIP paths.
 2. Tap **Build kit**. Choose **Add** beside each WAV in pad order. Tap an assigned pad number to remove it. Selections carry across pages and folders.
-3. **Load kit** replaces the selected instrument with Volt, mapping up to 16 unique samples from C2 upward. The track retains its notes. Tap a pad to audition it and save a project preset to reuse the mapping.
+3. **Load kit** replaces the selected instrument with Volt, mapping up to 16 pads from C2 upward. The track retains its notes. Tap a pad to audition it and save a project preset to reuse the mapping.
 
 A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 64 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.
 
@@ -321,3 +321,11 @@ In **Sample editor → Slices**, swipe the tools row for equal divisions of 2, 4
 **Quiet cuts** searches up to 3 ms either side of each cut for a lower level across both channels. It can reduce clicks but can shift the timing of an attack. **Undo cut** restores up to 32 previous boundary sets for the current waveform. Save slices before editing the audio. Each unique new WAV requires a free project media slot.
 
 In **Stretch**, select the algorithm and pitch first. Tap a beat count to fit the selection to that duration at the project BPM. The choices include one, two and four bars in the project meter. This runs immediately and ignores the length slider. Use **Undo** to compare. Disabled choices exceed the stretch ratio or memory limits.
+
+## Phase 35 custom drum kits
+
+1. Open **Instruments → Sounds → My WAVs → Build kit**. Add project WAVs, then tap **Edit pads**.
+2. Tap a numbered pad to preview its sound. Use **Earlier** or **Later** to move it. **Duplicate** creates an independent variation using the same WAV. Removing a pad closes the gap. The first pad maps to C2, and each subsequent pad moves up one semitone.
+3. Adjust pitch, level, pan or reverse and tap again to hear the change. Assign open and closed hats the same nonzero choke group to cut one off when the other plays during performance.
+4. Enter an optional preset name. Tap **Done** to return to the draft, then **Load kit** to apply it to the track and save the named preset together. Existing notes stay on their original MIDI keys. Cancel discards the draft.
+5. Open **Create → Play pads**. Before enabling audio, select the saved kit or track from the sound menu. Enable audio for live multi-touch playing and recording.

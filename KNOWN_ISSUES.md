@@ -178,3 +178,7 @@ The readout estimates a single input pitch. Noise, strong overtones, backing tra
 ## Phase 34 samples
 
 Beat fitting uses the project BPM without following tempo automation. The 8 MiB PCM limit and 25–400% stretch range still apply. Projects hold 64 unique WAVs including source assets. A 64-slice set may need a new project or fewer divisions. Quiet cuts minimize nearby sample levels without guaranteeing a zero crossing.
+
+## Phase 35 kit editor
+
+The editor previews one rendered hit at a time. Use Perform for simultaneous hits, choke groups and recording. Kit edits change the samples mapped to MIDI keys. Existing notes are not transposed when pads move. Presets are stored within the project.

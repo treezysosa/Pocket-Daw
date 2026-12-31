@@ -127,3 +127,23 @@ fun Project.drumKit(ids: List<String>): Patch {
     return Patch(Instrument.VOLT, mapOf(Param.ATTACK to 0, Param.SUSTAIN to 100, Param.CUTOFF to 100),
         ids.mapIndexed { i,hash -> Zone(hash,36+i,36+i,36+i) })
 }
+
+// A pad carries its own settings when moved. Numbering is resolved on load.
+fun Project.padKit(pads: List<Zone>): Patch {
+    require(pads.size in 1..16)
+    val base = drumKit(pads.map { it.sample }.distinct())
+    return base.copy(zones = pads.mapIndexed { index, pad ->
+        val key = 36 + index
+        pad.copy(low = key, high = key, root = key)
+    })
+}
+
+fun Project.installKit(row: Int, pads: List<Zone>, title: String): SongLayout {
+    val patch = padKit(pads)
+    val name = title.trim()
+    val song = arrangement
+    val next = song.replace(row, song.tracks[row].copy(patch = patch, frozen = ""))
+    if (name.isEmpty()) return next
+    require(name !in song.presets) { "Choose a new kit name." }
+    return next.copy(presets = song.presets + (name to patch))
+}

@@ -139,3 +139,9 @@
 - [x] Equal divisions through 64 slices, individual boundary removal and cut history.
 - [x] Stereo quiet-point search and beat-based stretch length checks.
 - [ ] Check slice audition responsiveness on a physical phone.
+
+## Phase 35
+
+- [x] Named project kits with independent sample variations, pad order, tuning, gain, pan, reverse and choke settings.
+- [x] Verify kit persistence and prevent named preset replacement.
+- [ ] Check pad responsiveness and choke behavior on physical hardware.

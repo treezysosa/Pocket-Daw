@@ -79,6 +79,18 @@ class SoundTest {
             ids.forEachIndexed { i,id ->
                 assertEquals(id,kit.layers(Note(0,STEP,36+i),0).single().sample)
             }
+            val pads=listOf(Zone(sample=ids[1],choke=2),Zone(sample=ids[0]),
+                Zone(sample=ids[1],reverse=true,tune=-7,pan=35,level=80,choke=2))
+            val song=p.installKit(0,pads,"  Night  ")
+            val named=song.presets.getValue("Night")
+            store.save(listOf(p.copy(arrangement=song)))
+            assertEquals(song,ProjectStore(dir).load().single().arrangement)
+            assertEquals(named,song.tracks.first().patch)
+            assertEquals(pads[2].copy(root=38,low=38,high=38),named.layers(Note(0,STEP,38),0).single())
+            assertEquals(pads.map { it.sample },named.zones.map { it.sample })
+            assertTrue(p.installKit(0,pads," ").presets.isEmpty())
+            assertFails { p.copy(arrangement=song).installKit(0,pads,"Night") }
+            assertFails { p.padKit(List(17) { pads.first() }) }
             assertFails { p.drumKit(ids+ids) }
             assertFails { p.drumKit(emptyList()) }
             assertFails { p.drumKit(listOf("missing")) }
