@@ -154,3 +154,7 @@ Meters run during capture and show sample peaks. Full-scale warnings cover the w
 ## Phase 28
 
 Preview cache lifetime is one browser session and changes to project assets clear it. Only PCM16 WAV media is supported by the kit importer. Duplicate content retains the original project asset name and folder. Export WAVs creates a flat ZIP. Use portable project export for pad mappings.
+
+## Phase 29
+
+Performance rolls follow the transport clock from the UI polling loop. Heavy load can affect live repeat timing. Pad swing is applied when saving quantized takes. Touch velocity uses position within the pad. Change kits with audio stopped. Variations need free pattern and chain slots.

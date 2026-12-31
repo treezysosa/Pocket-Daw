@@ -30,6 +30,7 @@
 | 26 | Studio layout | Dashboard, mixer, timeline and waveform updates passed Android verification |
 | 27 | Recording and vocals | One-tap capture, saved take and effect undo passed emulator verification |
 | 28 | Sound browser | Genre browsing, favorites, recent previews and Volt pad loading passed Android verification |
+| 29 | Beat performance | Variations, swing, kit changes and held roll recording passed emulator checks |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -190,3 +191,7 @@ Native tests compared live and offline output to resident audio for mono and ste
 ## Phase 28 sound browser
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52903012440) passed both emulator runs. UI tests filtered by genre, previewed and starred a sound, checked recent history and loaded a recorded WAV into Volt. Local engine tests (64), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Batch WAV validation was tested in the engine. Physical Android file pickers and preview latency remain unverified.
+
+## Phase 29 beat performance
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52907004412) passed both emulator runs. UI tests appended and undid a variation, edited swing and hat repeats, switched to Dust, activated touch velocity and saved multiple notes from a held pad at 1/64. Local engine tests (66), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Physical touch latency remains unverified.

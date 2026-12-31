@@ -114,3 +114,7 @@ Commit new vocal destinations with successful captures. Preserve existing track 
 ## Phase 28 sound browser
 
 Index normalized search fields once per catalog. Reuse bounded previews. Validate selected WAVs as a batch before attachment. Map chosen assets to Volt in selection order and check genre, favorite, history and kit navigation.
+
+## Phase 29 beat performance
+
+Preserve source patterns during variation, retain per-step parameters in rolls and protect hidden steps. Exercise fixed and touch velocity, kit switching, recorded swing and held notes at 1/64. Measure real touch latency separately on devices.

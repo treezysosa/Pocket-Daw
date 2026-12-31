@@ -93,3 +93,7 @@ The full-color Pocket DAW launcher artwork is an AI adaptation of the image supp
 ## Phase 28
 
 Sound indexing, preview caching and kit building use existing platform APIs and project assets. No new dependencies or factory content.
+
+## Phase 29
+
+Beat tools reuse the existing instruments and project sounds. No new third-party assets or dependencies.

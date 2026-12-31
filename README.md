@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha8 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha9 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -169,7 +169,7 @@ Open **Projects → Sample editor** and pick an attached PCM WAV. Choose **Facto
 
 1. Stop playback and open **Create → Perform**. Choose a sound or a project track patch. Tap **Drum pads** for the Volt kit. Edit sample assignments and choke groups in the track instrument editor before entering Perform.
 2. **Solo** plays the instrument alone. Switch to **With song** before enabling audio to hear the current arrangement from the beginning. Tap **Enable audio** and play. Scroll the control rows sideways on smaller screens.
-3. On the keyboard, change octave with − and +. Tap **Single** to choose a chord. **Scale triad** stacks alternate scale degrees. The orange dot shows the root and green dots show other scale tones. **Locked** removes pitches outside the scale, including individual chord tones. Choose an inversion, open voicing, Strum or Arp. On pads, use **Hit → Repeat** for rolls. Change the fraction to adjust repeat and quantization spacing.
+3. On the keyboard, change octave with − and +. Tap **Single** to choose a chord. **Scale triad** stacks alternate scale degrees. The orange dot shows the root and green dots show other scale tones. **Locked** removes pitches outside the scale, including individual chord tones. Choose an inversion, open voicing, Strum or Arp. On pads, tap **Roll off** to turn rolls on, then hold a pad. Select 1/8, 1/16, 1/32 or 1/64 to set repeat and quantization spacing before recording.
 4. Tap **Record notes**, play, then tap **Finish take**. Solo measures from Record. With song keeps the elapsed time from Enable audio. Quantized moves starts to the nearest grid line. Each take becomes a new Playlist track. Stop and re-enable audio to refresh the backing arrangement. Use **‹ Studio → Playlist** to edit the clip, undo it or export its notes as MIDI from the Piano Roll.
 5. For a controller, choose **From** under MIDI. Choose **To** for external note output instead. Android must already expose the port. Enable audio, select Omni or a channel, then use **Learn velocity** and move a continuous controller to override velocity. Clear CC restores incoming note velocities. Shift changes the mapping in octaves. Tap Profile to cycle through four saved mappings. **Panic** releases held notes and resets sustain and expression.
 
@@ -281,3 +281,11 @@ To start a separate project at a suggested tempo, choose Home → Templates.
 3. Recent groups appear first. Tap a take or use **Next take** to cycle through loop passes. Return to Studio to listen. Recording another single pass creates a separate group that can play alongside earlier groups.
 4. **Vocal FX** appends two editable playback inserts to the entire armed track. Choose Clear lead, Small room, Wide plate or Hard tune. The last uses chromatic pitch correction. Use **Undo edit** immediately to revert, or edit the chain in Mix → Channels → Inserts. The original 48 kHz, 16-bit WAV stays dry.
 5. Under **Recording settings**, select input, mono or stereo, count-in, punch range, passes and optional headphone monitoring. If a test take lands late, increase input compensation by the measured delay (0–500 ms). Fine-tune by 1 ms or tap **Reset timing**. This affects future takes only.
+
+## Beat-making shortcuts
+
+- In **Create**, slide the pattern toolbar sideways on phones. **Variation** appends a copy with a closing hat roll and a snare pickup if that step is free. The source stays intact. Undo removes the variation.
+- Hold a step and close the hit editor to position the cursor. Choose **Hat roll**, set the length in steps and choose hits per step. This edits the closed hat lane. **Swing** adjusts alternate sixteenths across the whole pattern. Tap **Apply** to commit.
+- **Create → Play pads** opens Volt directly. With audio stopped, **Next kit** cycles through Volt banks, Dust, saved Volt presets and Volt track patches. The sound menu also includes Circuit. Blank pad positions are inactive.
+- Tap **Fixed velocity** to enable position-sensitive velocity. The top of a pad uses the slider value and the bottom plays at about one quarter of it. Tap **Enable audio**, then **Record notes**. Hold pads for rolls and tap **Finish take** to save the performance.
+- **Take swing** delays alternate grid positions when saving quantized pad takes. Free timing preserves your played timing. This setting is independent of rack swing.

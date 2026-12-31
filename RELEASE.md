@@ -1,6 +1,6 @@
-# Pocket Studio DAW 0.3.0-alpha8
+# Pocket Studio DAW 0.3.0-alpha9
 
-Internal testing only. Version code 29, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
+Internal testing only. Version code 30, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
 
 ## Install or update
 
@@ -37,3 +37,7 @@ jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.a
 ```
 
 Compare the certificate fingerprint with the owner's record. Confirm the current target API policy and unused version code for the distribution channel. Verify bundle installation and updates in internal testing. Complete the hardware checks and review dependency notices, privacy disclosures and outstanding issues before any public rollout.
+
+## Phase 29 test updates
+
+The GitHub Actions sideload APKs for Phases 28 and 29 have different signing certificates. Export and verify portable project backups outside app storage before uninstalling. Uninstalling removes app data. The local Phase 28 and 29 APKs distributed directly in chat share a separate test certificate.

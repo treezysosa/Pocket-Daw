@@ -101,3 +101,10 @@
 - [x] Multi-term genre, name and category search
 - [x] Tap-to-preview with a 2 MiB PCM cache, favorites and recent loads
 - [x] Project WAV folders, multi-file import and ordered Volt kit builder
+
+## Phase 29
+
+- [x] Append variations and edit closed-hat rolls
+- [x] Pattern swing presets and separate quantized pad swing
+- [x] Direct pad navigation, labels, position-sensitive velocity and kit cycling
+- [x] Hold-to-repeat controls through 1/64 and MIDI note capture
