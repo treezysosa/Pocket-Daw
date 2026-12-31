@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha17 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha18 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -343,3 +343,15 @@ The note readout follows sounding voices. Use **Record notes → Finish take** t
 Open **Instruments → Sounds**. Tap **A–Z** to sort by filename or sound name and tap again for the original order. Tap **Hear** to reveal preview controls. **Loop off** starts repeating the preview, **Next sound** and **Prev sound** follow the filtered results across pages, and **Stop preview** releases the player. The recent list keeps its order while browsing and refreshes when reopened.
 
 For a custom ZIP, open **My WAVs → New pack**. Tap **Include** on individual WAVs or **Add matches** to include every page of the current search. Selections survive folder and search changes. **Remove** drops one selection. **Clear pack** clears the list without deleting audio. Tap **Export ZIP** and choose a filename in Android. **Done** closes the selection. **Export WAVs** remains available for the entire project.
+
+## Phase 38 automation
+
+Open **Mix → Automation**. Choose a channel and parameter. For Touch, Write or Latch, tap **Record · Linear** before Play to cycle through Smooth, Step, Exponential and Linear. This controls the segments written by your next pass. The live fader follows your hand directly. In Touch, release returns to the original lane. Stop commits the pass as one undoable edit.
+
+With playback stopped, tap a point or use Select to mark several. Swipe the selection toolbar for more actions.
+
+- **−1 / +1** changes values by one parameter unit. **Earlier / Later** shifts by one snap interval, or one tick in Free mode.
+- **Ramp** interpolates selected values by time between the first and last. **Flatten** copies the first selected value to the group.
+- **Invert** mirrors values across the parameter range. **Reverse values** exchanges values in time order while keeping the points and their curve types in place.
+
+Group drags preserve differences in time and value. Moves stop at the lane boundaries and a collision with an unselected point cancels the move. Undo restores the previous edit.

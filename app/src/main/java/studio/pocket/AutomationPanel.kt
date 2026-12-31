@@ -49,6 +49,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
     val tick=(beat*PPQ).toInt().coerceIn(0,MAX_TICK)
     var mode by remember { mutableStateOf(Ride.Read) }
     var curve by remember { mutableStateOf(Curve.Linear) }
+    var recordCurve by remember { mutableStateOf(Curve.Linear) }
     var grid by remember { mutableIntStateOf(STEP) }
     var span by remember { mutableIntStateOf(project.beats*PPQ*2) }
     var start by remember { mutableIntStateOf(0) }
@@ -59,7 +60,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
     var draft by remember(open,id,control.id) { mutableStateOf<Lane?>(null) }
     val lane=draft ?: original
     val marked=lane.points.filter { it.tick in selected }
-    val pass=remember(open,id,control.id,mode) { Pass(original,if(control.id==TEMPO_LANE) Ride.Read else mode,control.base) }
+    val pass=remember(open,id,control.id,mode,recordCurve) { Pass(original,if(control.id==TEMPO_LANE) Ride.Read else mode,control.base,recordCurve) }
     var full by remember(open) { mutableStateOf(false) }
     fun commit(next:Lane) {
         if(next==original) return
@@ -116,6 +117,9 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
             Tool(if(m==mode) "✓ $m" else m.name,!open) { mode=m }
         }
         Text("${lane.points.size} points",color=Mint)
+        if(mode!=Ride.Read && control.id!=TEMPO_LANE) Tool("Record · $recordCurve",!open) {
+            recordCurve=Curve.entries[(recordCurve.ordinal+1)%Curve.entries.size]
+        }
     }
     if(control.id>CC_BASE || song.automation.any { it.target>CC_BASE }) {
         Tools {
@@ -144,7 +148,8 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
             awaitEachGesture {
                 var pick:Int?=null
                 var offset=0
-                var changed=false
+                var moved=emptySet<Int>()
+                var blocked=false
                 do {
                     val e=awaitPointerEvent()
                     val c=e.changes.first()
@@ -169,19 +174,25 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
                         val add=if(moving.isEmpty()) listOf(Knot(t,v,curve)) else {
                             val dt=t-offset-pick!!
                             val dv=v-moving.first { it.tick==pick }.value
-                            moving.map { it.copy(tick=(it.tick+dt).coerceIn(0,MAX_TICK),value=(it.value+dv).coerceIn(range)) }
+                            original.shiftPoints(selected,dt,dv,range)
                         }
                         val kept=original.points-moving.toSet()
-                        if(kept.size+add.size<=POINT_CAP) {
+                        blocked=add==null || kept.size+add.size>POINT_CAP ||
+                            (moving.isEmpty() && kept.any { it.tick==t })
+                        if(!blocked && add!=null) {
                             draft=original.copy(points=kept).replace(1,0,add)
-                            changed=true
+                            moved=add.map { it.tick }.toSet()
+                        } else {
+                            draft=null
+                            moved=emptySet()
                         }
                     }
                     c.consume()
                 } while(e.changes.any { it.pressed })
-                if(changed) {
+                if(blocked) library.message="Point already occupied or lane full"
+                if(moved.isNotEmpty()) {
                     draft?.let { next ->
-                        selected=(next.points-original.points.toSet()).map { it.tick }.toSet()
+                        selected=moved
                         commit(next)
                     }
                     draft=null
@@ -242,6 +253,24 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
             Tool("Duplicate",marked.isNotEmpty()) { paste(marked,marked.last().tick+grid) }
             Tool("Undo",library.canUndo) { library.history(true) }
             Tool("Redo",library.canRedo) { library.history(false) }
+        }
+        if(marked.isNotEmpty()) Tools {
+            Text("${marked.size} selected",color=Mint)
+            fun nudge(dt:Int,dv:Int) {
+                val shifted=lane.shiftPoints(selected,dt,dv,range)
+                if(shifted==null) library.message="Point already occupied"
+                else {
+                    commit(lane.copy(points=lane.points-marked.toSet()).replace(1,0,shifted))
+                    selected=shifted.map { it.tick }.toSet()
+                }
+            }
+            Tool("−1") { nudge(0,-1) }
+            Tool("+1") { nudge(0,1) }
+            Tool("Earlier") { nudge(-grid,0) }
+            Tool("Later") { nudge(grid,0) }
+            LaneEdit.entries.forEach { edit ->
+                Tool(edit.label,marked.size>1) { commit(lane.reshape(selected,edit,range)) }
+            }
         }
         Text("Tap to add, drag to move. Select several points, then leave Select to drag them together. Paste starts at the left edge.")
         Text("Choose a recording mode before Play. Stop commits one undoable pass.")

@@ -150,3 +150,7 @@ Share scale seventh and ninth voicings between Perform and Piano Roll. Add optio
 ## Phase 37 sound browser
 
 Add name sorting and continuous preview controls, prefetch a single neighboring sound within the existing memory budget, and export a selection of project WAVs. Verify ZIP contents, invalid selection rejection and Android navigation.
+
+## Phase 38 automation
+
+Choose interpolation independently for recorded passes. Add precise group nudging, collision protection and selected-value transforms. Verify Touch release, interpolation, limits, nonuniform spacing and Android pass undo and redo.

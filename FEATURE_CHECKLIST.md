@@ -157,3 +157,9 @@
 - [x] Select project WAVs for ZIP export and verify selected contents after import.
 - [x] Sort results by name, navigate previews and prepare one neighboring preview in the background.
 - [ ] Measure preview latency on physical devices.
+
+## Phase 38
+
+- [x] Recorded interpolation and Touch return across all four curve types.
+- [x] Group move limits, collision rejection and value transformations.
+- [ ] Check touch latency on physical devices with large projects.

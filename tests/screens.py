@@ -533,6 +533,8 @@ try:
     find("Smooth")
     capture("automation")
     tap("Touch")
+    tap("Record · Linear")
+    find("Record · Smooth")
     tap("Play")
     x,y,right,bottom=find("Automation fader")
     adb("shell","input","swipe",str(x+80),str((y+bottom)//2),str(right-80),str((y+bottom)//2),"900")

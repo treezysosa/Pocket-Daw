@@ -190,3 +190,7 @@ Live arpeggios use the existing performance clock and can jitter under load. Ran
 ## Phase 37 sound packs
 
 Loop repeats the short browser preview at its rendered rate. It does not tempo-match the full file. Packs contain WAV audio with numbered filenames in selection order. They omit pad settings and instrument presets. Staging an export requires temporary storage for the ZIP. Preview latency varies by device.
+
+## Phase 38 automation
+
+Recording interpolation affects saved playback between sampled fader positions. Live input follows the fader. Tempo remains draw-only. Ramp and Flatten change selected points only, so skipped points can still affect the result. Physical touch response under heavy project load remains unmeasured.

@@ -98,7 +98,7 @@ fun SongLayout.withLane(lane:Lane):SongLayout {
 }
 
 // Each pass replaces only the covered interval. Touch restores the old curve on release.
-class Pass(val original:Lane,val mode:Ride,val base:Int) {
+class Pass(val original:Lane,val mode:Ride,val base:Int,val curve:Curve=Curve.Linear) {
     var lane=original
         private set
     var active=false
@@ -121,9 +121,9 @@ class Pass(val original:Lane,val mode:Ride,val base:Int) {
         val from=if(last<tick && keep!=null) last+1 else tick
         if(keep!=null && keep.value==value && keep.tick==last && last<tick &&
             lane.points.lastOrNull { it.tick<last }?.value==value) {
-            lane=lane.replace(last,tick,listOf(Knot(tick,value)))
+            lane=lane.replace(last,tick,listOf(Knot(tick,value,curve)))
         } else {
-            lane=lane.replace(from,tick,listOf(Knot(tick,value)))
+            lane=lane.replace(from,tick,listOf(Knot(tick,value,curve)))
         }
         last=tick
     }
@@ -133,4 +133,41 @@ class Pass(val original:Lane,val mode:Ride,val base:Int) {
         lane=lane.replace(last+1,end,listOf(Knot(end,original.at(end,base))))
         active=false
     }
+}
+
+// Clamp the group once so relative spacing and value differences survive.
+fun Lane.shiftPoints(selected: Set<Int>, ticks: Int, delta: Int, range: IntRange): List<Knot>? {
+    val moving = points.filter { it.tick in selected }
+    if (moving.isEmpty()) return null
+    val dt = ticks.coerceIn(-moving.first().tick, MAX_TICK-moving.last().tick)
+    val dv = delta.coerceIn(range.first-moving.minOf { it.value }, range.last-moving.maxOf { it.value })
+    val shifted = moving.map { it.copy(tick=it.tick+dt,value=it.value+dv) }
+    if (dt != 0 && shifted.any { p ->
+        p.tick !in selected && points.binarySearchBy(p.tick) { it.tick } >= 0
+    }) return null
+    return shifted
+}
+
+enum class LaneEdit(val label: String) {
+    RAMP("Ramp"), INVERT("Invert"), REVERSE("Reverse values"), FLAT("Flatten")
+}
+
+fun Lane.reshape(selected: Set<Int>, edit: LaneEdit, range: IntRange): Lane {
+    val group = points.filter { it.tick in selected }
+    if (group.size < 2) return this
+    val first = group.first()
+    val last = group.last()
+    val updated = group.mapIndexed { index, point ->
+        when (edit) {
+            LaneEdit.RAMP -> {
+                val t = (point.tick-first.tick).toDouble() / (last.tick-first.tick)
+                point.copy(value=(first.value+(last.value-first.value)*t).roundToInt(),
+                    curve=if (point==last) point.curve else Curve.Linear)
+            }
+            LaneEdit.INVERT -> point.copy(value=range.first+range.last-point.value)
+            LaneEdit.REVERSE -> point.copy(value=group[group.lastIndex-index].value)
+            LaneEdit.FLAT -> point.copy(value=first.value)
+        }
+    }
+    return replace(1,0,updated)
 }
