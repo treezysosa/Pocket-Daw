@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -126,7 +128,15 @@ internal fun SampleEditor(library: Library,session: WaveSession) {
             Tool("View ×$boost") { boost = if (boost == 4) 1 else boost*2 }
             Text("%.3f – %.3f s".format(start.toDouble()/pcm.rate,end.toDouble()/pcm.rate),color=Mint)
         }
-        Canvas(Modifier.fillMaxWidth().height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760) 224.dp else 172.dp).background(Panel)
+        val window = LocalWindowInfo.current.containerSize
+        val waveHeight = with(LocalDensity.current) {
+            when {
+                window.height.toDp() < 480.dp -> 124.dp
+                window.width.toDp() >= 760.dp -> 224.dp
+                else -> 172.dp
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(waveHeight).background(Panel)
             .pointerInput(pcm,left,width,moveEnd,start,end) {
                 detectTapGestures { select(left+(it.x/size.width*width).roundToInt()) }
             }) {
