@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha7.1 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha8 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -103,11 +103,15 @@ Save a backup before opening an older project. This build reads schemas 1–11 a
 
 ## Browse the offline library
 
-Stop playback and select a Playlist track. Tap **Instruments → Sounds**. Search by name or genre, choose a category, then tap **Hear**. The star saves a favorite on the device. Recent lists the last 24 successful previews. Use **Load** to replace the selected instrument. The track keeps its existing notes. Try a new track to keep the previous sound.
+Stop playback and select a Playlist track. Tap **Instruments → Sounds**. Search by name, category and genre in any order. Try **hiphop bass**. Tap a name or **Hear** to preview. Switching tabs clears filters. The star saves a favorite on the device. Recent lists up to 24 distinct previews and loads available in this project. Use **Load** to replace the selected instrument. The track keeps its existing notes. Try a new track to keep the previous sound.
 
 The factory catalog contains 950 editable Prism patches and 250 mono PCM WAVs. The patches include 150 bass, 100 bells, 150 keys, 100 plucks, 100 pads, 100 leads, 75 guitar-like, 75 orchestral and 100 effects sounds. The guitar, orchestral and keyboard sounds use synthesis. Edit the oscillators, filter and envelope after loading, then save a project preset. Genre collections use distinct brightness, release and vibrato settings alongside selected percussion families.
 
-Load a drum to add its WAV to project media and play it through Atlas at C2. To build a kit, select Volt, tap a pad, then select an attached WAV in its zone controls. For imported WAVs, choose **My WAVs** under Categories. Scroll the toolbar horizontally on narrow phones to reach **Import ZIP** and **Export WAVs**.
+Load a factory drum to add its WAV to project media and play it through Atlas at C2. For your own kit, open **My WAVs**. Scroll the toolbar horizontally on narrow phones.
+
+1. Choose **Import WAVs** for one or more files or **Import ZIP** for a WAV pack. Imported files appear under Imported. Use **Folders** to browse original ZIP paths.
+2. Tap **Build kit**. Choose **Add** beside each WAV in pad order. Tap an assigned pad number to remove it. Selections carry across pages and folders.
+3. **Load kit** replaces the selected instrument with Volt, mapping up to 16 unique samples from C2 upward. The track retains its notes. Tap a pad to audition it and save a project preset to reuse the mapping.
 
 A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 64 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.
 

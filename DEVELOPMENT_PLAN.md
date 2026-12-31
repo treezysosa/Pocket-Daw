@@ -110,3 +110,7 @@ Improve dashboard actions, theme contrast, touch targets, mixer precision, timel
 ## Phase 27 recording and vocals
 
 Commit new vocal destinations with successful captures. Preserve existing track selection, dry recording and recovery. Check insert limits, existing effects, one-tap capture, take selection and undo. Validate actual input levels and latency separately on hardware.
+
+## Phase 28 sound browser
+
+Index normalized search fields once per catalog. Reuse bounded previews. Validate selected WAVs as a batch before attachment. Map chosen assets to Volt in selection order and check genre, favorite, history and kit navigation.

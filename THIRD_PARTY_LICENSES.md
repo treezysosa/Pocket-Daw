@@ -89,3 +89,7 @@ The layout uses existing Compose components, Material icons and original Canvas 
 The vocal presets use the existing internal effects. No new dependencies, recordings or third-party assets were added.
 
 The full-color Pocket DAW launcher artwork is an AI adaptation of the image supplied by the project owner.
+
+## Phase 28
+
+Sound indexing, preview caching and kit building use existing platform APIs and project assets. No new dependencies or factory content.

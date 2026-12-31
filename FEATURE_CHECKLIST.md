@@ -95,3 +95,9 @@
 - [x] Countdown, per-channel recording meters and peak hold
 - [x] Recent take groups first and loop take cycling
 - [x] Four playback presets and manual compensation in 1 ms steps
+
+## Phase 28
+
+- [x] Multi-term genre, name and category search
+- [x] Tap-to-preview with a 2 MiB PCM cache, favorites and recent loads
+- [x] Project WAV folders, multi-file import and ordered Volt kit builder
