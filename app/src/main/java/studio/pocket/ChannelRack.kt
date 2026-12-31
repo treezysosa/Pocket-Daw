@@ -83,6 +83,24 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
         TextButton({ library.history(false) }, enabled = library.canRedo) { Text("Redo") }
     }
     Tools {
+        fun startBeat(style: Session) {
+            val result = rack.addStarter(id, style)
+            if (result == null) {
+                library.message = "No room for another beat. Free a pattern and a chain slot."
+                return
+            }
+            set(result.first)
+            choose(result.second)
+            close()
+        }
+        Tool("Quick beat", !open) { startBeat(Session.HIP) }
+        Tool("Styles", !open) { dialog = "Styles" }
+        if (dialog == "Styles") Editor("Beat starters", close) {
+            Text("Use the current tempo. A new pattern follows your chain if this one is in use.")
+            beatStarters.forEach { style ->
+                Tool(style.label, !open) { startBeat(style) }
+            }
+        }
         Button({ dialog = "Patterns" }, contentPadding = PaddingValues(horizontal = 12.dp)) {
             Text("Pattern ${letter(id)}")
         }

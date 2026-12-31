@@ -67,6 +67,9 @@ internal fun Templates(library:Library,stop:()->Unit,back:()->Unit) {
         val layout=p.arrangement
         Block {
             Tool(item.label) { stop(); library.create(p); back() }
+            if (item in beatStarters) Text("Press Play, then open Create to edit the beat.")
+            if (item == Session.VOCAL) Text("Connect headphones and open Record to capture a take.")
+            if (item == Session.EMPTY) Text("Open Create and tap Quick beat to start a loop.")
             Text("${item.tempo} BPM  ·  "+if(layout.rack.triggers().isNotEmpty()) "Editable drum pattern"
                 else layout.tracks.joinToString(" · ") { it.name },color=Mist)
         }
@@ -76,9 +79,9 @@ internal fun Templates(library:Library,stop:()->Unit,back:()->Unit) {
 private val lessons=listOf(
     "Create a session" to "From Home, choose New project or Templates. Changes save locally. Use Save as to keep a separate version.",
     "Choose an instrument" to "Stop playback. In Arrange, select a track and open Instruments. Preview a preset and assign it to the track.",
-    "Program drums" to "Open Create. Tap steps on Kick, Snare and Hat rows. Press Play to hear the loop. Tap a lit step again to remove it.",
+    "Program drums" to "Open Create and tap Quick beat or Styles. Tap steps on Kick, Snare and Hat rows. Press Play to hear the loop. Tap a lit step again to remove it.",
     "Write a melody" to "Choose Arrange, then + Pattern. Select the clip and open the Piano Roll. Tap grid cells to add notes. Higher rows raise pitch.",
-    "Build chords" to "Place notes in the same column in the Piano Roll. Try a root, four semitones above it and seven semitones above it for a major triad.",
+    "Build chords" to "Select one note in the Piano Roll, tap Chord and choose Major or Minor. Undo removes the added tones.",
     "Arrange a song" to "Select a Playlist clip and choose Duplicate. Add markers to name your sections. In Projects, open Songwriter to write against playback.",
     "Record a take" to "Connect headphones. Stop playback, tap the red Record button, choose the destination and grant microphone access when prompted.",
     "Shape the sound" to "Open Mix and choose Channels. Select a strip and open its inserts. Start with one effect and compare it with bypass.",

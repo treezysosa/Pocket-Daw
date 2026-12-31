@@ -242,6 +242,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                     Tools {
                                         Button({perform()},enabled=!open) { Text("Perform") }
                                         Tool("Instruments",!open) { navigate(Workspace.Arrange,"Instrument") }
+                                        Tool("Record take") { navigate(Workspace.Record) }
                                         Tool("Samples",!open) { projects("Wave") }
                                     }
                                     ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }

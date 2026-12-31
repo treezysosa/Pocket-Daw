@@ -12,8 +12,8 @@ android {
         applicationId = "studio.pocket.daw"
         minSdk = 29
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.3.0-alpha4"
+        versionCode = 25
+        versionName = "0.3.0-alpha5"
         externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_shared"
         externalNativeBuild.cmake.arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

@@ -70,6 +70,8 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     var length by rememberSaveable { mutableIntStateOf(STEP) }
     var exportType by rememberSaveable { mutableIntStateOf(1) }
     var insert by rememberSaveable { mutableIntStateOf(0) }
+    val advanced = LocalAdvanced.current
+    var details by rememberSaveable(advanced) { mutableStateOf(advanced) }
     val chosen = selected.mapNotNull(notes::getOrNull)
     val maxTick = min(MAX_TICK.toLong(), (END - clip.start) * STEP.toLong()).toInt()
     val position = ((beat * PPQ) - clip.start * STEP.toLong()).toLong()
@@ -144,6 +146,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TextButton(exit) { Text("‹ Playlist") }
         Text("Piano roll", Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        TextButton({ dialog = "Chord" }, enabled = !open && chosen.size <= 1) { Text("Chord") }
         TextButton({ dialog = "MIDI" }, enabled = !open) { Text("MIDI") }
     }
     if (!open) Tools {
@@ -194,7 +197,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
                 Tool("Mute / unmute") { transform { it.copy(muted = !it.muted) } }
                 Tool("Delete") { commit(notes.filterIndexed { i, _ -> i !in selected }, emptySet()) }
             }
-            Tools {
+            if (details) Tools {
                 for (delta in listOf(-12, -1, 1, 12)) {
                     Tool(if (delta > 0) "+$delta" else "$delta", chosen.all { allowed(it.key + delta) }) {
                         transform { it.copy(key = it.key + delta) }
@@ -213,6 +216,9 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             Tool("All") { selected = notes.indices.toSet(); mode = "Select" }
             Tool("Clear selection") { selected = emptySet() }
             Tool("Paste", clipboard.isNotEmpty()) { paste(insert, clipboard) }
+            Tool(if (details) "Less" else "More edits") { details = !details }
+        }
+        if (details) Tools {
             Tool("Length $length") { dialog = "Length" }
             Tool(if (ghost) "Hide ghosts" else "Show ghosts") { ghost = !ghost }
         }
@@ -221,6 +227,42 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     }
     val close = { dialog = "" }
     when (dialog) {
+        "Chord" -> Editor("Add chord", close) {
+            val selectedNote = chosen.singleOrNull()
+            var pitch by rememberSaveable { mutableIntStateOf((low+2).coerceAtMost(127)) }
+            val anchor = selectedNote ?: if (insert <= maxTick-length)
+                inherit(Note(insert,length,pitch)) else null
+            if (selectedNote == null) Tools {
+                Tool("−", pitch > 0) { pitch-- }
+                Text(pitchLabel(pitch))
+                Tool("+", pitch < 127) { pitch++ }
+            }
+            if (anchor == null) Text("Move the cursor earlier in the timeline.")
+            else {
+                Text("${pitchLabel(anchor.key)} · ${anchor.duration} ticks · ${if (selectedNote == null) "At cursor" else "From selection"}")
+                Text("Only missing tones are added. Scale lock and note limits apply.")
+                shapes.keys.drop(1).chunked(2).forEach { pair ->
+                    Row {
+                        pair.forEach { shape ->
+                            val additions = chordAdditions(notes,anchor,shape,root,intervals,lock)
+                            Box(Modifier.weight(1f)) {
+                                Tool(shape, !open && additions.isNotEmpty()) {
+                                    val full = voicing(anchor.key,shape,root,intervals,lock,0,false)
+                                    val next = notes + additions
+                                    val group = next.indices.filter { i ->
+                                        val n = next[i]
+                                        n.tick == anchor.tick && n.channel == anchor.channel &&
+                                            n.voice == anchor.voice && n.key in full
+                                    }
+                                    commit(next,group.toSet())
+                                    close()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         "Note tools" -> Editor("Note tools", close) {
             Text("Apply to the selection. Strum and arpeggiate spread notes that start together.")
             for (edit in PhraseEdit.entries) {
