@@ -142,3 +142,7 @@ Preset matching uses patch values. Identical patches display the first matching 
 ## Phase 25
 
 Beat starters use 16 steps regardless of meter. They retain mixer mute and solo settings. Appending requires a free pattern and chain entry. Chord insertion skips existing pitches on the same channel and voice at the same tick, including muted notes. A chord is unavailable if incomplete under scale lock, MIDI range or project limits.
+
+## Phase 26
+
+Waveform magnification caps the drawing at the view bounds. Return to 1× to judge relative peak heights. The overview is a summary of up to five populated tracks. Mixer and dashboard layout depend on available width. Large text and foldable hinge positions still need physical device testing.

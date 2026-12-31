@@ -102,3 +102,7 @@ Keep patch and insert data independent of view state. Test cycling, preset recal
 ## Phase 25 faster creation
 
 Reuse session patterns and keyboard voicings in the rack and roll. Preserve tempo, hidden steps and existing notes. Verify bounded insertion, undo and recording navigation.
+
+## Phase 26 studio layout
+
+Improve dashboard actions, theme contrast, touch targets, mixer precision, timeline navigation and waveform readability. Exercise shortcuts, fader reset and visual magnification on the emulator. Preserve existing audio processing, project schema and timeline coordinates.

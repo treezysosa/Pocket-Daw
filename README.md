@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha5 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha6 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -262,3 +262,10 @@ Simple mode shows velocity, fade in, release and filter cutoff. On effects, star
 4. **Create → Record take** opens the recorder. It stops playback first. Choose the recording destination and start recording there.
 
 To start a separate project at a suggested tempo, choose Home → Templates.
+
+## Studio layout
+
+- **Home** opens the current project. Choose **Make a beat** for the rack or **Record take** to open the recorder. The overview shows up to five populated tracks and the first active pattern in the chain.
+- **Mix** shows the metronome alongside rack buses on wide screens. In **Channels**, a tinted strip marks the selection. Tap a fader value to reset it. Volume and width return to 100%, pan to center, sends and latency to zero, and metronome level to 80%.
+- **Arrange** shades alternating bars and marks the current position with a dot and line. Clip editing gestures are unchanged.
+- **Sample editor** shows the selected time range in seconds. Tap **View ×1** to cycle through 2× and 4× vertical magnification. **Zoom +** still changes the visible time span. View magnification leaves playback, exports and the source unchanged.

@@ -79,3 +79,7 @@ The editor changes use existing Compose dependencies. No additional third-party 
 ## Phase 25
 
 Beat starters and chords reuse the existing project templates and keyboard voicings. No new third-party assets or dependencies.
+
+## Phase 26
+
+The layout uses existing Compose components, Material icons and original Canvas drawing code. No new dependencies or assets.

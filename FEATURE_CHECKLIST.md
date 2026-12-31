@@ -81,3 +81,10 @@
 - [x] Quick beat and five styles with undo
 - [x] Chord insertion from one note or the cursor with scale lock
 - [x] Collapsible Piano Roll tools, starter guidance and recorder shortcut
+
+## Phase 26
+
+- [x] Home creation and recording shortcuts with responsive layout
+- [x] Resettable mixer faders with units, selection tint and wide mixer layout
+- [x] Alternating bars, high-contrast selection and marked playhead
+- [x] Waveform display magnification, selection times and edge markers
