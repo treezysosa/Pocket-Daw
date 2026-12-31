@@ -285,10 +285,22 @@ class Library(app: Application) : AndroidViewModel(app) {
         listOf(next) + old.drop(1)
     }
 
-    fun importSounds(uri: Uri) = transaction("Sound pack added to project media.") { old ->
+    fun importSounds(uri: Uri, done: () -> Unit) = transaction("Sound pack added to project media.",afterSave=done) { old ->
         val updated = requireNotNull(resolver.openInputStream(uri)).use { store.importPack(old.first(),it) }
         listOf(updated) + old.drop(1)
     }
+
+    fun importWaves(uris: List<Uri>, done: () -> Unit) =
+        transaction("WAVs added. Choose samples in pad order to build a kit.",afterSave=done) { old ->
+            require(uris.size in 1..64) { "Select up to 64 WAV files." }
+            val names = uris.mapIndexed { i,uri ->
+                resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use {
+                    if(it.moveToFirst()) it.getString(0) else null
+                } ?: "Sample ${i+1}"
+            }
+            val next = store.importWaves(old.first(),names) { requireNotNull(resolver.openInputStream(uris[it])) }
+            listOf(next) + old.drop(1)
+        }
 
     fun exportSounds(uri: Uri) = transaction("WAV pack exported.") { old ->
         requireNotNull(resolver.openOutputStream(uri,"wt")).use { store.exportPack(old.first(),it) }
@@ -307,13 +319,14 @@ class Library(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun useSound(sound: Sound, row: Int) {
+    fun useSound(sound: Sound, row: Int, loaded: () -> Unit) {
         if (sound.drum < 0) {
             val a = current.arrangement
             arrange(a.replace(row,a.tracks[row].copy(patch = sound.patch ?: samplePatch(requireNotNull(sound.asset)))))
+            loaded()
             return
         }
-        transaction("Loaded ${sound.name} at C2. The WAV is available in project media.") { old ->
+        transaction("Loaded ${sound.name} at C2. The WAV is available in project media.",afterSave=loaded) { old ->
             val p = old.first()
             val bytes = getApplication<Application>().assets.open("drums/${sound.drum}.wav").use { it.readBytes() }
             val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)

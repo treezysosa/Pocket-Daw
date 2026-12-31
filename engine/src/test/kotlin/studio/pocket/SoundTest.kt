@@ -47,4 +47,41 @@ class SoundTest {
             assertEquals(p.assets.single().hash,restored.assets.single().hash)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun indexedDiscovery() {
+        val index=SoundIndex(catalog)
+        val sound=catalog.first { it.genre=="Hip-hop" }
+        assertTrue(sound in index.search("hiphop   "+sound.name.lowercase()))
+        assertTrue(sound in index.search(sound.name+" hip-hop"))
+        assertTrue(index.search("kick","Drums","Trap").all { it.genre=="Trap" })
+        val recent=(1..24).map { it.toString() }.visited("12").visited("new")
+        assertEquals(24,recent.size)
+        assertEquals(listOf("new","12"),recent.take(2))
+        assertEquals(1,recent.count { it=="12" })
+    }
+
+    @Test fun multiFileKit() {
+        val dir=Files.createTempDirectory("kit").toFile()
+        try {
+            val store=ProjectStore(dir)
+            fun wav(i:Int)=File("../app/src/main/assets/drums/$i.wav").inputStream()
+            assertFails { store.importWaves(Project(),listOf("one","invalid")) {
+                if(it==0) wav(0) else byteArrayOf(0).inputStream()
+            } }
+            assertTrue(store.media.listFiles()!!.isEmpty())
+            val p=store.importWaves(Project(),listOf("hat.wav","clap.wav","copy.wav")) { wav(it%2) }
+            assertEquals(2,p.assets.size)
+            val sounds=p.assets.map { Sound(it.name,"My WAVs","",null,36,asset=it) }
+            assertEquals(1,SoundIndex(sounds).search("hat",folder="Imported").size)
+            val ids=p.assets.map { it.hash }.reversed()
+            val kit=p.drumKit(ids)
+            assertEquals(Instrument.VOLT,kit.kind)
+            ids.forEachIndexed { i,id ->
+                assertEquals(id,kit.layers(Note(0,STEP,36+i),0).single().sample)
+            }
+            assertFails { p.drumKit(ids+ids) }
+            assertFails { p.drumKit(emptyList()) }
+            assertFails { p.drumKit(listOf("missing")) }
+        } finally { dir.deleteRecursively() }
+    }
 }

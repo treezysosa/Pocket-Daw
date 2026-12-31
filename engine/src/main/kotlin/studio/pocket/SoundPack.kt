@@ -56,3 +56,31 @@ fun ProjectStore.exportPack(project: Project, output: OutputStream) {
         }
     }
 }
+
+// Stage and validate the entire selection before attaching any files.
+fun ProjectStore.importWaves(project: Project, names: List<String>, open: (Int) -> InputStream): Project {
+    require(names.size in 1..64) { "Select up to 64 WAV files." }
+    val temp = Files.createTempDirectory(media.toPath(),"waves").toFile()
+    try {
+        var remaining = 64L*1024*1024
+        val buffer = ByteArray(32768)
+        val files = names.mapIndexed { i, name ->
+            val file = File(temp,i.toString())
+            open(i).use { input ->
+                file.outputStream().use { output ->
+                    while (true) {
+                        val size = input.read(buffer)
+                        if (size < 0) break
+                        remaining -= size
+                        require(remaining >= 0) { "Selection exceeds 64 MiB." }
+                        output.write(buffer,0,size)
+                    }
+                }
+            }
+            Wave.inspect(file)
+            val base = name.substringAfterLast('/').substringBeforeLast('.').filterNot { it.isISOControl() }
+            "Imported/${base.take(115).ifBlank { "Sample ${i+1}" }}.wav" to file
+        }
+        return files.fold(project) { p,(name,file) -> file.inputStream().use { attach(p,name,it) } }
+    } finally { temp.deleteRecursively() }
+}

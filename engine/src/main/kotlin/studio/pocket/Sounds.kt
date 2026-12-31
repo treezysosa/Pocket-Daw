@@ -92,7 +92,38 @@ val catalog: List<Sound> by lazy {
     }
 }
 
-fun List<Sound>.search(query: String, category: String?, genre: String?) = filter {
-    (category == null || it.category == category) && (genre == null || it.genre == genre) &&
-        "${it.name} ${it.genre} ${it.category}".contains(query.trim(),true)
+val Sound.browserId get() = asset?.hash ?: name
+val Sound.folder get() = asset?.name?.substringBeforeLast('/', "")?.ifEmpty { "Top level" }
+
+private fun String.searchKey() = lowercase().filter { it.isLetterOrDigit() }
+private val spaces = Regex("\\s+")
+
+class SoundIndex(sounds: List<Sound>) {
+    private val records = sounds.map { sound ->
+        sound to listOf(sound.name,sound.category,sound.genre).joinToString(" ") { it.searchKey() }
+    }
+    fun search(query: String, category: String? = null, genre: String? = null, folder: String? = null): List<Sound> {
+        val terms = query.split(spaces).map { it.searchKey() }.filter { it.isNotEmpty() }
+        return buildList {
+            for ((sound,key) in records) {
+                if (category != null && sound.category != category) continue
+                if (genre != null && sound.genre != genre) continue
+                if (folder != null && sound.folder != folder) continue
+                if (terms.all { it in key }) add(sound)
+            }
+        }
+    }
+}
+
+fun List<Sound>.search(query: String, category: String?, genre: String?) =
+    SoundIndex(this).search(query,category,genre)
+
+fun List<String>.visited(id: String) = (listOf(id) + this).filter { it.isNotBlank() }.distinct().take(24)
+
+fun Project.drumKit(ids: List<String>): Patch {
+    require(ids.size in 1..16 && ids.distinct().size == ids.size)
+    val waves = assets.filter { it.name.endsWith(".wav",true) }.map { it.hash }.toSet()
+    require(ids.all { it in waves }) { "Choose WAV files from this project." }
+    return Patch(Instrument.VOLT, mapOf(Param.ATTACK to 0, Param.SUSTAIN to 100, Param.CUTOFF to 100),
+        ids.mapIndexed { i,hash -> Zone(hash,36+i,36+i,36+i) })
 }
