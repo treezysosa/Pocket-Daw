@@ -17,6 +17,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         it.name==audioPrefs.getString("mode","")
     } ?: PlaybackMode.SYSTEM)
         private set
+    var loudnessTarget by mutableStateOf(LoudnessTarget())
     var bufferStatus by mutableStateOf("")
     fun choosePlayback(mode:PlaybackMode) {
         playbackMode=mode

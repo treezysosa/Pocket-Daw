@@ -7,7 +7,9 @@ import kotlin.math.*
 import kotlin.random.Random
 
 data class MixOptions(val rate:Int=48000,val bits:Int=24,val start:Int=0,val end:Int=0,
-    val tail:Int=2,val normalize:Boolean=false,val dither:Boolean=false,val source:Int=MASTER,val dry:Boolean=false) {
+    val tail:Int=2,val normalize:Boolean=false,val dither:Boolean=false,val source:Int=MASTER,val dry:Boolean=false,
+    val loudness:LoudnessTarget?=null) {
+    init { require(!normalize || loudness==null) }
     init {
         require(rate==48000 || rate==44100)
         require(bits in listOf(16,24,32) && start>=0 && end>=0 && tail in 0..30)
@@ -57,7 +59,7 @@ fun ProjectStore.mix(p:Project,opt:MixOptions,out:OutputStream,mp3:Boolean=false
     val end=if(opt.end==0) p.arrangement.renderSteps() else opt.end
     require(end>opt.start && end<=END) { "Add clips or a rack pattern and check the export range." }
     var scale=1.0
-    val passes=if(opt.normalize) 2 else 1
+    val passes=if(opt.normalize || opt.loudness!=null) 2 else 1
     repeat(passes) { pass ->
         val encode=pass==passes-1
         check(NativeEngine.exportGraph(true)) { "Insufficient memory for rendering" }
@@ -71,6 +73,7 @@ fun ProjectStore.mix(p:Project,opt:MixOptions,out:OutputStream,mp3:Boolean=false
             if(encode && !mp3) out.write(header)
             val data=FloatArray(8192)
             val pcm=Pcm(opt)
+            val meter=if(!encode && opt.loudness!=null) Analyzer(opt.rate) else null
             var peak=0.0
             var frame=0L
             var next=0L
@@ -85,8 +88,9 @@ fun ProjectStore.mix(p:Project,opt:MixOptions,out:OutputStream,mp3:Boolean=false
                     if(frame>=start) {
                         for(i in 0 until 2*n) {
                             check(data[i].isFinite()) { "Non-finite signal. Check insert settings." }
-                            if(!encode) peak=max(peak,abs(data[i].toDouble()))
+                            if(!encode && meter==null) peak=max(peak,abs(data[i].toDouble()))
                         }
+                        meter?.feed(data,2*n)
                         if(encode) {
                             if(encoder!=null) encoder.encode(data,n,scale)
                             else pcm.write(out,data,n,scale)
@@ -95,7 +99,8 @@ fun ProjectStore.mix(p:Project,opt:MixOptions,out:OutputStream,mp3:Boolean=false
                     frame+=n
                 }
             }
-            if(!encode && peak>0) scale=.99/peak
+            if(meter!=null) scale=meter.finishGain(requireNotNull(opt.loudness))
+            else if(!encode && peak>0) scale=.99/peak
         } finally { NativeEngine.exportGraph(false) }
     }
     progress(1.0)
@@ -141,7 +146,7 @@ fun ProjectStore.desktop(p:Project,opt:MixOptions,out:OutputStream,progress:(Dou
     val channels=a.tracks.indices.filter { a.tracks[it].clips.isNotEmpty() }+
         (if(a.rack.packet().isNotEmpty()) listOf(RACK_BUS) else emptyList())
     require(channels.isNotEmpty()) { "No audio to export" }
-    val config=opt.copy(start=0,end=0,normalize=false)
+    val config=opt.copy(start=0,end=0,normalize=false,loudness=null)
     ZipOutputStream(object:FilterOutputStream(out) { override fun close()=flush()
         override fun write(b:ByteArray,off:Int,len:Int)=out.write(b,off,len) }).use { zip ->
         fun entry(name:String,write:()->Unit) {

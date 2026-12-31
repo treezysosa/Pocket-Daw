@@ -83,6 +83,7 @@ internal fun ExportPanel(library:Library,back:()->Unit) {
     var source by rememberSaveable { mutableIntStateOf(MASTER) }
     var dry by rememberSaveable { mutableStateOf(false) }
     var normalize by rememberSaveable { mutableStateOf(false) }
+    var matchLoudness by rememberSaveable { mutableStateOf(false) }
     var dither by rememberSaveable { mutableStateOf(false) }
     var start by rememberSaveable { mutableStateOf("0") }
     var end by rememberSaveable { mutableStateOf("") }
@@ -133,14 +134,19 @@ internal fun ExportPanel(library:Library,back:()->Unit) {
             }
             Tools {
                 if(desktop || source!=MASTER) FilterChip(dry,{dry=!dry},{Text(if(dry) "Dry" else "Processed")})
-                if(range) FilterChip(normalize,{normalize=!normalize},{Text("Normalize")})
+                if(range) FilterChip(normalize,{normalize=!normalize; matchLoudness=false},{Text("Normalize")})
+                if(range) FilterChip(matchLoudness,{matchLoudness=!matchLoudness; normalize=false},{Text("Match LUFS")})
                 if(wave && bits!=32) FilterChip(dither,{dither=!dither},{Text("Dither")})
             }
         }
     }
+    if(range && matchLoudness) {
+        TargetControls(library)
+        Text("Two passes measure the selected audio and tail. The ceiling takes priority. Lossy encoding can raise peaks.")
+    }
     val opt=MixOptions(rate,if(wave) bits else 16,if(range) start.toIntOrNull()?:0 else 0,
         if(range) end.toIntOrNull()?:0 else 0,tail,range && normalize,wave && bits!=32 && dither,
-        source,dry && (desktop || source!=MASTER))
+        source,dry && (desktop || source!=MASTER),library.loudnessTarget.takeIf { range && matchLoudness })
     val save=rememberLauncherForActivityResult(remember(kind){CreateDocument(kind.mime)}) {
         if(it!=null) library.deliver(kind,opt,it)
     }

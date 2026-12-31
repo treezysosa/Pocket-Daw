@@ -138,6 +138,14 @@ class Analyzer(val rate:Int) {
         maximum=max(maximum,peak)
     }
 
+    // Flush only the true-peak filter delay, without adding silence to LUFS windows.
+    fun finishGain(target: LoudnessTarget): Double {
+        repeat(32) {
+            for (filter in interpolators) maximum=max(maximum,filter.peak(0.0))
+        }
+        return 10.0.pow(target.gainDb(integrated.measure(false),decibels(maximum))/20)
+    }
+
     fun read(n:Int=4096,channel:Int=0):Reading {
         require(n in listOf(1024,2048,4096,8192) && channel in 0..2)
         fun trace(c:Int)=FloatArray(n) { history[c][(cursor-n+it) and 8191] }
@@ -194,4 +202,17 @@ fun Strip.mastered(name:String):Strip {
     val chain=listOf(Insert(12,v[0],v[1],55),Insert(1,v[2],46,45),Insert(3,v[2],55,30),
         Insert(32,v[3],50,18),Insert(37,55,30,v[4]),Insert(2,v[5],52,100))
     return copy(effects=effects.copy(inserts=chain))
+}
+
+data class LoudnessTarget(val lufs: Int = -14, val ceiling: Int = -1) {
+    init {
+        require(lufs in -30..-8 && ceiling in -6..-1)
+    }
+
+    // Apply one constant gain. Preserve dynamics and avoid raising gated silence.
+    fun gainDb(integrated: Double, maximum: Double): Double {
+        require(integrated.isFinite() && maximum.isFinite())
+        val requested = if (integrated < -70) 0.0 else lufs - integrated
+        return minOf(requested, ceiling - maximum, 24.0)
+    }
 }

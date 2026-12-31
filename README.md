@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha18 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha19 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -355,3 +355,9 @@ With playback stopped, tap a point or use Select to mark several. Swipe the sele
 - **Invert** mirrors values across the parameter range. **Reverse values** exchanges values in time order while keeping the points and their curve types in place.
 
 Group drags preserve differences in time and value. Moves stop at the lane boundaries and a collision with an unselected point cancels the move. Undo restores the previous edit.
+
+## Phase 39 loudness matching
+
+In **Mix → Mastering**, reset the meters and play the processed stereo mix. Open **Loudness goal** for a gain estimate based on playback so far. Select −12, −14, −16, −18 or −23 LUFS and a ceiling of −1, −2 or −3 dBTP. These are session settings shared with Export. They do not move the master fader.
+
+In **Export**, enable **Match LUFS** for an audio file. The first pass analyzes the chosen range including its effect tail, then the second pass applies constant gain before encoding. The peak ceiling and a 24 dB boost limit take priority over the loudness target. If no 400 ms block passes the loudness gate, only peak attenuation is applied. For integer WAV, Dither remains optional. Normalize uses the existing sample-peak method and selecting it turns off loudness matching. Desktop packages preserve relative stem levels.

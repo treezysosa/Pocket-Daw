@@ -22,6 +22,7 @@ internal fun MasterPanel(library:Library,rate:Int,exit:()->Unit) {
     val song=library.current.arrangement
     val strip=song.strip(MASTER)
     val open=rate>0
+    var targets by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var preset by remember { mutableStateOf<String?>(null) }
     var mono by remember { mutableStateOf(false) }
@@ -95,8 +96,27 @@ internal fun MasterPanel(library:Library,rate:Int,exit:()->Unit) {
                 }
             }
         }
+        Tool("Loudness goal") { targets=true }
         Tool("Undo",!open && library.canUndo) { library.history(true) }
         Tool("Reset meters") { reading=null; highest=doubleArrayOf(); missed=0; reset++ }
+    }
+    if(targets) Editor("Loudness goal",{ targets=false },"Done") {
+        TargetControls(library)
+        val r=reading
+        when {
+            compare || bypass || mono || pcm -> Text("Use the processed stereo mix and reset meters.")
+            missed>0 -> Text("Reset meters and replay the mix.")
+            r==null || r.integrated < -70 -> Text("Play at least 400 ms of audible music.")
+            else -> {
+                val gain=library.loudnessTarget.gainDb(r.integrated,r.maximum)
+                Text("Measured ${level(r.integrated)} LUFS · ${level(r.maximum)} dBTP")
+                Text("Gain %+.1f dB".format(gain),color=Mint)
+                Text("Estimate ${level(r.integrated+gain)} LUFS · ${level(r.maximum+gain)} dBTP")
+                if(r.integrated+gain < library.loudnessTarget.lufs-.05)
+                    Text("Peak ceiling or gain limit prevents reaching the goal.")
+            }
+        }
+        Text("Based on playback since reset. Enable Match LUFS in Export to measure the complete render. Mixer levels stay unchanged.")
     }
     preset?.let { name ->
         Editor("Apply $name?",{preset=null}) {
@@ -243,4 +263,25 @@ private fun Plot(view:String,r:Reading?,rate:Int,hold:DoubleArray,zoom:Int,span:
         }
     }
     if(view=="Spectrum") Text("20 Hz – ${rate/2000.0} kHz   ·   −96 to 0 dBFS",fontSize=12.sp)
+}
+
+@Composable
+internal fun TargetControls(library: Library) {
+    val target=library.loudnessTarget
+    Tools {
+        Text("LUFS")
+        for (goal in listOf(-14,-16,-18,-23,-12)) {
+            Tool(if(target.lufs==goal) "✓ $goal" else "$goal") {
+                library.loudnessTarget=target.copy(lufs=goal)
+            }
+        }
+    }
+    Tools {
+        Text("Ceiling")
+        for (limit in listOf(-1,-2,-3)) {
+            Tool(if(target.ceiling==limit) "✓ $limit dBTP" else "$limit dBTP") {
+                library.loudnessTarget=target.copy(ceiling=limit)
+            }
+        }
+    }
 }

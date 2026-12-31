@@ -194,3 +194,7 @@ Loop repeats the short browser preview at its rendered rate. It does not tempo-m
 ## Phase 38 automation
 
 Recording interpolation affects saved playback between sampled fader positions. Live input follows the fader. Tempo remains draw-only. Ramp and Flatten change selected points only, so skipped points can still affect the result. Physical touch response under heavy project load remains unmeasured.
+
+## Phase 39 loudness matching
+
+Mastering estimates use the analyzed playback, which may differ from export range, sample rate or tail. The ceiling applies to the estimated 4× true peak before encoding. Quantization, resampling and lossy codecs can alter peaks. Gating and gain limits can change achieved LUFS. Check final files with an independent meter for delivery requirements. No external conformance certification is claimed.

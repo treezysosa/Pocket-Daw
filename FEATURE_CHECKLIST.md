@@ -163,3 +163,9 @@
 - [x] Recorded interpolation and Touch return across all four curve types.
 - [x] Group move limits, collision rejection and value transformations.
 - [ ] Check touch latency on physical devices with large projects.
+
+## Phase 39
+
+- [x] Session loudness targets, peak-limited gain estimates and optional two-pass audio matching.
+- [x] Check 44.1 and 48 kHz loudness, short transients and gated silence.
+- [ ] Compare decoded output against an independent reference meter and test physical playback.

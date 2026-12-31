@@ -8,6 +8,32 @@ import java.nio.file.Files
 import org.junit.Test
 
 class StreamingTest {
+    @Test fun loudnessMatchedWave() {
+        val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val root=Files.createTempDirectory(cache.toPath(),"matched").toFile()
+        try {
+            val store=ProjectStore(root)
+            val opt=MixOptions(bits=16,tail=0,dry=true,source=0,loudness=LoudnessTarget(-16,-2))
+            val data=ByteBuffer.allocate(48000*4+44).order(ByteOrder.LITTLE_ENDIAN)
+            data.put(wavHeader(opt,48000L))
+            repeat(48000) { i ->
+                val value=(1600*kotlin.math.sin(2*kotlin.math.PI*i/48)).toInt().toShort()
+                data.putShort(value).putShort(value)
+            }
+            val project=store.attach(Project(),"Calibration.wav",data.array().inputStream())
+            val clip=Clip(0,8,project.assets.single().hash,gain=100)
+            val song=SongLayout(listOf(Track("Calibration",0,listOf(clip),gain=100)))
+            val out=ByteArrayOutputStream()
+            store.mix(project.copy(bpm=120,arrangement=song),opt,out)
+            check(out.size()==data.capacity())
+            val samples=ByteBuffer.wrap(out.toByteArray(),44,48000*4).order(ByteOrder.LITTLE_ENDIAN)
+            val meter=Analyzer(48000)
+            meter.feed(FloatArray(96000) { samples.short/32768f })
+            val measured=meter.read()
+            check(kotlin.math.abs(measured.integrated+16)<.1 && measured.maximum < -2)
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun longClipPlaybackAndExport() {
         val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
         val root=Files.createTempDirectory(cache.toPath(),"stream").toFile()

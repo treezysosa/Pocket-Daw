@@ -40,6 +40,7 @@
 | 36 | Keyboard | Native suite and 80 JVM tests passed. Physical MIDI timing pending. |
 | 37 | Sound browser | 81 JVM tests and native suite passed. Physical preview timing pending. |
 | 38 | Automation | Native suite and 84 JVM tests passed. Physical touch timing pending. |
+| 39 | Loudness matching | Native tests and 87 JVM tests passed. Independent meter checks pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -240,3 +241,7 @@ The round-trip test selects two of three WAVs in reverse order and verifies both
 ## Phase 38 automation checks
 
 Tests cover interpolation during playback of Touch passes, return to baseline, timing and value bounds, point collisions and transformations on unevenly spaced points. Android automation selects Smooth recording before a Touch pass and checks undo and redo.
+
+## Phase 39 loudness checks
+
+Tests cover matched gain at 44.1 and 48 kHz, competing loudness and peak constraints, true-peak filter tails and silence. The Android suite renders a 16-bit calibration WAV through the export graph and remeasures the file. UI automation changes the loudness goal during playback.

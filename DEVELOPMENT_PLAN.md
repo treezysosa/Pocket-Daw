@@ -154,3 +154,7 @@ Add name sorting and continuous preview controls, prefetch a single neighboring 
 ## Phase 38 automation
 
 Choose interpolation independently for recorded passes. Add precise group nudging, collision protection and selected-value transforms. Verify Touch release, interpolation, limits, nonuniform spacing and Android pass undo and redo.
+
+## Phase 39 mastering and export
+
+Share session loudness targets between master analysis and two-pass audio export. Check integrated loudness at both render rates, short transients, gated silence, true-peak headroom and Android WAV readback. Preserve standard exports and stem balance.
