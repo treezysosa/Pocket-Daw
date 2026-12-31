@@ -41,6 +41,7 @@ class Mixer {
     std::array<Buffer,64> raw{};
     Buffer dryRack{}, silence{};
     int activeTracks=0;
+    bool needsKeys=false;
 public:
     std::array<Strip,count> strips{};
     std::array<Buffer,count> audio{};
@@ -59,7 +60,12 @@ public:
     }
     void prepare(int hz,int tempo) {
         speed=200.f/hz;
-        for(auto& s:strips) s.prepare(hz,tempo);
+        // Processor lists stay fixed until the next prepare, even during bypass.
+        needsKeys=false;
+        for(auto& s:strips) {
+            s.prepare(hz,tempo);
+            needsKeys |= !s.processors.empty();
+        }
     }
     void clear(int n,int tracks=groups) noexcept {
         // Only live input lanes and the eight shared buses can be written this block.
@@ -154,9 +160,11 @@ public:
         if(v>prior) s.peak.store(v,std::memory_order_relaxed);
     }
     void sum(int n,int64_t first,int tracks) noexcept {
-        std::copy_n(audio[rack].data(),2*n,dryRack.data());
         activeTracks=tracks;
-        for(int i=0;i<tracks;++i) std::copy_n(audio[i].data(),2*n,raw[i].data());
+        if(needsKeys) {
+            std::copy_n(audio[rack].data(),2*n,dryRack.data());
+            for(int i=0;i<tracks;++i) std::copy_n(audio[i].data(),2*n,raw[i].data());
+        }
         for(int i=0;i<tracks;++i) channel(i,n,first);
         for(int i=groups;i<=rack;++i) channel(i,n,first);
     }

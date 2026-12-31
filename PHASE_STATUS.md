@@ -33,6 +33,7 @@
 | 29 | Beat performance | Variations, swing, kit changes and held roll recording passed emulator checks |
 | 30 | Piano Roll | Progression entry, selection, velocity ramps and undo verified on emulator |
 | 31 | Playlist | Cross-track duplication and group undo verified on emulator |
+| 32 | Mixer | Exclusive solo, lazy channel bank and sidechain copy optimization. Native tests and 72 JVM tests passed. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -205,3 +206,7 @@ Native tests compared live and offline output to resident audio for mono and ste
 ## Phase 31 Playlist
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52935737767) passed both emulator runs. UI checks selected four clips on two tracks, duplicated them to eight and undid the group edit. Local engine tests (71), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Physical touchscreen precision remains unverified.
+
+## Phase 32 mixer verification
+
+Run `bash tests/compare-mixer.sh bfa6fc4` to reproduce the byte comparison. Master audio, stems and peaks matched Phase 31 for 3, 16 and 64 tracks, including changing levels and sidechain routing. Host timings are informational. The Android workflow exercises Solo only and Clear solos.

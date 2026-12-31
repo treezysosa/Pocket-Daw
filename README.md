@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha11 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha12 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -301,3 +301,9 @@ To start a separate project at a suggested tempo, choose Home → Templates.
 - Drag a selected note to move the group. Drag its right edge to change all selected durations by the same amount. The group stays together at pitch, scale and timeline boundaries.
 - **Dynamics** sets a uniform velocity or ramps velocity across note starts. Humanize selection varies timing and velocity within the displayed bounds. Selected notes starting together share a timing offset.
 - In the scale dialog, choose **Custom**, toggle the pitch classes and tap **Done** to remember the latest interval set on this device. Choose Custom again in another clip to reuse it.
+
+## Phase 32 mixer
+
+Open Mixer → Channels. Tap **Solo** to add a channel to your listening group. **Solo only** replaces every solo with the selected track, group, return or rack. **Clear solos** restores normal routing. Both actions preserve mutes, so unmute a silent source and its output bus if necessary. Each action takes one undo step. Swipe the tool row on narrow screens.
+
+The channel bank scrolls to the selected bus. Meters resume with fresh readings when a channel returns to view.

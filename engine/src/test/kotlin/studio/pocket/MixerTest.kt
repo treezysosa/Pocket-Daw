@@ -4,6 +4,16 @@ import kotlin.test.*
 import java.nio.file.Files
 
 class MixerTest {
+    @Test fun exclusiveSoloPreservesRoutingAndMute() {
+        val original = SongLayout().withStrip(0, Strip(mute=true, output=GROUP, sendA=40))
+        val mixed = original.withStrip(1, original.strip(1).copy(solo=true)).withStrip(RETURN, Strip(solo=true))
+        for (id in mixed.tracks.indices + (GROUP until MASTER)) {
+            val next = mixed.soloOnly(id)
+            assertEquals(listOf(id), (mixed.tracks.indices + (GROUP..MASTER)).filter { next.strip(it).solo })
+            assertEquals(original, next.soloOnly())
+        }
+        assertFails { original.soloOnly(MASTER) }
+    }
     @Test fun recallAndRouting() {
         val root=Files.createTempDirectory("mixer").toFile()
         try {

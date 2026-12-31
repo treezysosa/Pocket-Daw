@@ -166,3 +166,7 @@ The latest custom interval set is stored locally. Scale choices are editor setti
 ## Phase 31
 
 Playlist waveform previews use 512 source peak bins at the project BPM. They omit tempo automation, fades, gain and processing. Missing files have no waveform. Group duplication copies clips as independent events, outside the original recording take groups. It leaves markers and automation in place. Physical touch precision needs device testing.
+
+## Phase 32
+
+Offscreen strips do not retain a visible peak history. Recheck peaks during playback after scrolling. The sidechain copy optimization applies only when no insert processors are prepared, including on buses. Physical device CPU and underrun changes remain unmeasured.

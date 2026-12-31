@@ -126,3 +126,7 @@ Support grouped preview, move and resize with all-or-nothing bounds checks. Add 
 ## Phase 31 Playlist
 
 Add multi-lane selection and bounded group edits, snapped edge resizing, colored section navigation and cursor-focused zoom. Reuse compact sample analysis off the main thread. Test clip spacing, limits, waveform phase and group undo.
+
+## Phase 32 mixer
+
+Add exclusive solo and a global solo reset. Compose channel strips on demand. Skip raw sidechain snapshots for sessions without insert processors. Compare mix, stem and meter output against Phase 31 and test restoring a normal mix.

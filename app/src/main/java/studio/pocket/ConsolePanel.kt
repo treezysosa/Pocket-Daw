@@ -1,5 +1,6 @@
 package studio.pocket
 
+import androidx.compose.foundation.lazy.*
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
@@ -47,11 +48,22 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
         Text("Channels",fontWeight=FontWeight.Bold,fontSize=21.sp)
         Tool("Master") { selected=MASTER }
         Tool("Groups") { selected=GROUP }
+        if (song.tracks.any { it.solo } || song.mixer.buses.any { it.solo }) {
+            Tool("Clear solos") { library.arrange(song.soloOnly()) }
+        }
         Tool("Returns") { selected=RETURN }
     }
     val ids=song.tracks.indices + (GROUP..MASTER)
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-        ids.forEach { i ->
+    val bank = rememberLazyListState()
+    LaunchedEffect(id, ids.size) {
+        val index = ids.indexOf(id)
+        if (bank.layoutInfo.visibleItemsInfo.none { it.index == index &&
+                it.offset >= 0 && it.offset + it.size <= bank.layoutInfo.viewportEndOffset }) {
+            bank.scrollToItem(index)
+        }
+    }
+    LazyRow(Modifier.fillMaxWidth(), state = bank, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(ids, key = { it }) { i ->
             val color=colors[if(i<GROUP) song.tracks[i].color else i-GROUP]
             val s=song.strip(i)
             Column(Modifier.width(124.dp).semantics { this.selected = id == i }.background(if(id==i) androidx.compose.ui.graphics.lerp(Panel,color,.14f) else Panel,RoundedCornerShape(12.dp))
@@ -71,6 +83,7 @@ internal fun ConsolePanel(library: Library,open: Boolean,exit: () -> Unit) {
             Tool(if(strip.mute) "Unmute" else "Mute") { update(strip.copy(mute=!strip.mute)) }
             if(id!=MASTER) Tool(if(strip.solo) "Unsolo" else "Solo") { update(strip.copy(solo=!strip.solo)) }
             Tool("Inserts") { inserts=true }
+            if (id != MASTER) Tool("Solo only") { library.arrange(song.soloOnly(id)) }
             if(track!=null) Tool(if(library.arm==id) "Disarm" else "Arm",!open) {
                 library.arm=if(library.arm==id) -1 else id
             }
@@ -180,6 +193,7 @@ internal fun Fader(label: String,value: Int,range: IntRange,reset: Int=0,change:
 private fun Peak(id: Int,open: Boolean,tint: Color) {
     var peak by remember(id,open) { mutableFloatStateOf(0f) }
     LaunchedEffect(id,open) {
+        if (open) NativeEngine.meter(id) // Discard peaks accumulated while off screen.
         while(open) {
             peak=max(peak*.72f,NativeEngine.meter(id)/10000f)
             delay(75)

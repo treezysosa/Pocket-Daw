@@ -94,3 +94,14 @@ fun SongLayout.publishMixer() {
         NativeEngine.strip(id,packet,compensation,LongArray(8) { s.effects.inserts.getOrNull(it)?.packet() ?: 0 })
     }
 }
+
+// Solo a source and its signal path without changing saved mutes or routing.
+fun SongLayout.soloOnly(source: Int? = null): SongLayout {
+    require(source == null || source in tracks.indices || source in GROUP until MASTER)
+    return copy(
+        tracks = tracks.mapIndexed { i, track -> track.copy(solo = i == source) },
+        mixer = mixer.copy(buses = mixer.buses.mapIndexed { i, bus ->
+            bus.copy(solo = GROUP + i == source)
+        })
+    )
+}
