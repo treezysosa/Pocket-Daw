@@ -1,6 +1,6 @@
-# Pocket Studio DAW 0.3.0-alpha10
+# Pocket Studio DAW 0.3.0-alpha11
 
-Internal testing only. Version code 31, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
+Internal testing only. Version code 32, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
 
 ## Install or update
 
@@ -45,3 +45,7 @@ The GitHub Actions sideload APKs for Phases 28 and 29 have different signing cer
 ## Phase 30 test updates
 
 The GitHub Actions APK for Phase 30 has a different signing certificate from Phase 29. Export portable projects outside app storage before uninstalling. Direct APKs for Phases 29 and 30 share the same separate test certificate.
+
+## Phase 31 test updates
+
+The GitHub Actions APK for Phase 31 has a different signing certificate from Phase 30. Export portable projects outside app storage before uninstalling. Direct APKs for Phases 30 and 31 share the same separate test certificate.

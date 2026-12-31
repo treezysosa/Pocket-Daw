@@ -32,6 +32,7 @@
 | 28 | Sound browser | Genre browsing, favorites, recent previews and Volt pad loading passed Android verification |
 | 29 | Beat performance | Variations, swing, kit changes and held roll recording passed emulator checks |
 | 30 | Piano Roll | Progression entry, selection, velocity ramps and undo verified on emulator |
+| 31 | Playlist | Cross-track duplication and group undo verified on emulator |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -200,3 +201,7 @@ Native tests compared live and offline output to resident audio for mono and ste
 ## Phase 30 Piano Roll
 
 [Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52911290908) passed both emulator runs. UI checks covered inserting a progression, chord and viewport selection, applying a velocity ramp and undoing both edits. Local engine tests (69), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Physical touchscreen precision remains unverified.
+
+## Phase 31 Playlist
+
+[Android verification](https://github.com/treezysosa/Pocket-Daw/actions/runs/52935737767) passed both emulator runs. UI checks selected four clips on two tracks, duplicated them to eight and undid the group edit. Local engine tests (71), builds and bundle validation passed. Lint reported zero errors and 11 warnings. Physical touchscreen precision remains unverified.

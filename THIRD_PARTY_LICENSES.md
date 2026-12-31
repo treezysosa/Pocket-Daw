@@ -101,3 +101,7 @@ Beat tools reuse the existing instruments and project sounds. No new third-party
 ## Phase 30
 
 Piano Roll edits use project code, platform preferences and Compose Canvas. No third-party assets or dependencies were added.
+
+## Phase 31
+
+Playlist editing and visualization reuse the existing local WAV analyzer, Kotlin and Compose. No new assets or third-party dependencies.

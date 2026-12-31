@@ -115,3 +115,10 @@
 - [x] Degree-based progressions with adjustable chord length
 - [x] Velocity ramps and humanization that preserves simultaneous attacks
 - [x] Remember custom scale intervals on this device
+
+## Phase 31
+
+- [x] Multi-clip selection, repeat, mute, move and delete
+- [x] Selected right-edge resize with snap
+- [x] Colored section labels, marker jumps and cursor-focused zoom
+- [x] WAV peak previews with offsets, reverse and looping

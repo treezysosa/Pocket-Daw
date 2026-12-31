@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha10 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha11 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -65,7 +65,11 @@ A .psdaw file is a ZIP with a binary project entry first, followed by media entr
 6. Use **Edit** for gain, reverse, edge fades and pattern or loop options. Use **Track settings** to rename, recolor, reorder, mute, solo, pan, adjust level or remove a lane.
 7. Choose **Marker** at the cursor for a section name or custom label. At the same position you can rename or remove it. Undo and redo cover the last 64 arrangement changes during the session. Switching projects or changing the media list resets history.
 
-Project autosave and .psdaw export include the arrangement. Media referenced by a clip stays attached until the clip is removed.
+8. Hold the handle on the selected clip’s right edge and drag to change length by the snap increment. Zoom in or use **Shorten** and **Extend** for narrow clips.
+9. Swipe the top tool row to **Select clips**. Tap clips across tracks to toggle them. Tap a track header then **Select lane**, or use **Select all clips**. **Duplicate group** repeats the full selected span, preserving gaps and track assignments. Group moves use one snap increment. Undo reverts the entire group edit.
+10. Tap a section button below the transport tools to jump to a marker. **Prev bar** and **Next bar** navigate a bar at a time. The zoom buttons keep the cursor in place when possible.
+
+WAV clips display a compact source waveform after background analysis. The display reflects source offset, reverse and looping. Project autosave and .psdaw export include the arrangement. Media referenced by a clip stays attached until the clip is removed.
 
 ## Piano Roll
 

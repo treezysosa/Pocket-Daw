@@ -122,3 +122,7 @@ Preserve source patterns during variation, retain per-step parameters in rolls a
 ## Phase 30 Piano Roll
 
 Support grouped preview, move and resize with all-or-nothing bounds checks. Add progression insertion, keyboard row selection, velocity ramps, adjustable humanization and reusable custom intervals. Verify independent undo for progression and dynamics edits.
+
+## Phase 31 Playlist
+
+Add multi-lane selection and bounded group edits, snapped edge resizing, colored section navigation and cursor-focused zoom. Reuse compact sample analysis off the main thread. Test clip spacing, limits, waveform phase and group undo.

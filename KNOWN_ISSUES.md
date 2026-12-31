@@ -162,3 +162,7 @@ Performance rolls follow the transport clock from the UI polling loop. Heavy loa
 ## Phase 30
 
 The latest custom interval set is stored locally. Scale choices are editor settings. Progressions require at least five distinct scale tones and every requested degree. They preserve matching pitch and start pairs, including muted notes. Test gesture precision on physical touchscreens.
+
+## Phase 31
+
+Playlist waveform previews use 512 source peak bins at the project BPM. They omit tempo automation, fades, gain and processing. Missing files have no waveform. Group duplication copies clips as independent events, outside the original recording take groups. It leaves markers and automation in place. Physical touch precision needs device testing.
