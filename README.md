@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha7 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha7.1 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 

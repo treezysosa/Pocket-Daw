@@ -1,5 +1,8 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/icon_base"/>
-    <foreground android:drawable="@drawable/studio_mark"/>
+    <!-- Fit the square illustration inside the 72 dp viewport of the 108 dp layer. -->
+    <foreground>
+        <inset android:inset="16.6667%" android:drawable="@drawable/pocket_daw"/>
+    </foreground>
     <monochrome android:drawable="@drawable/studio_mark"/>
 </adaptive-icon>

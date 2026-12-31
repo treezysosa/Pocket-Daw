@@ -58,7 +58,7 @@ Theme colors, session patterns, notebook and tutorial text are original project 
 
 ## Phase 20 package inventory
 
-The local release dependency metadata yielded 86 distinct Maven coordinates. The snapshot is included as assets/licenses/runtime.txt alongside the LGPL source archive, Apache terms, Signalsmith notices and LLVM C++ runtime notices from NDK 27.2.12479018 NOTICE.toolchain. The adaptive launcher icon is original vector geometry. Android bundletool 1.17.2 was used for validation only. Regenerate the inventory when changing dependencies and review it against the final distribution build.
+The local release dependency metadata yielded 86 distinct Maven coordinates. The snapshot is included as assets/licenses/runtime.txt alongside the LGPL source archive, Apache terms, Signalsmith notices and LLVM C++ runtime notices from NDK 27.2.12479018 NOTICE.toolchain. The themed launcher mark uses original vector geometry. Android bundletool 1.17.2 was used for validation only. Regenerate the inventory when changing dependencies and review it against the final distribution build.
 
 ## Phase 21 navigation
 
@@ -87,3 +87,5 @@ The layout uses existing Compose components, Material icons and original Canvas 
 ## Phase 27
 
 The vocal presets use the existing internal effects. No new dependencies, recordings or third-party assets were added.
+
+The full-color Pocket DAW launcher artwork is an AI adaptation of the image supplied by the project owner.
