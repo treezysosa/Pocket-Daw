@@ -142,3 +142,7 @@ Add waveform slice audition, adjustable equal divisions, quiet stereo boundaries
 ## Phase 35 drum kits
 
 Preview draft pads, rearrange and duplicate samples, edit per-pad sound and choke settings and recall named kits in Perform. Test independent duplicate settings, project round trips, preset collisions and the 16-pad limit.
+
+## Phase 36 keyboard and harmony
+
+Share scale seventh and ninth voicings between Perform and Piano Roll. Add optional input snapping, real-time note labels and four arpeggio orders over one to three octaves. Check scale boundaries, MIDI range, note order and Android control selection.

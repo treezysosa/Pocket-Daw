@@ -141,6 +141,17 @@ fun PerformPanel(library:Library,p:Performance,outputRate:Int,start:()->Unit,sto
             Text("Mod")
             Slider(mod.toFloat(),{expression(bend,it.toInt())},Modifier.width(140.dp),valueRange=0f..127f)
         }
+        if(!pads) Tools {
+            Tool(if(guide) "Snap roots on" else "Snap roots off") { guide=!guide }
+            if(style=="Arp") {
+                Choice(order.label,ArpOrder.entries.map { it.label }) { label ->
+                    order=ArpOrder.entries.first { it.label==label }
+                }
+                Tool(if(octaves==1) "1 octave" else "$octaves octaves") { octaves=octaves%3+1 }
+            }
+            val held=sounding.values.map { it.key }.distinct().sorted()
+            Text(if(held.isEmpty()) "Play to see notes" else held.joinToString(" · ") { pitchLabel(it) },color=Mint)
+        }
         if(pads) Text("Hold a pad with Roll on to repeat. The selected rate also sets the recording grid. Swing applies when saving quantized takes.")
         Text("MIDI  ·  ${ports.label}",color=Mint)
         Tools {

@@ -182,3 +182,7 @@ Beat fitting uses the project BPM without following tempo automation. The 8 MiB 
 ## Phase 35 kit editor
 
 The editor previews one rendered hit at a time. Use Perform for simultaneous hits, choke groups and recording. Kit edits change the samples mapped to MIDI keys. Existing notes are not transposed when pads move. Presets are stored within the project.
+
+## Phase 36 performance
+
+Live arpeggios use the existing performance clock and can jitter under load. Range and order changes apply to new presses. Keyboard controls are session settings. Recorded notes persist in the project. Physical controller timing remains unverified.

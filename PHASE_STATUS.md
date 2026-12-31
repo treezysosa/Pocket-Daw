@@ -37,6 +37,7 @@
 | 33 | Vocal guide | 74 JVM tests and native suite passed. Headphone and USB listening checks pending. |
 | 34 | Sample editor | 77 JVM tests and native suite passed. Physical slice audition checks pending. |
 | 35 | Kit editor | 77 JVM tests and native suite passed. Physical pad checks pending. |
+| 36 | Keyboard | Native suite and 80 JVM tests passed. Physical MIDI timing pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -225,3 +226,7 @@ Verified uneven divisions, stereo quiet cuts, stable silent boundaries, tightly 
 ## Phase 35 kit checks
 
 The WAV import test now saves and reopens a named kit with duplicate sample variations. It checks note mapping, preset collisions and pad limits. Android automation opens the editor and taps the first pad before loading the kit.
+
+## Phase 36 keyboard checks
+
+Unit tests cover scale ties, bounds, chord degrees, octave overlap and arpeggio order. Android automation records a triad, switches on root snapping and selects a two-octave outside-in arpeggio.

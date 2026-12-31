@@ -145,3 +145,9 @@
 - [x] Named project kits with independent sample variations, pad order, tuning, gain, pan, reverse and choke settings.
 - [x] Verify kit persistence and prevent named preset replacement.
 - [ ] Check pad responsiveness and choke behavior on physical hardware.
+
+## Phase 36
+
+- [x] Nearest scale roots and shared diatonic seventh and ninth shapes.
+- [x] Ascending, descending, bounce and outside-in cycles with MIDI range checks.
+- [ ] Measure live timing on physical MIDI controllers.

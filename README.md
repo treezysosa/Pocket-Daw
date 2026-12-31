@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha15 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha16 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -329,3 +329,11 @@ In **Stretch**, select the algorithm and pitch first. Tap a beat count to fit th
 3. Adjust pitch, level, pan or reverse and tap again to hear the change. Assign open and closed hats the same nonzero choke group to cut one off when the other plays during performance.
 4. Enter an optional preset name. Tap **Done** to return to the draft, then **Load kit** to apply it to the track and save the named preset together. Existing notes stay on their original MIDI keys. Cancel discards the draft.
 5. Open **Create → Play pads**. Before enabling audio, select the saved kit or track from the sound menu. Enable audio for live multi-touch playing and recording.
+
+## Phase 36 keyboard and harmony
+
+Open **Create → Perform** and enable audio. Pick a key and scale. Tap **Snap roots off** to guide incoming keyboard and MIDI notes to the closest scale degree. Ties go lower. Choose **Single** for melodies. Scale lock separately filters chord tones. Drum pads ignore root snapping.
+
+Choose **Scale seventh** or **Scale ninth** to build chords from alternating degrees in the active scale. Both shapes are also in **Piano Roll → Chord**. With **Arp** selected, choose Ascending, Descending, Up and down or Outside in, then tap the octave count to expand the range. Changes apply to the next press. Hold the key to repeat the pattern. Up and down skips repeated endpoints. Duplicate pitches and notes above MIDI 127 are omitted.
+
+The note readout follows sounding voices. Use **Record notes → Finish take** to save the resulting notes to the Playlist for Piano Roll editing or MIDI export.

@@ -24,6 +24,9 @@ class Performance(private val library:Library) {
     var root by mutableIntStateOf(0)
     var scale by mutableStateOf("Major")
     var lock by mutableStateOf(false)
+    var guide by mutableStateOf(false)
+    var order by mutableStateOf(ArpOrder.UP)
+    var octaves by mutableIntStateOf(1)
     var shape by mutableStateOf("Single")
     var inversion by mutableIntStateOf(0)
     var spread by mutableStateOf(false)
@@ -62,7 +65,12 @@ class Performance(private val library:Library) {
     fun press(id:Long,key:Int,v:Int=velocity,ch:Int=(channel-1).coerceAtLeast(0)) {
         if(rate<=0) return
         lift(id)
-        val keys=if(pads) listOf(key) else voicing(key,shape,root,scales.getValue(scale),lock,inversion,spread)
+        val keys=if(pads) listOf(key) else {
+            val intervals=scales.getValue(scale)
+            val anchor=if(guide) nearestScaleKey(key,root,intervals) ?: return else key
+            val chord=voicing(anchor,shape,root,intervals,lock,inversion,spread)
+            if(style=="Arp") arpCycle(chord,order,octaves) else chord
+        }
         if(keys.isEmpty()) return
         fingers[id]=Finger(keys,v,ch,clock())
         pump()
