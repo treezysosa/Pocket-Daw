@@ -1,6 +1,7 @@
 package studio.pocket
 
 import androidx.activity.compose.BackHandler
+import androidx.core.content.edit
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
@@ -16,6 +17,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,7 +61,9 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
     var dialog by rememberSaveable { mutableStateOf("") }
     var root by rememberSaveable { mutableIntStateOf(0) }
     var scale by rememberSaveable { mutableStateOf("Major") }
-    var custom by rememberSaveable { mutableStateOf("024579B") }
+    val context = LocalContext.current
+    val scalePrefs = remember { context.getSharedPreferences("roll_scales",0) }
+    var custom by rememberSaveable { mutableStateOf(scalePrefs.getString("custom","024579B") ?: "024579B") }
     val intervals = scales[scale] ?: custom
     var lock by rememberSaveable { mutableStateOf(false) }
     var ghost by rememberSaveable { mutableStateOf(true) }
@@ -122,6 +126,10 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
         if (values.isEmpty()) return
         commit(notes + values, (notes.size until notes.size + values.size).toSet())
     }
+    fun applySelection(values:List<Note>) {
+        val changes=selected.filter { it in notes.indices }.zip(values).toMap()
+        commit(notes.mapIndexed { i,n -> changes[i] ?: n },changes.keys.toSet())
+    }
     fun paste(at: Int, values: List<Note>) {
         val offset = at - values.minOf { it.tick }
         if (values.any { it.end + offset > maxTick || !allowed(it.key) }) {
@@ -155,6 +163,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Mint, selectedLabelColor = Ink))
         }
         Tool(gridName) { dialog = "Snap" }
+        Tool("Progression") { dialog="Progression" }
         Tool("Undo", library.canUndo) { selected = emptySet(); library.history(true) }
         Tool("Redo", library.canRedo) { selected = emptySet(); library.history(false) }
     }
@@ -162,11 +171,32 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
         Tool("Oct −", low > 0) { low = max(0, low - 12) }
         Tool("Oct +", low < 115) { low = min(115, low + 12) }
         Tool("${pitchNames[root]} $scale${if (lock) " · locked" else ""}") { dialog = "Scale" }
+        if(!open) {
+            Tool("Select view") {
+                selected=notes.indices.filter { i ->
+                    val n=notes[i]
+                    n.key in low..low+12 && n.tick<left+span && n.end>left
+                }.toSet()
+                mode="Select"
+            }
+            Tool("Select chord",notes.any { insert in it.tick until it.end }) {
+                selected=notes.indices.filter { insert in notes[it].tick until notes[it].end }.toSet()
+                mode="Select"
+            }
+        }
         Tool("Zoom +", span > PPQ) { span /= 2 }
         Tool("Zoom −", span < PPQ * 16) { span *= 2 }
     }
     RollGrid(notes, ghosts, selected, first, span, low, lane, root, intervals, position,
         open, mode, grid, length, insert, p.beats, ::allowed, ::hear,
+        { key ->
+            val samePitch=notes.indices.filter { notes[it].key==key }
+            selected=if(selected.containsAll(samePitch)) selected-samePitch.toSet() else selected+samePitch
+        },
+        maxTick, { changes ->
+            commit(notes.mapIndexed { i,n -> changes[i] ?: n },changes.keys.toSet())
+            changes.values.firstOrNull()?.let(::hear)
+        },
         { i, n -> replace(i, n) },
         { n -> append(listOf(inherit(n))); hear(n) },
         { i ->
@@ -189,6 +219,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             } else "${chosen.size} notes selected")
             Tools {
                 Tool("Tools") { dialog = "Note tools" }
+                Tool("Dynamics") { dialog="Dynamics" }
                 Tool("Shorter") { transform { it.copy(duration = max(1, it.duration - step)) } }
                 Tool("Longer", chosen.all { it.end + step <= maxTick }) { transform { it.copy(duration = it.duration + step) } }
                 Tool("Quantize", grid > 1) { transform { it.quantize(grid) } }
@@ -222,11 +253,59 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
             Tool("Length $length") { dialog = "Length" }
             Tool(if (ghost) "Hide ghosts" else "Show ghosts") { ghost = !ghost }
         }
-        Text("Tap to draw or preview. Drag a note to move it, or drag its right edge to resize. Tap the ruler to place the paste cursor. Tap a lane bar to change its value.",
+        Text("In Select mode, tap a key to toggle its whole pitch row. Drag a selected note or its right edge to move or resize the selection. Tap the ruler to place the paste cursor. Tap a lane bar to change its value.",
             color = Mist, fontSize = 13.sp)
     }
     val close = { dialog = "" }
     when (dialog) {
+        "Progression" -> Editor("Insert progression",close) {
+            var bars by rememberSaveable { mutableStateOf(false) }
+            var tonic by rememberSaveable(root,low) {
+                mutableIntStateOf(((low+2)/12*12+root).let { if(it>127) it-12 else it })
+            }
+            Text("${pitchNames[root]} $scale · Beat ${insert/PPQ+1}")
+            Text("Four triads from the ruler cursor. Existing notes at the same pitch and start are kept.")
+            Tools {
+                Tool("− Oct",tonic>=12) { tonic-=12 }
+                Text(pitchLabel(tonic),color=Mint)
+                Tool("+ Oct",tonic<=115) { tonic+=12 }
+            }
+            Tool(if(bars) "One bar per chord" else "One beat per chord") { bars=!bars }
+            val occupied=notes.map { it.tick to it.key }.toSet()
+            progressions.forEach { degrees ->
+                val generated=progressionNotes(degrees,tonic,intervals,insert,if(bars) p.beats*PPQ else PPQ,maxTick)
+                val fresh=generated.filterNot { (it.tick to it.key) in occupied }.map(::inherit)
+                Tool(degrees.joinToString(" – "),fresh.isNotEmpty() && notes.size+fresh.size<=NOTE_LIMIT) {
+                    append(fresh)
+                    if (tonic !in low..low+12) low=(tonic-1).coerceIn(0,115)
+                    left=insert/span*span
+                    close()
+                }
+            }
+            Text("Unavailable patterns need more scale degrees, lower pitches, room in the clip or new notes.")
+        }
+        "Dynamics" -> Editor("Selection dynamics",close) {
+            var from by rememberSaveable { mutableIntStateOf(64) }
+            var to by rememberSaveable { mutableIntStateOf(112) }
+            var jitter by rememberSaveable { mutableIntStateOf(14) }
+            var spread by rememberSaveable { mutableIntStateOf(6) }
+            Text("Start velocity · $from")
+            Slider(from.toFloat(),{ from=it.roundToInt() },valueRange=1f..127f)
+            Text("End velocity · $to")
+            Slider(to.toFloat(),{ to=it.roundToInt() },valueRange=1f..127f)
+            Tools {
+                Tool("Apply ramp",chosen.isNotEmpty()) { applySelection(chosen.velocityRamp(from,to)); close() }
+                Tool("Set all to $from",chosen.isNotEmpty()) { applySelection(chosen.velocityRamp(from,from)); close() }
+            }
+            Text("Timing ±$jitter ticks · chords stay together")
+            Slider(jitter.toFloat(),{ jitter=it.roundToInt() },valueRange=0f..120f)
+            Text("Velocity ±$spread")
+            Slider(spread.toFloat(),{ spread=it.roundToInt() },valueRange=0f..32f)
+            Tool("Humanize selection",chosen.isNotEmpty()) {
+                applySelection(chosen.humanized(jitter,spread,maxTick))
+                close()
+            }
+        }
         "Chord" -> Editor("Add chord", close) {
             val selectedNote = chosen.singleOrNull()
             var pitch by rememberSaveable { mutableIntStateOf((low+2).coerceAtMost(127)) }
@@ -294,7 +373,7 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
                 Text("Scale lock")
             }
             Tools { pitchNames.forEachIndexed { i, name -> Tool(if (i == root) "✓ $name" else name) { root = i } } }
-            Tools { (scales.keys + "Custom").forEach { name -> Tool(name) { scale = name } } }
+            Tools { (listOf("Custom") + scales.keys).forEach { name -> Tool(name) { scale = name } } }
             Text("${pitchNames[root]} $scale", color = Mint)
             if (scale == "Custom") Tools {
                 repeat(12) { i ->
@@ -305,7 +384,11 @@ internal fun PianoRoll(library: Library, row: Int, index: Int, clip: Clip, beat:
                     }, { Text(pitchNames[(root + i) % 12]) })
                 }
             }
-            Button(close) { Text("Done") }
+            if(scale=="Custom") Text("Done saves these intervals on this device for the next custom scale.")
+            Button({
+                if(scale=="Custom") scalePrefs.edit { putString("custom",custom) }
+                close()
+            }) { Text("Done") }
         }
         "MIDI" -> Editor("Clip MIDI", close) {
             Text("Merge a type 0 or 1 file at the start of this clip. Playback uses the project tempo.")
@@ -324,7 +407,7 @@ private fun RollGrid(
     notes: List<Note>, ghosts: List<Note>, selected: Set<Int>, left: Int, span: Int,
     low: Int, lane: Int, root: Int, intervals: String, position: Long, open: Boolean,
     mode: String, grid: Int, length: Int, insert: Int, beats: Int, allowed: (Int) -> Boolean,
-    hear: (Note) -> Unit, change: (Int, Note) -> Unit, draw: (Note) -> Unit,
+    hear: (Note) -> Unit, selectPitch:(Int)->Unit, limit:Int, move:(Map<Int,Note>)->Unit, change: (Int, Note) -> Unit, draw: (Note) -> Unit,
     select: (Int) -> Unit, cursor: (Int) -> Unit
 ) {
     val d = LocalDensity.current.density
@@ -335,7 +418,7 @@ private fun RollGrid(
     val top = low + 12
     val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
     var dragging by remember { mutableIntStateOf(-1) }
-    var draft by remember { mutableStateOf<Note?>(null) }
+    var draft by remember(notes,open,low,span,mode,grid) { mutableStateOf(emptyMap<Int,Note>()) }
     fun key(y: Float) = top - floor((y - header) / row).toInt()
     fun tick(x: Float, width: Float) = left + ((x - keys) * span / (width - keys)).toInt()
     fun hit(point: Offset, width: Float): Int {
@@ -343,6 +426,8 @@ private fun RollGrid(
         return notes.indexOfLast { it.key == key(point.y) && time in it.tick until it.end }
     }
     val currentDraw by rememberUpdatedState(draw)
+    val currentPitch by rememberUpdatedState(selectPitch)
+    val currentMove by rememberUpdatedState(move)
     val currentChange by rememberUpdatedState(change)
     val currentSelect by rememberUpdatedState(select)
     val valid by rememberUpdatedState(allowed)
@@ -355,8 +440,10 @@ private fun RollGrid(
                 val time = tick(point.x, width)
                 val pitch = key(point.y)
                 when {
-                    point.x < keys -> if (pitch in 0..127 && point.y in header..bottom)
+                    point.x < keys -> if (pitch in 0..127 && point.y>=header && point.y<bottom) {
+                        if(mode=="Select") currentPitch(pitch)
                         hear(Note(0, STEP, pitch))
+                    }
                     point.y < header -> cursor(snapTick(time, grid).coerceIn(0, MAX_TICK - 1))
                     point.y >= bottom -> {
                         val candidates = notes.indices.filter { notes[it].tick in left until left + span }
@@ -385,15 +472,18 @@ private fun RollGrid(
                 onDragStart = { pt ->
                     dragging = if (pt.x >= keys && pt.y in header..bottom) hit(pt, size.width.toFloat()) else -1
                     val n = notes.getOrNull(dragging)
-                    if (n != null) resize = tick(pt.x, size.width.toFloat()) >= n.tick + n.duration * .7f
+                    if(n!=null) {
+                        val width=(size.width-keys)/span
+                        val edge=keys+(n.end-left)*width
+                        resize=edge-pt.x <= min(14*d,n.duration*width*.4f)
+                    }
                     delta = Offset.Zero
                 },
-                onDragCancel = { draft = null; dragging = -1 },
+                onDragCancel = { draft = emptyMap(); dragging = -1 },
                 onDragEnd = {
-                    val next = draft
-                    if (next != null && dragging in notes.indices) currentChange(dragging, next)
+                    if(draft.isNotEmpty()) currentMove(draft)
                     dragging = -1
-                    draft = null
+                    draft = emptyMap()
                 }
             ) { event, shift ->
                 val n = notes.getOrNull(dragging)
@@ -401,11 +491,11 @@ private fun RollGrid(
                     event.consume()
                     delta += shift
                     val ticks = (delta.x * span / (size.width - keys)).roundToInt()
-                    val pitch = n.key - (delta.y / row).roundToInt()
-                    draft = if (resize) n.copy(duration =
-                        snapTick(max(1, n.duration + ticks), grid).coerceIn(1, MAX_TICK - n.tick))
-                    else n.copy(tick = snapTick(max(0, n.tick + ticks), grid).coerceAtMost(MAX_TICK - n.duration),
-                        key = if (valid(pitch)) pitch else n.key)
+                    val group=if(dragging in selected) selected else setOf(dragging)
+                    val base=if(resize) n.duration else n.tick
+                    val dt=if(ticks==0) 0 else snapTick(max(0,base+ticks),grid)-base
+                    val dk=if(resize) 0 else -(delta.y/row).roundToInt()
+                    draft=notes.dragGroup(group,dt,dk,resize,limit,valid)
                 }
             }
         }) {
@@ -419,6 +509,7 @@ private fun RollGrid(
             drawContext.canvas.nativeCanvas.drawText(value, x, y, paint)
         }
         label("KEY", 9*d, 17*d, Mist)
+        val selectedPitches=selected.mapNotNull { notes.getOrNull(it)?.key }.toSet()
         val chord = notes.filter { !it.muted && insert in it.tick until it.end }.map { it.key }.toSet()
         for (pitch in low..top) {
             val dark = pitch % 12 in listOf(1, 3, 6, 8, 10)
@@ -429,8 +520,16 @@ private fun RollGrid(
                 else -> Color(0xff141820)
             }
             drawRect(if(Panel==Color.White) androidx.compose.ui.graphics.lerp(color,Panel,.91f) else color, Offset(keys, y(pitch)), Size(size.width - keys, row - 1))
-            drawRect(if (pitch in chord) Mint else if (dark) Color(0xff10151c) else Color(0xffd7e0ed), Offset(0f, y(pitch)), Size(keys - 2*d, row - 1))
-            label(pitchLabel(pitch), 7*d, y(pitch) + row*.68f, if(pitch in chord) Ink else if(dark) Color.White else Color.Black)
+            val highlight = when(pitch) {
+                in selectedPitches -> Lilac
+                in chord -> Mint
+                else -> null
+            }
+            drawRect(Color(0xffd7e0ed),Offset(0f,y(pitch)),Size(keys-2*d,row-1))
+            if (dark || highlight!=null) drawRect(highlight ?: Color(0xff10151c),Offset(0f,y(pitch)),
+                Size(keys-(if(dark) 7 else 2)*d,row-1))
+            if(tonic) drawRect(Lilac,Offset(0f,y(pitch)),Size(4*d,row-1))
+            label(pitchLabel(pitch), if(dark) 10*d else 5*d, y(pitch) + row*.68f, if(highlight!=null) Ink else if(dark) Color.White else Color.Black)
         }
         val spacing = if (grid == 1) STEP else grid
         for (time in (left / spacing * spacing)..left + span step spacing) {
@@ -456,13 +555,15 @@ private fun RollGrid(
         }
         for (n in ghosts) block(n, Color.White.copy(alpha = .14f))
         notes.forEachIndexed { i, original ->
-            val n = if (i == dragging) draft ?: original else original
+            val n = draft[i] ?: original
             val tint = when {
                 n.muted -> Color.Gray
                 i in selected -> Lilac
                 else -> Mint
             }
             block(n, tint)
+            if(i in selected && n.key in low..top && n.end in left..left+span && n.duration*unit>10*d)
+                drawRoundRect(Ink.copy(.68f),Offset(x(n.end)-6*d,y(n.key)+6*d),Size(3*d,row-12*d),CornerRadius(d))
             if (n.tick in left until left + span) {
                 val height = max(2*d, n.value(lane) * (size.height-bottom-7*d))
                 drawRoundRect(tint, Offset(x(n.tick)+d, size.height - height),
