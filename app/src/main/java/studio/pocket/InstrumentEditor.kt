@@ -3,6 +3,9 @@ package studio.pocket
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,7 +43,7 @@ internal fun rememberPreview(library: Library, open: Boolean): (Patch?, Note) ->
 
 @Composable
 private fun Control(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
-    var draft by remember(value) { mutableIntStateOf(value) }
+    var draft by remember(label,value) { mutableIntStateOf(value) }
     Column {
         Text("$label   $draft", color = Mint)
         if (range.first < range.last) Slider(draft.toFloat(), { draft = it.roundToInt() },
@@ -93,9 +96,39 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
     val kind = patch.kind
     Text(kind.description, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     var saving by remember { mutableStateOf(false) }
+    val advanced = LocalAdvanced.current
+    var detailed by rememberSaveable(row,kind,advanced) { mutableStateOf(advanced) }
+    val presets = remember(kind,a.presets) {
+        factory(kind).toList() + a.presets.filterValues { it.kind == kind }.toList()
+    }
+    val current = presets.indexOfFirst { it.second == patch }
+    var choosing by rememberSaveable(row,kind) { mutableStateOf(false) }
     Tools {
+        Tool("Presets · ${presets.getOrNull(current)?.first ?: "Custom"}") { choosing = true }
+        val sounds = remember(presets) { presets.map { it.second }.distinct() }
+        Tool("Next preset", sounds.size > 1 || current < 0) {
+            applyPatch(sounds[(sounds.indexOf(patch)+1)%sounds.size])
+        }
+        Tool(if (detailed) "Fewer controls" else "More controls") { detailed = !detailed }
         Tool("Save preset", a.presets.size < 64) { saving = true }
-        factory(kind).forEach { (name,value) -> Tool(name) { applyPatch(value) } }
+    }
+    if (choosing) {
+        var query by rememberSaveable { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { choosing=false },title = { Text("Choose preset") },
+            text = {
+                Column {
+                    OutlinedTextField(query,{ query=it },singleLine=true,label={ Text("Search presets") })
+                    val matches = presets.filter { it.first.contains(query.trim(),ignoreCase=true) }
+                    if (matches.isEmpty()) Text("No matching presets")
+                    LazyColumn(Modifier.heightIn(max=320.dp)) {
+                        items(matches) { (name,value) ->
+                            TextButton({ applyPatch(value); choosing=false },Modifier.fillMaxWidth()) {
+                                Text(if (value==patch) "✓ $name" else name)
+                            }
+                        }
+                    }
+                }
+            },confirmButton = { TextButton({ choosing=false }) { Text("Close") } })
     }
     if (saving) Editor("Project preset", { saving = false }) {
         var name by remember { mutableStateOf("") }
@@ -103,13 +136,6 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
         Tool("Save", name.isNotBlank() && name.trim() !in a.presets) {
             library.arrange(a.copy(presets = a.presets + (name.trim() to patch)))
             saving = false
-        }
-    }
-    val saved = a.presets.filterValues { it.kind == kind }
-    if (saved.isNotEmpty()) Tools {
-        saved.forEach { (name,value) ->
-            Tool(name) { applyPatch(value) }
-            Tool("Remove $name") { library.arrange(a.copy(presets = a.presets - name)) }
         }
     }
     key(kind) {
@@ -149,7 +175,13 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
             }
         }
         Control("Velocity",velocity,1..127) { velocity = it }
-        if (patch.zones.isNotEmpty()) {
+        val saved = a.presets.filterValues { it.kind == kind }
+        if (detailed && saved.isNotEmpty()) Tools {
+            saved.keys.forEach { name ->
+                Tool("Remove $name") { library.arrange(a.copy(presets = a.presets - name)) }
+            }
+        }
+        if (detailed && patch.zones.isNotEmpty()) {
             val index = zoneIndex.coerceIn(patch.zones.indices)
             ZoneEditor(library,project,patch,index,{zoneIndex = it},::applyPatch)
         }
@@ -164,7 +196,8 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
         } + listOf(ATTACK,DECAY,SUSTAIN,RELEASE,FILTER,CUTOFF,RESONANCE) +
             (if (!pads && kind != ATLAS) listOf(GLIDE,RATE,DEPTH) else emptyList()) +
             (if (kind != CITRON) listOf(POLY) else emptyList()) + CHANNEL
-        params.forEach { param ->
+        val visible = if (detailed) params else listOf(ATTACK,RELEASE,CUTOFF)
+        visible.forEach { param ->
             val names = when (param) {
                 WAVE1,WAVE2,WAVE3 -> listOf("Sine","Triangle","Saw","Square","Noise")
                 FILTER -> listOf("Low pass","High pass","Band pass")
@@ -172,7 +205,7 @@ internal fun InstrumentEditor(library: Library, row: Int, open: Boolean, cursor:
                 SYNC,ROTATE -> listOf("Off","On")
                 else -> null
             }
-            if (names == null) Control(if(kind==LUMEN && param==BLEND) "Modulation depth" else if(kind==LUMEN && param==DRIVE) "Modulation decay rate" else param.label,patch[param],param.range) { applyPatch(patch.set(param,it)) }
+            if (names == null) Control(if (!detailed) when(param) { ATTACK -> "Fade in (ms)"; RELEASE -> "Release (ms)"; else -> "Filter cutoff" } else if(kind==LUMEN && param==BLEND) "Modulation depth" else if(kind==LUMEN && param==DRIVE) "Modulation decay rate" else param.label,patch[param],param.range) { applyPatch(patch.set(param,it)) }
             else Tools {
                 Text(param.label)
                 names.forEachIndexed { i,name ->

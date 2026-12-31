@@ -234,58 +234,60 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(revision, project.id) { rememberScrollState() })
                     .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    key(revision) {
-                        when (page) {
-                            Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects)
-                            Workspace.Create -> key(project.id) {
-                                Tools {
-                                    Button({perform()},enabled=!open) { Text("Perform") }
-                                    Tool("Instruments",!open) { navigate(Workspace.Arrange,"Instrument") }
-                                    Tool("Samples",!open) { projects("Wave") }
-                                }
-                                ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }
-                            }
-                            Workspace.Projects -> Projects(library,stop,if(open) frame/rate else 0L,entry)
-                            Workspace.Arrange -> key(project.id) { Playlist(library,beat,open,entry,lane) }
-                            Workspace.Record -> Unit
-                            Workspace.Mix -> {
-                                var showFx by rememberSaveable { mutableStateOf(entry=="Effects") }
-                                var console by rememberSaveable { mutableStateOf(false) }
-                                var automation by rememberSaveable { mutableStateOf(entry=="Automation") }
-                                var mastering by rememberSaveable { mutableStateOf(false) }
-                                if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
-                                if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
-                                if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
-                                Tools {
-                                    Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                                    Tool("Effects") { showFx = true }
-                                    Tool("Channels") { console=true }
-                                    Tool("Automation") { automation=true }
-                                    Tool("Mastering") { mastering=true }
-                                }
-                                Block {
-                                    Label("METRONOME   /   STEREO")
-                                    Text("$volume%", fontSize = 36.sp)
-                                    Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
-                                    Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
-                                }
-                                RackMixer(library)
-                                }
-                            }
-                            Workspace.Settings -> {
-                                var plugins by rememberSaveable { mutableStateOf(false) }
-                                if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
-                                    Tools { Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold); Appearance() }
-                                    Block {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Advanced mode", Modifier.weight(1f))
-                                            Switch(advanced, { advanced = it })
-                                        }
-                                        Text("Show native timing and audio output details across the studio.", color = Mist)
+                    CompositionLocalProvider(LocalAdvanced provides advanced) {
+                        key(revision) {
+                            when (page) {
+                                Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects)
+                                Workspace.Create -> key(project.id) {
+                                    Tools {
+                                        Button({perform()},enabled=!open) { Text("Perform") }
+                                        Tool("Instruments",!open) { navigate(Workspace.Arrange,"Instrument") }
+                                        Tool("Samples",!open) { projects("Wave") }
                                     }
-                                    Text(stringResource(R.string.tagline), color = Mint)
-                                    Tool("Plugin manager") { plugins=true }
-                                    PlaybackSettings(library,rate)
+                                    ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }
+                                }
+                                Workspace.Projects -> Projects(library,stop,if(open) frame/rate else 0L,entry)
+                                Workspace.Arrange -> key(project.id) { Playlist(library,beat,open,entry,lane) }
+                                Workspace.Record -> Unit
+                                Workspace.Mix -> {
+                                    var showFx by rememberSaveable { mutableStateOf(entry=="Effects") }
+                                    var console by rememberSaveable { mutableStateOf(false) }
+                                    var automation by rememberSaveable { mutableStateOf(entry=="Automation") }
+                                    var mastering by rememberSaveable { mutableStateOf(false) }
+                                    if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
+                                    if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
+                                    if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
+                                    Tools {
+                                        Text("Mixer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                        Tool("Effects") { showFx = true }
+                                        Tool("Channels") { console=true }
+                                        Tool("Automation") { automation=true }
+                                        Tool("Mastering") { mastering=true }
+                                    }
+                                    Block {
+                                        Label("METRONOME   /   STEREO")
+                                        Text("$volume%", fontSize = 36.sp)
+                                        Slider(volume.toFloat(), { library.edit(project.copy(volume = it.roundToInt())) }, valueRange = 0f..100f)
+                                        Button({ library.edit(project.copy(mute = !mute)) }) { Text(if (mute) "Unmute" else "Mute") }
+                                    }
+                                    RackMixer(library)
+                                    }
+                                }
+                                Workspace.Settings -> {
+                                    var plugins by rememberSaveable { mutableStateOf(false) }
+                                    if(plugins) key(project.id) { PluginPanel(library,open) { plugins=false } } else {
+                                        Tools { Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold); Appearance() }
+                                        Block {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text("Advanced mode", Modifier.weight(1f))
+                                                Switch(advanced, { advanced = it })
+                                            }
+                                            Text("Show native timing and audio output details across the studio.", color = Mist)
+                                        }
+                                        Text(stringResource(R.string.tagline), color = Mint)
+                                        Tool("Plugin manager") { plugins=true }
+                                        PlaybackSettings(library,rate)
+                                    }
                                 }
                             }
                         }
@@ -438,3 +440,5 @@ private fun PlaybackSettings(library:Library,rate:Int) {
         } else Text("Press Play and reopen this panel for live measurements. Recording uses separate settings.",color=Mist)
     }
 }
+
+internal val LocalAdvanced = compositionLocalOf { false }

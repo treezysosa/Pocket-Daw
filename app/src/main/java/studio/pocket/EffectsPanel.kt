@@ -72,11 +72,14 @@ internal fun EffectsPanel(library: Library, open: Boolean, channel: Int? = null,
         selected=to
     }
     key(index,slot.id) {
+        val advanced = LocalAdvanced.current
+        var detailed by rememberSaveable(advanced) { mutableStateOf(advanced) }
         Block {
             Tools {
                 Text(slot.type.name,fontSize = 20.sp,fontWeight = FontWeight.Bold)
                 Tool(if (slot.enabled) "Bypass" else "Enable") { update(slot.copy(enabled = !slot.enabled)) }
                 Tool("Reset") { update(Insert.default(slot.id)) }
+                Tool(if (detailed) "Fewer controls" else "More controls") { detailed = !detailed }
             }
             when(slot.id) {
                 10 -> Text("Sidechain source · "+song.channelName(strip?.key ?: RACK_BUS))
@@ -95,18 +98,21 @@ internal fun EffectsPanel(library: Library, open: Boolean, channel: Int? = null,
             if (saved.isNotEmpty()) Tools {
                 saved.forEach { (name,value) ->
                     Tool(name) { update(value) }
-                    Tool("Delete $name") { store(fx.copy(presets = fx.presets-name)) }
+                    if (detailed) Tool("Delete $name") { store(fx.copy(presets = fx.presets-name)) }
                 }
             }
             Knob(slot.type.first,slot.amount) { update(slot.copy(amount=it)) }
-            Knob(slot.type.second,slot.tone) { update(slot.copy(tone=it)) }
             Knob("Wet %",slot.wet) { update(slot.copy(wet=it)) }
-            Tool(if (slot.beats==0) "Automate first control" else "Disable ramp") {
-                update(slot.copy(beats=if (slot.beats==0) 8 else 0, target=if (slot.target==slot.amount) (slot.amount+50)%101 else slot.target))
-            }
-            if (slot.beats>0) {
-                Knob("Target",slot.target) { update(slot.copy(target=it)) }
-                Knob("Beats from song start",slot.beats,1..128) { update(slot.copy(beats=it)) }
+            if (!detailed && slot.beats>0) Text("Automation active · ${slot.beats} beats")
+            if (detailed) {
+                Knob(slot.type.second,slot.tone) { update(slot.copy(tone=it)) }
+                Tool(if (slot.beats==0) "Automate first control" else "Disable ramp") {
+                    update(slot.copy(beats=if (slot.beats==0) 8 else 0, target=if (slot.target==slot.amount) (slot.amount+50)%101 else slot.target))
+                }
+                if (slot.beats>0) {
+                    Knob("Target",slot.target) { update(slot.copy(target=it)) }
+                    Knob("Beats from song start",slot.beats,1..128) { update(slot.copy(beats=it)) }
+                }
             }
         }
         if (!open) Tools {
