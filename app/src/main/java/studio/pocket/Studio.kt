@@ -97,10 +97,12 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
         revision++
     }
     fun projects(action:String) = navigate(Workspace.Projects,action)
-    fun perform() {
+    fun perform(drums:Boolean=false) {
         adding=false
         if(open) stop()
-        library.performance=Performance(library)
+        library.performance=Performance(library).apply {
+            if(drums) { pads=true; sound="Volt banks" }
+        }
     }
     BackHandler(page!=Workspace.Home) { navigate(Workspace.Home) }
     val wave=rememberLauncherForActivityResult(OpenDocument()) { uri ->
@@ -243,6 +245,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                         Button({perform()},enabled=!open) { Text("Perform") }
                                         Tool("Instruments",!open) { navigate(Workspace.Arrange,"Instrument") }
                                         Tool("Record take") { navigate(Workspace.Record) }
+                                        Tool("Play pads",!open) { perform(true) }
                                         Tool("Samples",!open) { projects("Wave") }
                                     }
                                     ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }

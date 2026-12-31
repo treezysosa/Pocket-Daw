@@ -77,13 +77,20 @@ fun PerformPanel(library:Library,p:Performance,outputRate:Int,start:()->Unit,sto
         }
         Tools {
             Tool(if(pads) "Keyboard" else "Drum pads",idle) {
+                bank=0
                 pads=!pads
                 sound=if(pads) "Volt banks" else "Copper lead"
                 style="Together"
             }
-            if(idle) Choice(sound,sounds.keys) { sound=it } else Text(sound,color=Mint)
+            if(pads && idle) Tool("Next kit") {
+                bank=0
+                sound=kits[(kits.indexOf(sound)+1)%kits.size]
+            }
+            if(idle) Choice(sound,sounds.keys) { bank=0; sound=it } else Text(sound,color=Mint)
             if(pads) {
-                Tool("Bank ${bank+1}",count<64) { panic(); bank=(bank+1)%(64/count) }
+                val banks=if(patch.kind==Instrument.VOLT)
+                    ((patch.zones.maxOf { it.high }-36)/count+1).coerceIn(1,64/count) else 64/count
+                Tool("Bank ${bank+1}",banks>1) { panic(); bank=(bank+1)%banks }
                 Tool(if(count==8) "2 × 4" else if(count==16) "4 × 4" else "8 × 8") {
                     panic(); bank=0; count=when(count) { 8->16; 16->64; else->8 }
                 }
@@ -95,12 +102,28 @@ fun PerformPanel(library:Library,p:Performance,outputRate:Int,start:()->Unit,sto
                 Tool(if(sustain) "Sustain on" else "Sustain off") { pedal(!sustain) }
             }
         }
+        if(pads) Tools {
+            Tool(if(touchVelocity) "Touch velocity" else "Fixed velocity") { touchVelocity=!touchVelocity }
+            if(snap) Tool("Take swing ${padSwing}%",!writing) { padSwing=(padSwing+10)%60 }
+            if(touchVelocity) Text("Top hits harder",color=Mint)
+        }
         SurfaceKeys(p,size,count,bank,active)
         Tools {
-            val styles=if(pads) listOf("Together","Repeat") else listOf("Together","Strum","Arp")
-            Choice(if(style=="Together" && pads) "Hit" else style,styles) { panic(); style=it }
-            Tool("1/${PPQ*4/interval}",!writing) { interval=when(interval) { STEP->120;120->480;else->STEP } }
-            if(!pads) {
+            if(pads) {
+                Tool(if(style=="Repeat") "Roll on" else "Roll off") {
+                    panic()
+                    style=if(style=="Repeat") "Together" else "Repeat"
+                }
+                listOf(8,16,32,64).forEach { division ->
+                    val ticks=PPQ*4/division
+                    Tool(if(interval==ticks) "✓ 1/$division" else "1/$division",!writing) {
+                        panic()
+                        interval=ticks
+                    }
+                }
+            } else {
+                Choice(style,listOf("Together","Strum","Arp")) { panic(); style=it }
+                Tool("1/${PPQ*4/interval}",!writing) { interval=when(interval) { STEP->120;120->480;else->STEP } }
                 Choice(shape,shapes.keys) { shape=it; inversion=0 }
                 Choice(pitchNames[root],pitchNames) { root=pitchNames.indexOf(it) }
                 Choice(scale,scales.keys) { scale=it }
@@ -118,6 +141,7 @@ fun PerformPanel(library:Library,p:Performance,outputRate:Int,start:()->Unit,sto
             Text("Mod")
             Slider(mod.toFloat(),{expression(bend,it.toInt())},Modifier.width(140.dp),valueRange=0f..127f)
         }
+        if(pads) Text("Hold a pad with Roll on to repeat. The selected rate also sets the recording grid. Swing applies when saving quantized takes.")
         Text("MIDI  ·  ${ports.label}",color=Mint)
         Tools {
             ports.devices.forEach { device -> device.ports.forEach { port ->
@@ -142,10 +166,23 @@ private fun SurfaceKeys(p:Performance,whites:Int,count:Int,bank:Int,active:Boole
     val white=List(whites) { base+it/7*12+listOf(0,2,4,5,7,9,11)[it%7] }
     val blacks=(1 until whites).filter { white[it]-white[it-1]==2 }
     val label=if(pads) "Performance pads" else "Performance keys"
+    val names=remember(sound,pads) {
+        if(!pads || patch.kind!=Instrument.VOLT) emptyMap() else {
+            val kit=patch
+            (36..99).associateWith { k ->
+                val zone=kit.zones.firstOrNull { k in it.low..it.high }
+                when {
+                    zone==null -> "—"
+                    zone.sample.isNotEmpty() -> sampleNames[zone.sample] ?: "Missing"
+                    else -> Voice.entries[(k-36)%8].label
+                }
+            }
+        }
+    }
     val paint=remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign=Paint.Align.CENTER } }
     Canvas(Modifier.fillMaxWidth().height(if(pads) (rows*62).dp else 212.dp)
         .semantics { contentDescription=label }
-        .pointerInput(active,white,pads,count,bank) {
+        .pointerInput(active,white,pads,count,bank,sound) {
             if(!active) return@pointerInput
             val down=mutableMapOf<Long,Int>()
             try {
@@ -164,7 +201,11 @@ private fun SurfaceKeys(p:Performance,whites:Int,count:Int,bank:Int,active:Boole
                             }
                             if(key!=down[id]) {
                                 lift(id); down.remove(id)
-                                if(key!=null) { press(id,key); down[id]=key }
+                                if(key!=null && names[key]!="—") {
+                                    val v=if(pads && touchVelocity) padVelocity(velocity,(y*rows)%1f) else velocity
+                                    press(id,key,v)
+                                    down[id]=key
+                                }
                             }
                             change.consume()
                         }
@@ -177,6 +218,7 @@ private fun SurfaceKeys(p:Performance,whites:Int,count:Int,bank:Int,active:Boole
             val lit=k in playing
             val color=when {
                 lit -> Mint
+                names[k]=="—" -> Panel
                 pads -> listOf(0xFF385571,0xFF554978,0xFF23615D,0xFF704453).let { Color(it[(k-36)/columns%4]) }
                 dark -> Color(0xFF222633)
                 else -> Color(0xFFE8EAF3)
@@ -186,7 +228,13 @@ private fun SurfaceKeys(p:Performance,whites:Int,count:Int,bank:Int,active:Boole
                 drawCircle(if(k%12==root) Color(0xFFFF985B) else Color(0xFF36B997),5.dp.toPx(),Offset(x+w/2,y+h-38.dp.toPx()))
             paint.color=if((dark || pads) && !lit) android.graphics.Color.WHITE else android.graphics.Color.BLACK
             paint.textSize=minOf(14.sp.toPx(),w*.32f)
-            drawContext.canvas.nativeCanvas.drawText(pitchLabel(k),x+w/2,y+h*(if(pads) .58f else .94f),paint)
+            val title=names[k]
+            if(title!=null) {
+                val fit=paint.breakText(title,true,w*.89f,null)
+                drawContext.canvas.nativeCanvas.drawText(title.take(fit),x+w/2,y+h*.44f,paint)
+                paint.textSize=minOf(11.sp.toPx(),w*.25f)
+            }
+            drawContext.canvas.nativeCanvas.drawText(pitchLabel(k),x+w/2,y+h*(if(title!=null) .78f else if(pads) .58f else .94f),paint)
         }
         if(pads) {
             val w=size.width/columns

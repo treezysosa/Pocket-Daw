@@ -107,6 +107,8 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
         Tool("${pattern.size} steps") { dialog = "Length" }
         Tool("Chain · ${rack.chain.size}") { dialog = "Chain" }
         Tool("Swing ${pattern.swing}%") { dialog = "Swing" }
+        Tool("Variation",rack.patterns.size<16 && rack.chain.size<32) { create(pattern.variation()) }
+        Tool("Hat roll",step<pattern.size) { dialog="Hat roll" }
         Tool("To piano roll", !open) { dialog = "Convert" }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +215,7 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
         Tool(voice.label + " settings") { dialog = "Channel" }
         Tool("To piano roll", !open) { dialog = "Convert" }
     }
-    Text("Tap a step to toggle it. Hold to edit the hit. Tap a channel name for routing, mute and solo.",
+    Text("Variation appends a fill. Hold a step to edit the hit. Tap a channel name for routing, mute and solo.",
         color = mutedText, fontSize = 13.sp)
     when (dialog) {
         "Step" -> HitEditor(voice, step, pattern.lanes[lane][step] ?: Strike(), close) {
@@ -239,8 +241,33 @@ internal fun ChannelRack(library: Library, beat: Double, open: Boolean, playlist
             Button({ change(pattern.copy(size = custom.toInt())); step = 0; offset = 0; close() },
                 enabled = (custom.toIntOrNull() ?: 0) in 1..128) { Text("Set length") }
         }
+        "Hat roll" -> Editor("Hat roll",close) {
+            Text("Starts on step ${step+1}. Stops at the pattern end.")
+            var length by remember { mutableIntStateOf(1) }
+            Tools {
+                listOf(1,2,4,8).forEach { n ->
+                    Tool(if(length==n) "✓ $n" else "$n",n<=pattern.size-step) { length=n }
+                }
+            }
+            Text("Hits per step · ${length} steps")
+            Tools {
+                listOf(1,2,3,4,8).forEach { rate ->
+                    Tool("×$rate") {
+                        change(pattern.hatRoll(step,rate,length))
+                        lane=Voice.HAT.ordinal
+                        close()
+                    }
+                }
+            }
+        }
         "Swing" -> Editor("Pattern swing", close) {
             var swing by remember { mutableIntStateOf(pattern.swing) }
+            Tools {
+                listOf(0,15,30,50).forEach { value ->
+                    Tool(if(swing==value) "✓ $value%" else "$value%") { swing=value }
+                }
+            }
+            Text("Delays alternate sixteenths by ${STEP*swing/100} ticks.")
             RackSlider("Offbeat delay", swing, 0..50, "%") { swing = it }
             Button({ change(pattern.copy(swing = swing)); close() }) { Text("Apply") }
         }

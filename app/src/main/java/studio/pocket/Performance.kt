@@ -10,7 +10,12 @@ class Performance(private val library:Library) {
         val key=36+i
         kit.zones[i%16].copy(root=key,low=key,high=key,tune=i/16*3)
     })) + Instrument.entries.flatMap { factory(it).toList() }.toMap() +
+        library.current.arrangement.presets.filterValues { it.kind==Instrument.VOLT }.mapKeys { "Saved · ${it.key}" } +
         library.current.arrangement.tracks.mapIndexedNotNull { i,t -> t.patch?.let { "${i+1} · ${t.name}" to it } }.toMap()
+    val kits = sounds.filter { (name,patch) -> patch.kind==Instrument.VOLT && name!="Circuit" }.keys.toList()
+    val sampleNames = library.current.assets.associate { it.hash to it.name.substringAfterLast('/').substringBeforeLast('.') }
+    var touchVelocity by mutableStateOf(false)
+    var padSwing by mutableIntStateOf(0)
     var sound by mutableStateOf("Copper lead")
     val patch get()=sounds.getValue(sound).set(Param.ARP,0)
     var sources=emptyMap<String,Int>()
@@ -141,7 +146,7 @@ class Performance(private val library:Library) {
         writing=false
         if(take.isEmpty()) { status="No notes recorded"; return }
         val song=library.current.arrangement
-        val track=performanceTrack(take,patch.set(Param.CHANNEL,0),song.tracks.size%8,if(snap) interval else 0)
+        val track=performanceTrack(take,patch.set(Param.CHANNEL,0),song.tracks.size%8,if(snap) interval else 0,if(pads) padSwing else 0)
         library.arrange(song.copy(tracks=song.tracks+track))
         status=if(take.size==1) "Saved 1 note to Playlist" else "Saved ${take.size} notes to Playlist"
     }

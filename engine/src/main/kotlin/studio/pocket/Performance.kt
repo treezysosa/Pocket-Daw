@@ -33,8 +33,8 @@ fun Patch.livePackets(note:Note, occurrence:Int, previous:Int, sources:Map<Strin
             .packet(Track("Live",0,gain=80),this,sources[zone.sample] ?: -1)
     }
 
-fun performanceTrack(notes:List<Note>, patch:Patch, color:Int, grid:Int):Track {
-    val events=notes.map { if(grid>0) it.quantize(grid) else it }.sortedBy { it.tick }
+fun performanceTrack(notes:List<Note>, patch:Patch, color:Int, grid:Int, swing:Int=0):Track {
+    val events=notes.map { it.groove(grid,swing) }.sortedBy { it.tick }
     val length=(events.maxOf { it.end }+STEP-1)/STEP
     return Track("${patch.kind.title} take",color,listOf(Clip(0,length,steps=0,gain=100,notes=events)),
         gain=80,patch=patch)
