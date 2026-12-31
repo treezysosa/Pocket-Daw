@@ -42,6 +42,7 @@
 | 38 | Automation | Native suite and 84 JVM tests passed. Physical touch timing pending. |
 | 39 | Loudness matching | Native tests and 87 JVM tests passed. Independent meter checks pending. |
 | 40 | Home and playback | Native suite and 89 JVM tests passed. Hardware profiling pending. |
+| 41 | Stability and release audit | 92 JVM tests and native suite passed. Production and physical device checks pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.
@@ -250,3 +251,7 @@ Tests cover matched gain at 44.1 and 48 kHz, competing loudness and peak constra
 ## Phase 40 navigation checks
 
 JVM tests cover pinning, swapping, restoring saved order and recovering from unknown or duplicate entries. Android automation pins Keyboard, opens it, restores the defaults and checks that Advanced mode persists on restart.
+
+## Phase 41 recovery checks
+
+Tests simulate a truncated backup, missing index, altered media of the same length, rejected replacement and incomplete portable archive. The emulator workflow runs Verify media after recording and the package audit checks WAV contents, permissions and release version.

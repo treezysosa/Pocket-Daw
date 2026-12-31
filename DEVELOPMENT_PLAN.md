@@ -162,3 +162,7 @@ Share session loudness targets between master analysis and two-pass audio export
 ## Phase 40 navigation and playback UI
 
 Provide four configurable Home actions with safe defaults and device-local mode persistence. Update the transport by whole beats, step indicators by sixteenths and songwriter timestamps by seconds. Preserve continuous playhead updates in timeline editors. Test swapping, settings recovery, direct launch, reset and restart.
+
+## Phase 41 stability and release preparation
+
+Audit recovery, media integrity and archive import. Validate local backup repair, relinking and late archive errors. Check Android package identity, factory WAVs, permissions, ABI alignment, licenses, native safety and emulator workflows. Keep production signing and physical hardware checks open.

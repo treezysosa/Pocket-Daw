@@ -202,3 +202,7 @@ Mastering estimates use the analyzed playback, which may differ from export rang
 ## Phase 40 Home and playback
 
 Shortcuts and interface mode stay on the device and are not included in portable projects. Advanced diagnostics still request frequent frame updates. Physical-device frame time, battery and CPU changes have not been measured.
+
+## Phase 41 release audit
+
+Media verification reads each attachment in the background and may add time when opening projects. Staged imports require enough space for all incoming media. Interrupted writes can leave temporary files or unreferenced media. A metadata backup cannot reconstruct lost audio. External document providers control final writes. This internal build has no production signature or physical device certification.

@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha20 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha21 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -369,3 +369,9 @@ On Home, tap **Customize**. Choose one of four slots and tap a tool. Picking a t
 Pin Keyboard, Drum pads, Sample editor, Instruments, Channels, Effects, Automation or Mastering to open them directly. The instrument shortcut opens the first track. Opening a performance instrument, sample editor or export stops playback. The main tabs and project library remain available independently of these shortcuts.
 
 Simple and Advanced mode now persist across launches. On narrow screens use **Settings → Advanced mode**.
+
+## Phase 41 project safety
+
+Open **Projects → Verify media** to check every attached file against the original fingerprint. The button appears when a project contains media. The app also checks files when opening a project and when its list of attachments changes. If a check fails, scroll to **Project media → Relink** and choose the original file. A different recording with the same filename cannot replace it. Verify again before exporting a portable backup.
+
+A normal save repairs a missing or damaged previous index when the current index is valid. The local backup shares the same media files. Keep separate portable backups outside the app before uninstalling or changing signing keys.

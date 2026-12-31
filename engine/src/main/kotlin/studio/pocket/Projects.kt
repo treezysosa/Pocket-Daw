@@ -121,9 +121,21 @@ class ProjectStore(private val root: File) {
     fun save(items: List<Project>) {
         val data = encode(items)
         if (index.exists() && !recovered) {
+            require(index.length() <= MAX_METADATA) { "Project index is too large" }
             val old = index.readBytes()
             decode(old)
             if (!old.contentEquals(data)) replace(previous, old)
+            else {
+                // An unchanged save must not rotate a good recovery snapshot away.
+                try {
+                    read(previous)
+                } catch (e: FutureVersion) {
+                    throw e
+                } catch (_: Exception) {
+                    replace(previous, old)
+                }
+                return
+            }
         } else if (!previous.exists()) replace(previous, data)
         replace(index, data)
         recovered = false
@@ -138,7 +150,18 @@ class ProjectStore(private val root: File) {
 
     fun available(asset: Asset) = File(media, asset.hash).isFile
 
-    private fun transfer(input: InputStream, output: OutputStream, limit: Long): Pair<String, Long> {
+    // Stream from disk on the project worker. Never materialize a second WAV.
+    fun damagedMedia(project: Project): Set<Asset> = project.assets.filterNotTo(linkedSetOf()) { asset ->
+        try {
+            mediaFile(asset).inputStream().use { transfer(it, null, MAX_MEDIA).first == asset.hash }
+        } catch (_: IOException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    private fun transfer(input: InputStream, output: OutputStream?, limit: Long): Pair<String, Long> {
         val digest = MessageDigest.getInstance("SHA-256")
         var size = 0L
         val buffer = ByteArray(32768)
@@ -148,7 +171,7 @@ class ProjectStore(private val root: File) {
             size += n
             require(size <= limit) { "Media exceeds 64 MiB per project" }
             digest.update(buffer, 0, n)
-            output.write(buffer, 0, n)
+            output?.write(buffer, 0, n)
         }
         require(size > 0) { "Empty file" }
         return digest.digest().joinToString("") { "%02x".format(it) } to size
@@ -191,11 +214,24 @@ class ProjectStore(private val root: File) {
             transfer(zip, bytes, MAX_METADATA.toLong())
             val source = decode(bytes.toByteArray()).single()
             var result = source.duplicate(source.name).copy(assets = emptyList())
-            for (asset in source.assets) {
-                require(zip.nextEntry?.name == asset.hash) { "Missing project media" }
-                result = attach(result, asset.name, zip, asset)
+            // Do not publish any of the incoming media until every entry validates.
+            if (source.assets.isEmpty()) {
+                require(zip.nextEntry == null)
+                return result
             }
-            require(zip.nextEntry == null)
+            val staging = Files.createTempDirectory(root.toPath(),"import-").toFile()
+            try {
+                val scratch = ProjectStore(staging)
+                for (asset in source.assets) {
+                    require(zip.nextEntry?.name == asset.hash) { "Missing project media" }
+                    result = scratch.attach(result, asset.name, zip, asset)
+                }
+                require(zip.nextEntry == null)
+                for (asset in result.assets) {
+                    Files.move(scratch.mediaFile(asset).toPath(), mediaFile(asset).toPath(),
+                        ATOMIC_MOVE, REPLACE_EXISTING)
+                }
+            } finally { staging.deleteRecursively() }
             return result
         }
     }

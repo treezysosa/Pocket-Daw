@@ -461,6 +461,11 @@ try:
         tap("‹ Playlist")
         tap("Undo arrangement")
     tap("Project library")
+    if any(adb("shell", "getprop", key).strip() == b"1" for key in ("ro.kernel.qemu", "ro.boot.qemu")):
+        tap("Verify media")
+        find("OK")
+        assert b"Verified " in adb("exec-out", "cat", "/sdcard/window.xml")
+        tap("OK")
     tap("Sample editor")
     tap("Factory crash")
     find("Waveform")

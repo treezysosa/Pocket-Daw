@@ -175,3 +175,9 @@
 - [x] Configurable Home shortcuts with duplicate prevention, swapping and restore defaults.
 - [x] Limit transport updates to display precision and skip frame queries outside diagnostics and projects.
 - [ ] Measure performance and battery changes on physical devices.
+
+## Phase 41
+
+- [x] Detect missing and altered project media and verify original-file relinking.
+- [x] Preserve good backup history, repair missing or damaged backups and reject incomplete archives before publishing media.
+- [ ] Verify physical device matrix, publisher signing and production upgrades.

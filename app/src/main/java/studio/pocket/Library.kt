@@ -227,6 +227,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         pending?.cancel()
         val before = items
         val unsaved = dirty
+        val knownMissing = missing
         viewModelScope.launch {
             try {
                 val (next, lost) = withContext(Dispatchers.IO) {
@@ -237,7 +238,11 @@ class Library(app: Application) : AndroidViewModel(app) {
                         if (before.isNotEmpty()) store.save(result)
                         recording?.folder?.deleteRecursively()
                         recoveredFolder?.deleteRecursively()
-                        result to result.first().assets.filterNot(store::available).toSet()
+                        val active=result.first()
+                        val changed=before.firstOrNull()?.let { it.id!=active.id || it.assets!=active.assets } ?: true
+                        val lost=if(changed || knownMissing.isNotEmpty()) store.damagedMedia(active)
+                            else active.assets.filterNot(store::available).toSet()
+                        result to lost
                     }
                 }
                 if (before.firstOrNull()?.id != next.first().id ||
@@ -251,6 +256,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                 missing = lost
                 dirty = false
                 message = if (recovered) "Recovered the previous backup. Review it and tap Save." else success
+                if(lost.isNotEmpty()) message=(message+" Relink ${lost.size} missing or damaged files in Projects.").trim()
                 recording?.warning?.takeIf { it.isNotBlank() }?.let { message+=" $it" }
                 recovered = false
             } catch (e: CancellationException) {
@@ -262,6 +268,15 @@ class Library(app: Application) : AndroidViewModel(app) {
                 recording=null
                 busy = false
             }
+        }
+    }
+
+    fun verifyMedia() {
+        val project=current
+        background({ store.damagedMedia(project) }) { damaged ->
+            missing=damaged
+            message=if(damaged.isEmpty()) "Verified ${project.assets.size} media files."
+                else "${damaged.size} missing or damaged. Relink the original files in Project media."
         }
     }
 

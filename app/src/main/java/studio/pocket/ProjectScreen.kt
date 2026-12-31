@@ -55,7 +55,11 @@ internal fun Projects(library: Library, stop: () -> Unit, seconds: Long, initial
         Tool("Export") { stop(); action="Export" }
         Tool("Sample editor") { stop(); action="Wave" }
     }
-    Tools { Tool("Songwriter") { action="Write" }; Tool("Templates") { action="Templates" } }
+    Tools {
+        Tool("Songwriter") { action="Write" }
+        Tool("Templates") { action="Templates" }
+        if(p.assets.isNotEmpty()) Tool("Verify media",!library.busy) { library.verifyMedia() }
+    }
     if(action=="Wave") Editor("Choose a WAV",{action=""}) {
         Tool("Factory crash") { action=""; library.openWave(null) }
         p.assets.forEach { asset -> Tool(asset.name,asset !in library.missing) { action=""; library.openWave(asset) } }
@@ -97,7 +101,7 @@ internal fun Projects(library: Library, stop: () -> Unit, seconds: Long, initial
         p.assets.forEach { file ->
             val missing = file in library.missing
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (missing) "Missing · ${file.name}" else file.name, Modifier.weight(1f))
+                Text(if (missing) "Missing or damaged · ${file.name}" else file.name, Modifier.weight(1f))
                 if (missing) TextButton({
                     relink = file.hash
                     audio.launch(arrayOf("*/*"))

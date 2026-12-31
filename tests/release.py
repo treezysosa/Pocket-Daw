@@ -57,3 +57,25 @@ for item in ("package: name='studio.pocket.daw'", "sdkVersion:'29'", "targetSdkV
     assert item in metadata, item
 assert "application-debuggable" not in metadata
 print(metadata.splitlines()[0])
+
+# Both distribution packages must contain the complete, unchanged factory kit.
+import re
+factory = Path("app/src/main/assets/drums")
+expected = {f"{n}.wav" for n in range(250)}
+assert {path.name for path in factory.glob("*.wav")} == expected
+for package, prefix in ((apk, ""), (bundle, "base/")):
+    with zipfile.ZipFile(package) as archive:
+        for filename in expected:
+            assert archive.read(prefix + "assets/drums/" + filename) == (factory / filename).read_bytes(), filename
+
+config = Path("app/build.gradle.kts").read_text()
+code = re.search(r'versionCode\s*=\s*(\d+)', config)[1]
+version = re.search(r'versionName\s*=\s*"([^"]+)"', config)[1]
+assert f"versionCode='{code}'" in metadata and f"versionName='{version}'" in metadata
+permissions = set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'", metadata))
+assert {"android.permission.INTERNET", "android.permission.RECORD_AUDIO"} <= permissions
+assert not permissions & {
+    "android.permission.MANAGE_EXTERNAL_STORAGE", "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_AUDIO",
+}, permissions
+print("Factory WAVs, version and Android storage permission checks passed.")
