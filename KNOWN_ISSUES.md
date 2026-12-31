@@ -198,3 +198,7 @@ Recording interpolation affects saved playback between sampled fader positions. 
 ## Phase 39 loudness matching
 
 Mastering estimates use the analyzed playback, which may differ from export range, sample rate or tail. The ceiling applies to the estimated 4× true peak before encoding. Quantization, resampling and lossy codecs can alter peaks. Gating and gain limits can change achieved LUFS. Check final files with an independent meter for delivery requirements. No external conformance certification is claimed.
+
+## Phase 40 Home and playback
+
+Shortcuts and interface mode stay on the device and are not included in portable projects. Advanced diagnostics still request frequent frame updates. Physical-device frame time, battery and CPU changes have not been measured.

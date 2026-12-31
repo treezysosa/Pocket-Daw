@@ -37,7 +37,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     var revision by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var timing by rememberSaveable { mutableStateOf(false) }
-    var advanced by rememberSaveable { mutableStateOf(false) }
+    val advanced=library.advancedMode
     val project = library.current
     library.performance?.let { PerformPanel(library,it,rate,{toggle(project.bpm)},stop); return }
     library.waveEditor?.let { session ->
@@ -57,6 +57,8 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     val open = rate > 0
     val level = if (mute) 0 else volume
     LaunchedEffect(level, beats) { NativeEngine.configure(beats, level) }
+    val diagnostics=advanced && (page==Workspace.Home || page==Workspace.Mix || page==Workspace.Settings)
+    val needFrame by rememberUpdatedState(diagnostics || page==Workspace.Projects)
     LaunchedEffect(rate) {
         while (rate > 0 && streamOpen()) {
             if(NativeEngine.info(11)==1) {
@@ -69,13 +71,22 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                 stop()
                 break
             }
-            frame = NativeEngine.position()
+            if(needFrame) frame = NativeEngine.position()
             musicalTick=NativeEngine.songTick()
             delay(40)
         }
     }
-    val beat = if (open) musicalTick.toDouble() / PPQ else 0.0
-    val displayedTempo=project.arrangement.automation.find { it.target==TEMPO_LANE }?.at(musicalTick.coerceAtMost(MAX_TICK.toLong()).toInt(),bpm) ?: bpm
+    // Read the full clock only in editors with a continuous playhead.
+    val beat by remember(rate) { derivedStateOf { musicalTick.toDouble()/PPQ } }
+    val wholeBeat by remember(rate) { derivedStateOf { musicalTick/PPQ } }
+    val rackStep by remember(rate) { derivedStateOf { musicalTick/STEP } }
+    val seconds by remember(rate) { derivedStateOf { if(rate>0) frame/rate else 0L } }
+    val tempoLane=remember(project.arrangement.automation) {
+        project.arrangement.automation.find { it.target==TEMPO_LANE }
+    }
+    val displayedTempo by remember(rate,tempoLane,bpm) {
+        derivedStateOf { tempoLane?.at(musicalTick.coerceAtMost(MAX_TICK.toLong()).toInt(),bpm) ?: bpm }
+    }
     val rack = project.arrangement.rack
     LaunchedEffect(open,project.arrangement) { if (open) project.arrangement.publishMixer() }
     LaunchedEffect(open, project.arrangement.effects) {
@@ -186,7 +197,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     }
                     IconButton({adding=true}) { Icon(Icons.Default.Add,"Quick add",tint=Mint) }
                     IconButton({navigate(Workspace.Settings)}) { Icon(Icons.Default.Settings,"Settings") }
-                    if(!compact) TextButton({ advanced = !advanced }) {
+                    if(!compact) TextButton({ library.chooseAdvanced(!advanced) }) {
                         Text(if (advanced) "Advanced" else "Simple")
                     }
                 }
@@ -195,7 +206,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("BAR  /  BEAT", color = Mist, fontSize = 11.sp, letterSpacing = 1.sp)
-                        Text("%03d · %02d".format(beat.toLong() / beats + 1, beat.toLong() % beats + 1),
+                        Text("%03d · %02d".format(wholeBeat / beats + 1, wholeBeat % beats + 1),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                     TextButton({timing=true},Modifier.semantics { contentDescription="Edit tempo" },
@@ -239,7 +250,21 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     CompositionLocalProvider(LocalAdvanced provides advanced) {
                         key(revision) {
                             when (page) {
-                                Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects)
+                                Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects) { tool ->
+                                    when(tool) {
+                                        HomeTool.NEW -> projects("New project")
+                                        HomeTool.TEMPLATES -> projects("Templates")
+                                        HomeTool.WRITE -> projects("Write")
+                                        HomeTool.EXPORT -> { stop(); projects("Export") }
+                                        HomeTool.SAMPLES -> { stop(); projects("Wave") }
+                                        HomeTool.KEYS,HomeTool.PADS -> perform(tool==HomeTool.PADS)
+                                        HomeTool.INSTRUMENTS -> { if(open) stop(); navigate(Workspace.Arrange,"Instrument") }
+                                        HomeTool.CHANNELS -> navigate(Workspace.Mix,"Channels")
+                                        HomeTool.FX -> navigate(Workspace.Mix,"Effects")
+                                        HomeTool.AUTOMATION -> navigate(Workspace.Mix,"Automation")
+                                        HomeTool.MASTER -> navigate(Workspace.Mix,"Mastering")
+                                    }
+                                }
                                 Workspace.Create -> key(project.id) {
                                     Tools {
                                         Button({perform()},enabled=!open) { Text("Perform") }
@@ -248,16 +273,16 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                         Tool("Play pads",!open) { perform(true) }
                                         Tool("Samples",!open) { projects("Wave") }
                                     }
-                                    ChannelRack(library,beat,open) { navigate(Workspace.Arrange) }
+                                    ChannelRack(library,rackStep/4.0,open) { navigate(Workspace.Arrange) }
                                 }
-                                Workspace.Projects -> Projects(library,stop,if(open) frame/rate else 0L,entry)
+                                Workspace.Projects -> Projects(library,stop,seconds,entry)
                                 Workspace.Arrange -> key(project.id) { Playlist(library,beat,open,entry,lane) }
                                 Workspace.Record -> Unit
                                 Workspace.Mix -> {
                                     var showFx by rememberSaveable { mutableStateOf(entry=="Effects") }
-                                    var console by rememberSaveable { mutableStateOf(false) }
+                                    var console by rememberSaveable { mutableStateOf(entry=="Channels") }
                                     var automation by rememberSaveable { mutableStateOf(entry=="Automation") }
-                                    var mastering by rememberSaveable { mutableStateOf(false) }
+                                    var mastering by rememberSaveable { mutableStateOf(entry=="Mastering") }
                                     if(mastering) key(project.id) { MasterPanel(library,rate) { mastering=false } } else
                                     if(automation) key(project.id) { AutomationPanel(library,open,held,beat) { automation=false } } else
                                     if (console) key(project.id) { ConsolePanel(library,open) { console=false } } else if (showFx) EffectsPanel(library,open) { showFx = false } else {
@@ -293,7 +318,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                                         Block {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text("Advanced mode", Modifier.weight(1f))
-                                                Switch(advanced, { advanced = it })
+                                                Switch(advanced, library::chooseAdvanced)
                                             }
                                             Text("Show native timing and audio output details across the studio.", color = Mist)
                                         }
@@ -305,7 +330,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                             }
                         }
                     }
-                    if (advanced && page in listOf(Workspace.Home,Workspace.Mix,Workspace.Settings)) Diagnostics(rate, beats, bpm, frame)
+                    if (diagnostics) Diagnostics(rate, beats, bpm, frame)
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
                     mainTabs.forEach { tab ->

@@ -87,7 +87,7 @@ private fun SessionPreview(layout:SongLayout) {
 
 @Composable
 internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit,
-                         go:(Workspace)->Unit,projects:(String)->Unit) {
+                         go:(Workspace)->Unit,projects:(String)->Unit,launch:(HomeTool)->Unit) {
     val p=library.current
     val hero=@Composable {
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(lerp(Panel,Mint,.14f),
@@ -114,15 +114,50 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
             }
         }
     }
+    var customize by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if(customize) {
+        var slot by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+        Editor("Home shortcuts",{customize=false},"Done") {
+            Text("Pick a slot, then a tool. Choosing a pinned tool swaps the two slots.")
+            Tools {
+                library.shortcuts.indices.forEach { i ->
+                    Tool(if(i==slot) "✓ ${i+1}" else "${i+1}") { slot=i }
+                }
+            }
+            Text("Slot ${slot+1} · ${library.shortcuts[slot].label}",color=Mint)
+            Tool("Restore defaults") { library.setHomeTools(defaultHomeTools) }
+            HomeTool.entries.chunked(2).forEach { pair ->
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    pair.forEach { tool ->
+                        OutlinedButton({library.setHomeTools(library.shortcuts.pin(slot,tool))},
+                            Modifier.weight(1f).heightIn(min=48.dp),enabled=tool!=library.shortcuts[slot],
+                            contentPadding=PaddingValues(4.dp)) { Text(tool.label) }
+                    }
+                }
+            }
+        }
+    }
     val shortcuts=@Composable {
         Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Shortcut(Modifier.weight(1f),"New project",Icons.Default.Add,Mint) { projects("New project") }
-                Shortcut(Modifier.weight(1f),"Templates",Icons.Default.Star,Lilac) { projects("Templates") }
-            }
-            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Shortcut(Modifier.weight(1f),"Songwriter",Icons.Default.Edit,Lilac) { projects("Write") }
-                Shortcut(Modifier.weight(1f),"Export",Icons.AutoMirrored.Filled.Send,Mint) { stop(); projects("Export") }
+            library.shortcuts.chunked(2).forEach { pair ->
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { tool ->
+                        val icon=when(tool) {
+                            HomeTool.NEW -> Icons.Default.Add
+                            HomeTool.WRITE -> Icons.Default.Edit
+                            HomeTool.EXPORT -> Icons.AutoMirrored.Filled.Send
+                            else -> Icons.Default.Star
+                        }
+                        val tab=when(tool) {
+                            HomeTool.KEYS,HomeTool.PADS,HomeTool.INSTRUMENTS -> Workspace.Create
+                            HomeTool.CHANNELS,HomeTool.MASTER,HomeTool.FX -> Workspace.Mix
+                            HomeTool.SAMPLES,HomeTool.AUTOMATION -> Workspace.Arrange
+                            else -> null
+                        }
+                        Shortcut(Modifier.weight(1f),tool.label,icon,
+                            if(tool==pair.first()) Mint else Lilac,tab) { launch(tool) }
+                    }
+                }
             }
         }
     }
@@ -130,6 +165,7 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
         Text("Studio",fontSize=26.sp,fontWeight=FontWeight.Bold)
         Tool("Projects") { projects("") }
         Guide()
+        Tool("Customize") { customize=true }
     }
     if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
         Box(Modifier.weight(1f)) { hero() }

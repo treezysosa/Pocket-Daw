@@ -169,3 +169,9 @@
 - [x] Session loudness targets, peak-limited gain estimates and optional two-pass audio matching.
 - [x] Check 44.1 and 48 kHz loudness, short transients and gated silence.
 - [ ] Compare decoded output against an independent reference meter and test physical playback.
+
+## Phase 40
+
+- [x] Configurable Home shortcuts with duplicate prevention, swapping and restore defaults.
+- [x] Limit transport updates to display precision and skip frame queries outside diagnostics and projects.
+- [ ] Measure performance and battery changes on physical devices.

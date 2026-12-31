@@ -13,6 +13,18 @@ import kotlinx.coroutines.sync.withLock
 
 class Library(app: Application) : AndroidViewModel(app) {
     private val audioPrefs=app.getSharedPreferences("playback",0)
+    var shortcuts by mutableStateOf(homeTools(audioPrefs.getString("homeTools","").orEmpty()))
+        private set
+    fun setHomeTools(tools: List<HomeTool>) {
+        shortcuts=tools
+        audioPrefs.edit().putString("homeTools", tools.joinToString(",") { it.name }).apply()
+    }
+    var advancedMode by mutableStateOf(audioPrefs.getBoolean("advanced",false))
+        private set
+    fun chooseAdvanced(enabled: Boolean) {
+        advancedMode=enabled
+        audioPrefs.edit().putBoolean("advanced",enabled).apply()
+    }
     var playbackMode by mutableStateOf(PlaybackMode.entries.firstOrNull {
         it.name==audioPrefs.getString("mode","")
     } ?: PlaybackMode.SYSTEM)

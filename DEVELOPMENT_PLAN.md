@@ -158,3 +158,7 @@ Choose interpolation independently for recorded passes. Add precise group nudgin
 ## Phase 39 mastering and export
 
 Share session loudness targets between master analysis and two-pass audio export. Check integrated loudness at both render rates, short transients, gated silence, true-peak headroom and Android WAV readback. Preserve standard exports and stem balance.
+
+## Phase 40 navigation and playback UI
+
+Provide four configurable Home actions with safe defaults and device-local mode persistence. Update the transport by whole beats, step indicators by sixteenths and songwriter timestamps by seconds. Preserve continuous playhead updates in timeline editors. Test swapping, settings recovery, direct launch, reset and restart.
