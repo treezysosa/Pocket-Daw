@@ -39,13 +39,13 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     var timing by rememberSaveable { mutableStateOf(false) }
     val advanced=library.advancedMode
     val project = library.current
+    var selection by rememberSaveable { mutableStateOf<StudioMode?>(null) }
     library.performance?.let { PerformPanel(library,it,rate,{toggle(project.bpm)},stop); return }
     library.waveEditor?.let { session ->
         SampleEditor(library,session)
         return
     }
     var recorder by rememberSaveable(project.id) { mutableStateOf(false) }
-    var selection by rememberSaveable { mutableStateOf<StudioMode?>(null) }
     val mode=selection
     if(mode==null) {
         ModePicker(project) {
