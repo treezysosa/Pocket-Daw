@@ -130,7 +130,7 @@ fun Track.chooseTake(index: Int): Track {
 
 // An interrupted capture may have a placeholder header. Recover complete frames only.
 fun finishWave(file: RandomAccessFile, channels: Int) {
-    require(channels in 1..2 && file.length() in 44L..67108864L)
+    require(channels in 1..2 && file.length() in 44L..MAX_MEDIA)
     val size=(file.length()-44).toInt()/(2*channels)*(2*channels)
     file.setLength(size+44L)
     val header=ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)

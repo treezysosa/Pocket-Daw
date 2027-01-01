@@ -45,6 +45,21 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
         return
     }
     var recorder by rememberSaveable(project.id) { mutableStateOf(false) }
+    var selection by rememberSaveable { mutableStateOf<StudioMode?>(null) }
+    val mode=selection
+    if(mode==null) {
+        ModePicker(project) {
+            selection=it
+            page=if(it==StudioMode.Beat) Workspace.Create else Workspace.Home
+            recorder=it==StudioMode.Song
+        }
+        return
+    }
+    val tabs=when(mode) {
+        StudioMode.Beat -> mainTabs-Workspace.Record
+        StudioMode.Song -> listOf(Workspace.Home,Workspace.Record,Workspace.Arrange,Workspace.Mix)
+        StudioMode.Both -> mainTabs
+    }
     if (recorder) {
         BackHandler(enabled=library.recording==null) { recorder=false }
         RecordPanel(library) { recorder=false }
@@ -170,7 +185,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
             if (rail) {
                 Column(Modifier.fillMaxHeight().width(86.dp).background(Panel)
                     .verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
-                    mainTabs.forEach { tab ->
+                    tabs.forEach { tab ->
                         NavigationRailItem(selected == tab, { navigate(tab) },
                             icon = { TabIcon(tab) }, label = { Text(tab.name, fontSize = 11.sp, maxLines = 1) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Mint, selectedIconColor = Ink))
@@ -222,7 +237,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
                             if (mute) "Unmute metronome" else "Mute metronome")
                     }
-                    if(!compact) FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
+                    if(!compact && mode!=StudioMode.Beat) FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
                         colors=IconButtonDefaults.filledIconButtonColors(containerColor=Ink)) {
                         Box(Modifier.size(20.dp).background(Color(0xFFFF647C),androidx.compose.foundation.shape.CircleShape)
                             .semantics { contentDescription="Open recorder" })
@@ -250,7 +265,10 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     CompositionLocalProvider(LocalAdvanced provides advanced) {
                         key(revision) {
                             when (page) {
-                                Workspace.Home -> StartScreen(library,dual,stop,{adding=true},{navigate(it)},::projects) { tool ->
+                                Workspace.Home -> StartScreen(library,dual,mode,
+                                    { if(open) stop(); selection=null },
+                                    { if(open) stop(); wave.launch(arrayOf("*/*")) },
+                                    { if(open) stop(); midi.launch(arrayOf("*/*")) },stop,{adding=true},{navigate(it)},::projects) { tool ->
                                     when(tool) {
                                         HomeTool.NEW -> projects("New project")
                                         HomeTool.TEMPLATES -> projects("Templates")
@@ -333,7 +351,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     if (diagnostics) Diagnostics(rate, beats, bpm, frame)
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
-                    mainTabs.forEach { tab ->
+                    tabs.forEach { tab ->
                         NavigationBarItem(selected == tab, { navigate(tab) }, icon = { TabIcon(tab) },
                             label = { Text(tab.name, fontSize = 11.sp, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = Mint, selectedIconColor = Ink))

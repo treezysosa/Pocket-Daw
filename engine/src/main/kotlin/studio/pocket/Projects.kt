@@ -36,7 +36,7 @@ data class Project(
 }
 
 private const val MAX_METADATA = 4 * 1024 * 1024
-private const val MAX_MEDIA = 64L * 1024 * 1024
+const val MAX_MEDIA = 128L * 1024 * 1024
 private class FutureVersion : IOException("Update Pocket Studio to read this project")
 
 private fun encode(items: List<Project>): ByteArray {
@@ -169,7 +169,7 @@ class ProjectStore(private val root: File) {
             val n = input.read(buffer)
             if (n < 0) break
             size += n
-            require(size <= limit) { "Media exceeds 64 MiB per project" }
+            require(size <= limit) { "Media exceeds 128 MiB per project" }
             digest.update(buffer, 0, n)
             output?.write(buffer, 0, n)
         }

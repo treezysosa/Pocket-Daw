@@ -86,7 +86,8 @@ private fun SessionPreview(layout:SongLayout) {
 }
 
 @Composable
-internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit,
+internal fun StartScreen(library:Library,wide:Boolean,mode:StudioMode,switch:()->Unit,
+                         audio:()->Unit,midi:()->Unit,stop:()->Unit,add:()->Unit,
                          go:(Workspace)->Unit,projects:(String)->Unit,launch:(HomeTool)->Unit) {
     val p=library.current
     val hero=@Composable {
@@ -94,7 +95,7 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
             Panel,lerp(Panel,Lilac,.12f))),RoundedCornerShape(22.dp)).padding(20.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Label("CURRENT PROJECT")
+                Label(mode.title.uppercase())
                 Spacer(Modifier.weight(1f))
                 Text(if(library.dirty) "Saving…" else "Local",color=Mint,fontSize=13.sp)
             }
@@ -109,8 +110,20 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
                     contentPadding=PaddingValues(8.dp)) { Text("Open timeline") }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                when(mode) {
+                    StudioMode.Beat -> {
+                        Shortcut(Modifier.weight(1f),"Drums",null,Mint,Workspace.Create) { go(Workspace.Create) }
+                        Shortcut(Modifier.weight(1f),"Import MIDI",null,Lilac,Workspace.Arrange,midi)
+                    }
+                    StudioMode.Song -> {
+                        Shortcut(Modifier.weight(1f),"Backing WAV",null,Mint,Workspace.Arrange,audio)
+                        Shortcut(Modifier.weight(1f),"Record take",null,Lilac,Workspace.Record) { go(Workspace.Record) }
+                    }
+                    StudioMode.Both -> {
                 Shortcut(Modifier.weight(1f),"Make a beat",null,Mint,Workspace.Create) { go(Workspace.Create) }
                 Shortcut(Modifier.weight(1f),"Record take",null,Lilac,Workspace.Record) { go(Workspace.Record) }
+                    }
+                }
             }
         }
     }
@@ -139,7 +152,12 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
     }
     val shortcuts=@Composable {
         Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            library.shortcuts.chunked(2).forEach { pair ->
+            val actions=when(mode) {
+                StudioMode.Beat -> listOf(HomeTool.KEYS,HomeTool.PADS,HomeTool.INSTRUMENTS,HomeTool.SAMPLES,HomeTool.TEMPLATES,HomeTool.EXPORT)
+                StudioMode.Song -> listOf(HomeTool.WRITE,HomeTool.FX,HomeTool.CHANNELS,HomeTool.EXPORT)
+                StudioMode.Both -> library.shortcuts
+            }
+            actions.chunked(2).forEach { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     pair.forEach { tool ->
                         val icon=when(tool) {
@@ -162,10 +180,10 @@ internal fun StartScreen(library:Library,wide:Boolean,stop:()->Unit,add:()->Unit
         }
     }
     Tools {
-        Text("Studio",fontSize=26.sp,fontWeight=FontWeight.Bold)
+        Tool("Modes",click=switch)
         Tool("Projects") { projects("") }
         Guide()
-        Tool("Customize") { customize=true }
+        if(mode==StudioMode.Both) Tool("Customize") { customize=true }
     }
     if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
         Box(Modifier.weight(1f)) { hero() }
@@ -193,6 +211,44 @@ private fun Shortcut(modifier:Modifier,label:String,icon:ImageVector?,tint:Color
                 if(tab!=null) TabIcon(tab) else Icon(requireNotNull(icon),null)
             }
             Text(label,fontWeight=FontWeight.SemiBold)
+        }
+    }
+}
+
+internal enum class StudioMode(val title:String,val hint:String,val target:Workspace) {
+    Beat("Make A Beat","Start with drums, add a melody, then arrange.",Workspace.Create),
+    Song("Record A Song","Set up a vocal take, write lyrics and mix.",Workspace.Record),
+    Both("Both","Produce and record in the same project.",Workspace.Home)
+}
+
+@Composable
+internal fun ModePicker(project:Project,choose:(StudioMode)->Unit) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(lerp(Panel,Lilac,.14f),Ink)))
+        .safeDrawingPadding(),contentAlignment=Alignment.Center) {
+        Column(Modifier.widthIn(max=560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            Label(androidx.compose.ui.res.stringResource(R.string.app_name).uppercase())
+            Text("What do you want to do?",fontSize=30.sp,lineHeight=36.sp,fontWeight=FontWeight.Bold)
+            Text("${project.name}   ·   ${project.bpm} BPM",color=Mist,maxLines=2,overflow=TextOverflow.Ellipsis)
+            StudioMode.entries.forEachIndexed { index,mode ->
+                val accent=when(mode) { StudioMode.Beat -> Mint; StudioMode.Song -> Lilac; StudioMode.Both -> MaterialTheme.colorScheme.primary }
+                Surface(onClick={choose(mode)},shape=RoundedCornerShape(20.dp),color=Panel,
+                    border=BorderStroke(1.dp,accent.copy(alpha=.4f))) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("0${index+1}",color=accent,fontWeight=FontWeight.Bold)
+                            CompositionLocalProvider(LocalContentColor provides accent) { TabIcon(mode.target) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(mode.title,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                            Text(mode.hint,fontSize=14.sp,color=Mist)
+                        }
+                        Text("›",fontSize=28.sp,color=accent)
+                    }
+                }
+            }
+            Text("Switch anytime from Home. Your project stays open.",color=Mist,fontSize=14.sp)
         }
     }
 }

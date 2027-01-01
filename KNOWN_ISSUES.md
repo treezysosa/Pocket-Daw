@@ -7,7 +7,7 @@
 - Mixer includes a separate Channels view alongside metronome and rack controls. Recording has its own loop range. Playback ranges are session settings. Changing projects clears them. Perform, recording and export use their own timing. Advanced mode exposes stream diagnostics.
 - Layout checks used Android 15 emulator window sizes. Physical fold hinges, audio latency and interruption handling on real devices are unverified. Short landscape windows require vertical scrolling.
 - Phase 4 stores the settings the app currently edits. Phase 5 adds timeline playback for supported WAV files.
-- Limits are 64 media files and 64 MiB total per project, 1,000 projects and a 4 MiB metadata index. Import rejects files outside the supported schema. Local backups retain one previous index, so very recent changes can be lost on a crash.
+- Limits are 64 media files and 128 MiB total per project, 1,000 projects and a 4 MiB metadata index. Import rejects files outside the supported schema. Local backups retain one previous index, so very recent changes can be lost on a crash.
 - App-private storage is removed by uninstalling. Export first. Android document providers control external writes. Choose a fresh export location because provider writes may be interrupted.
 
 ## Playlist limits
@@ -19,8 +19,8 @@
 
 ## Piano Roll limits
 
-- The grid uses 960 ticks per quarter note. Step-to-note conversion accepts clips up to 8192 sixteenth notes. The editor supports 8192 notes per clip and the playback snapshot supports 65,536 audible note events, subject to device performance and project storage limits. Dense chords can clip at high levels. Lower track gain if needed.
-- MIDI import accepts metrical type 0 and 1 files up to 8 MiB of track data. Imported tracks merge into one clip, retaining note channels. Tempo maps, bank LSB, sustain, arbitrary CC curves, SysEx, text, SMPTE and type 2 are not imported. Export covers the current clip. Back up the source MIDI for full fidelity.
+- The grid uses 960 ticks per quarter note. Step-to-note conversion accepts clips up to 32,768 sixteenth notes. The editor supports 32,768 notes per clip and the playback snapshot supports 65,536 audible note events, subject to device performance and project storage limits. Dense chords can clip at high levels. Lower track gain if needed.
+- MIDI import accepts metrical type 0 and 1 files up to 32 MiB of track data. Imported tracks merge into one clip, retaining note channels. Tempo maps, bank LSB, sustain, arbitrary CC curves, SysEx, text, SMPTE and type 2 are not imported. Export covers the current clip. Back up the source MIDI for full fidelity.
 - Pitch bend assumes ±2 semitones. Modulation (CC1), channel pressure and bend are note-on snapshots. They do not capture continuous gestures. MIDI channels share controller state, so overlapping notes with different expression on one channel can sound different in other software. The preview uses pitch and velocity. Audition the full arrangement for modulation and pressure.
 - Scale and view settings are editor preferences for the current session. Scale lock leaves existing and imported notes unchanged. A split sustained note retriggers at the split. Editing a trimmed clip converts only the visible section.
 
@@ -62,13 +62,13 @@
 ## Phase 12 recording
 
 - Recording targets one mono or stereo input and one Playlist track per session. Multitrack overdubs are supported in successive sessions. No simultaneous independent multichannel capture, Bluetooth monitoring or background recording. USB discovery and routing depend on the Android audio driver. Physical devices and interfaces have not been validated.
-- Takes are limited to 64 MiB of total project media and 64 project files. An empty project holds about 11 min 39 s mono or 5 min 49 s stereo. Keep free disk space for temporary and project copies. Recovery requires intact local take data and format metadata.
+- Takes are limited to 128 MiB of total project media and 64 project files. An empty project holds about 23 min 18 s mono or 11 min 39 s stereo. Keep free disk space for temporary and project copies. Recovery requires intact local take data and format metadata.
 - Input timing is anchored to the output frame counter with manual compensation from 0 to 500 ms. Physical round-trip latency and long-term clock drift are unmeasured. Loop boundaries use bar positions. Sustained synth voices and effect tails can differ across passes.
 - The correction monitor is intended for a single sustained voice. Harmonic layering, detailed formant control and automatic latency calibration remain pending. Speaker monitoring is disabled. Android policy, route changes and device limitations may silence capture or disable monitoring. A USB output may still feed speakers. Verify hardware routing before enabling monitoring.
 
 ## Phase 13 sample editor
 
-- The editor holds working audio in memory and accepts up to 8 MiB of decoded PCM per source and per result. At 48 kHz this is about 44 seconds stereo or 87 seconds mono. The project-wide 64 MiB limit still applies. Preview depends on Android playback support for the sample rate.
+- The editor holds working audio in memory and accepts up to 8 MiB of decoded PCM per source and per result. At 48 kHz this is about 44 seconds stereo or 87 seconds mono. The project-wide 128 MiB limit still applies. Preview depends on Android playback support for the sample rate.
 - Editing is copy-based. The original remains in project media. The undo stack holds up to 12 earlier audio versions within a 16 MiB history budget. Unsaved selections, marker lists and undo history are session-local. Applying an audio edit clears the current markers. Save copy stores rendered audio, not a future-editable warp map.
 - Up to 63 internal cuts or warp markers. Each warp segment must be 25–400% of the original duration. Pitch range is ±12 semitones. Signal edges, dense transients, large transformations and short segments may exhibit artifacts. Automatic BPM, root and attack positions are estimates. Tempo matching is a one-time render.
 - Normalization uses the selection sample peak. Processing may clip. Resample uses linear interpolation. The editor currently lacks automatic crossfades between adjacent Playlist clips. Physical ARM64 performance and critical listening remain unverified.
@@ -133,7 +133,7 @@
 
 ## Phase 23 sample memory
 
-The project media limit remains 64 MiB and the sample editor limit remains 8 MiB. Short clips, recording backing tracks and some shared or offset sources still use resident audio. Slow storage can exhaust read-ahead. The callback emits silence for missed samples and resumes at the current position. Check late pages in Playback settings. Device memory pressure, battery impact and sustained performance on slow storage still need physical testing.
+The project media limit is 128 MiB and the sample editor limit remains 8 MiB. Short clips, recording backing tracks and some shared or offset sources still use resident audio. Slow storage can exhaust read-ahead. The callback emits silence for missed samples and resumes at the current position. Check late pages in Playback settings. Device memory pressure, battery impact and sustained performance on slow storage still need physical testing.
 
 ## Phase 24
 
@@ -210,3 +210,6 @@ Media verification reads each attachment in the background and may add time when
 ## Phase 42 performance
 
 Adaptive mode needs a working output buffer API and underrun counter. It cannot guarantee a particular latency or remove CPU overload. Host benchmark results apply to synthetic mixer workloads. Device touch latency, thermal throttling and power use remain unmeasured.
+
+## Phase 44
+Projects containing clips above 8,192 notes or more than 64 MiB of media may not open in earlier builds. Export a portable backup before upgrading. Large WAV files can use significant RAM for range playback, recording and export. The sample editor still has an 8 MiB working limit and sound pack ZIPs retain their 64 MiB limit.

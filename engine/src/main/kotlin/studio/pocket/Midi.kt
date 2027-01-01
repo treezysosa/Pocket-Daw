@@ -7,7 +7,7 @@ import java.util.ArrayDeque
 object Midi {
     private const val HEADER = 0x4d546864
     private const val TRACK = 0x4d54726b
-    private const val MAX_BYTES = 8 * 1024 * 1024
+    private const val MAX_BYTES = 32 * 1024 * 1024
 
     private fun DataInputStream.variable(): Int {
         var n = 0
@@ -27,6 +27,31 @@ object Midi {
         writeByte(value and 127)
     }
 
+    // The document provider may report available() == 0 even when data remains.
+    // Bound every read to MTrk so malformed events cannot consume the next track.
+    private class TrackInput(private val source:InputStream, private var left:Int):InputStream() {
+        override fun available() = left
+        override fun read():Int {
+            if(left==0) return -1
+            val value=source.read()
+            if(value<0) throw EOFException("Truncated MIDI track")
+            left--
+            return value
+        }
+        private val scratch=ByteArray(8192)
+        override fun skip(n:Long):Long {
+            val count=minOf(n,left.toLong()).coerceAtLeast(0)
+            var remaining=count
+            while(remaining>0) {
+                val got=source.read(scratch,0,minOf(remaining,scratch.size.toLong()).toInt())
+                if(got<=0) throw EOFException("Truncated MIDI track")
+                remaining-=got
+                left-=got
+            }
+            return count
+        }
+    }
+
     fun read(source: InputStream): List<Note> {
         val input = DataInputStream(source.buffered())
         require(input.readInt() == HEADER && input.readInt() == 6) { "Invalid MIDI header" }
@@ -40,11 +65,11 @@ object Midi {
         repeat(tracks) {
             require(input.readInt() == TRACK) { "Missing MIDI track" }
             val size = input.readInt()
-            require(size in 1..budget) { "Invalid or oversized MIDI track" }
+            require(size in 1..budget) { "Invalid MIDI track or MIDI data exceeds 32 MiB" }
             budget -= size
-            val bytes = ByteArray(size)
-            input.readFully(bytes)
-            decode(DataInputStream(bytes.inputStream()), division, notes)
+            val track=DataInputStream(TrackInput(input,size))
+            decode(track, division, notes)
+            track.skipBytes(track.available())
         }
         require(notes.isNotEmpty()) { "No MIDI notes found" }
         return notes.sortedBy { it.tick }
@@ -84,7 +109,7 @@ object Midi {
             val id = channel * 128 + key
             when {
                 command == 9 && value > 0 -> {
-                    require(++started <= NOTE_LIMIT) { "Maximum 8192 notes per clip" }
+                    require(++started <= NOTE_LIMIT) { "Maximum $NOTE_LIMIT notes per clip" }
                     active.getOrPut(id) { ArrayDeque() }.addLast(Note(tick, 1, key, value,
                         channel, bend[channel], mod[channel], pressure[channel], program = programs[channel], bank = banks[channel]))
                 }

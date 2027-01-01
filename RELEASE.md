@@ -1,12 +1,12 @@
-# Pocket Studio DAW 0.3.0-alpha23
+# Pocket Studio DAW 0.3.0-alpha24
 
-Internal testing only. Version code 44, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
+Internal testing only. Version code 45, package `studio.pocket.daw`, minimum API 29, target API 35. For the user manual see [Studio controls](README.md#studio-controls). Review [hardware checks](HARDWARE.md), [limitations](KNOWN_ISSUES.md), [feature status](FEATURE_CHECKLIST.md) and [licenses](THIRD_PARTY_LICENSES.md).
 
 ## Install or update
 
 1. In the old version open Projects and export a .psdaw archive for each project. Put backups outside app storage. Check the copies before changing builds. Uninstalling erases private projects.
 2. Use the **test APK** for a normal install. It runs the release variant with a development certificate. Keep to the same build source for updates. A GitHub runner's temporary debug key can differ between jobs and from the direct download. If Android reports a signing mismatch, keep the existing installation until backups are verified.
-3. Open the APK on Android or run `adb install -r pocket-test.apk` with an authorized test device. On first launch choose Home → Guide. Open Projects → Templates, choose Hip-hop beat, open Create, then press Play.
+3. Open the APK on Android or run `adb install -r pocket-test.apk` with an authorized test device. On first launch choose Both → Home → Guide. Open Projects → Templates, choose Hip-hop beat, open Create, then press Play.
 4. Check that recording permission is requested only when needed. Use headphones and turn down monitoring before recording. Save a test take and reopen the project. Export a WAV and play it in another app.
 
 The debug APK is for diagnostics. The unsigned release APK and AAB are for the publisher. The bundle cannot be installed directly. No signing key is included in the downloads. Verify hashes from the supplied checksum file with `sha256sum -c SHA256SUMS` in the download directory.

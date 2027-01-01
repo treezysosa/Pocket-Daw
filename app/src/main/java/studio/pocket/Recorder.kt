@@ -44,7 +44,7 @@ class RecordingSession(val options: RecordOptions) {
         val audio=context.getSystemService(AudioManager::class.java)
         val device=audio.inputs().find { it.id==options.device }
         require(options.device==0 || device!=null) { "Input disconnected. Select an available input." }
-        val capacity=64L*1024*1024-p.assets.sumOf { store.mediaFile(it).length() }
+        val capacity=MAX_MEDIA-p.assets.sumOf { store.mediaFile(it).length() }
         require(p.assets.size+plan.passes<=64 && p.arrangement.tracks.sumOf { it.clips.size }+plan.passes<=2048) {
             "Not enough free media or clip slots for these takes."
         }

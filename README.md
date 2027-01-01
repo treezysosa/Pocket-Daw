@@ -2,9 +2,19 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha23 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha24 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
+
+## Choose a studio mode
+
+A fresh launch opens the mode chooser for the current project. Rotating the device keeps the selection. From Home tap **Modes** to switch. Switching stops playback and keeps the project.
+
+- **Make A Beat** opens the channel rack. Tap steps and press Play. Home has MIDI import, keyboard, pads, instruments and sample shortcuts.
+- **Record A Song** opens recording setup. To sing over an instrumental, tap **‹ Studio → Backing WAV**, choose a file, then tap **Record**. Use headphones. Home also includes lyrics, effects, channels and export.
+- **Both** opens the complete studio with all five tabs and customizable shortcuts.
+
+Use **+** to import 16-bit mono or stereo PCM WAV or type 0/1 MIDI at the song start. Project audio can total 128 MiB across 64 files. MIDI imports can contain 32 MiB of track data and 32,768 notes in the merged clip. Use shorter excerpts in the sample editor.
 
 ## Build
 
@@ -118,7 +128,7 @@ Load a factory drum to add its WAV to project media and play it through Atlas at
 2. Tap **Build kit**. Choose **Add** beside each WAV in pad order. Tap an assigned pad number to remove it. Selections carry across pages and folders.
 3. **Load kit** replaces the selected instrument with Volt, mapping up to 16 pads from C2 upward. The track retains its notes. Tap a pad to audition it and save a project preset to reuse the mapping.
 
-A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 64 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.
+A pack is a ZIP of 16-bit PCM WAV files at 8–192 kHz, mono or stereo. Use at most 64 files, 128 total entries including folders and 64 MiB uncompressed. The entire project also has a 64-file, 128 MiB media limit. Export includes valid WAV media in the current project, including any personal recordings attached to it. Choose a new destination. Export excludes synthesis patches, kit mappings and favorites. Use portable project export to preserve those patches and mappings.
 
 ## Playlist effects
 

@@ -7,7 +7,7 @@ import kotlin.math.*
 const val PPQ = 960
 const val STEP = PPQ / 4
 const val MAX_TICK = 0x0fffffff
-const val NOTE_LIMIT = 8192
+const val NOTE_LIMIT = 32768
 
 data class Note @JvmOverloads constructor(
     val tick: Int, val duration: Int, val key: Int, val velocity: Int = 96,

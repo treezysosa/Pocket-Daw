@@ -97,7 +97,7 @@ internal fun Projects(library: Library, stop: () -> Unit, seconds: Long, initial
     }
     Block {
         Label("PROJECT MEDIA")
-        Text("Attach audio for portable backups. Up to 64 files and 64 MiB total.")
+        Text("Attach audio for portable backups. Up to 64 files and 128 MiB total.")
         p.assets.forEach { file ->
             val missing = file in library.missing
             Row(verticalAlignment = Alignment.CenterVertically) {

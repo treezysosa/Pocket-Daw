@@ -282,7 +282,7 @@ Java_studio_pocket_NativeEngine_clearSong(JNIEnv*, jobject) {
 extern "C" JNIEXPORT jint JNICALL
 Java_studio_pocket_NativeEngine_streamWave(JNIEnv* env,jobject,jstring path,jlong offset,
         jint bytes,jint channels,jint rate,jboolean reverse,jboolean loop) {
-    if(channels<1 || channels>2 || bytes<=0 || bytes>67108864 || rate<=0) return -1;
+    if(channels<1 || channels>2 || bytes<=0 || bytes>(128 * 1024 * 1024) || rate<=0) return -1;
     const char* name=env->GetStringUTFChars(path,nullptr);
     if(!name) return -1;
     pocket::Wave wave{channels,rate,{}};
@@ -311,7 +311,7 @@ static bool checkRead(JNIEnv* env,const pocket::Song& song) {
 extern "C" JNIEXPORT jint JNICALL
 Java_studio_pocket_NativeEngine_wave(JNIEnv* env, jobject, jstring path, jlong offset,
                                     jint bytes, jint channels, jint rate) {
-    if (channels < 1 || channels > 2 || bytes <= 0 || bytes > 67108864 ||
+    if (channels < 1 || channels > 2 || bytes <= 0 || bytes > (128 * 1024 * 1024) ||
         bytes % (channels * 2) || rate <= 0) return -1;
     const char* name = env->GetStringUTFChars(path, nullptr);
     if (!name) return -1;

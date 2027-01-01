@@ -32,7 +32,7 @@ data class Wave(val rate: Int, val channels: Int, val offset: Long, val bytes: I
                             short() == channels * 2 && short() == 16) { error }
                     }
                     0x64617461 -> {
-                        require(channels > 0 && size in 1..67108864 && size % (2 * channels) == 0) { error }
+                        require(channels > 0 && size in 1..MAX_MEDIA.toInt() && size % (2 * channels) == 0) { error }
                         return Wave(rate, channels, pos, size)
                     }
                 }

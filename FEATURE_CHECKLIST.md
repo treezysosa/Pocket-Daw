@@ -192,3 +192,8 @@
 - [x] Start from the Playlist cursor and loop fixed bars, clip spans, marker sections or custom ranges.
 - [x] Split native playback at the exclusive end and align metronome beats to song time.
 - [ ] Verify device memory use and audible seams with long multitrack sessions.
+
+## Phase 44
+- [x] Launch into the channel rack, recorder or full studio and switch from Home.
+- [x] Raise project media capacity to 128 MiB and MIDI track data to 32 MiB with bounded parsing.
+- [ ] Measure dense MIDI editing and large file playback on low-memory devices.

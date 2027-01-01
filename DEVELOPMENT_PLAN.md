@@ -174,3 +174,7 @@ Adapt buffer requests to observed load and missed deadlines without changing the
 ## Phase 43 Playlist playback
 
 Use the song tempo map for start positions and exclusive loop ends. Split callbacks at each boundary, keep recording independent and verify repeated passes with a mid-loop tempo change. Check long WAV projects and loop seams on physical devices before release.
+
+## Phase 44 studio modes and import capacity
+
+Keep the project and transport shared across focused workspaces. Exercise the three entry paths, rotation, mode switching and project reopen. Bound MIDI reads per track and verify large WAV import through persistent storage. Profile dense clips and memory use on physical devices.

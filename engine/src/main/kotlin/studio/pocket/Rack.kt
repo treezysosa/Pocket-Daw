@@ -162,9 +162,10 @@ data class Rack(
         return lanes.mapIndexedNotNull { index, notes ->
             if (notes.isEmpty()) return@mapIndexedNotNull null
             // Dense rolls may need several clips. Keep their absolute note times intact.
-            val clips = notes.sortedBy { it.tick }.chunked(NOTE_LIMIT).map { part ->
-                val first = if (notes.size <= NOTE_LIMIT) 0 else part.first().tick / STEP
-                val last = if (notes.size <= NOTE_LIMIT) length else (part.maxOf { it.end } + STEP - 1) / STEP
+            val rackClipSize = 8192 // Keep existing drum pattern boundaries on conversion.
+            val clips = notes.sortedBy { it.tick }.chunked(rackClipSize).map { part ->
+                val first = if (notes.size <= rackClipSize) 0 else part.first().tick / STEP
+                val last = if (notes.size <= rackClipSize) length else (part.maxOf { it.end } + STEP - 1) / STEP
                 Clip(first, last-first, steps = 0, gain = 100,
                     notes = part.map { it.copy(tick = it.tick - first * STEP) })
             }
