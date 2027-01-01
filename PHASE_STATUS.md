@@ -46,6 +46,7 @@
 | 42 | Adaptive playback | Native suite and 95 JVM tests passed. Physical profiling pending. |
 | 43 | Playlist playback ranges | Release build, 95 JVM tests and native boundary tests passed. Physical listening tests pending. |
 | 44 | Startup modes and larger imports | Release build, native suite and 98 JVM tests passed. Device profiling pending. |
+| 45 | Touch Playlist | Local release build and engine tests passed. Hardware validation pending. |
 
 ## Phase 2 checks
 Host renders at 44100 and 48000 Hz matched across blocks of 64, 128, 256, 512 and 1024 frames. These are software test sizes. Device support, xruns, latency and route changes still require hardware checks.

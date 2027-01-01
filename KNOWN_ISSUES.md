@@ -213,3 +213,6 @@ Adaptive mode needs a working output buffer API and underrun counter. It cannot 
 
 ## Phase 44
 Projects containing clips above 8,192 notes or more than 64 MiB of media may not open in earlier builds. Export a portable backup before upgrading. Large WAV files can use significant RAM for range playback, recording and export. The sample editor still has an 8 MiB working limit and sound pack ZIPs retain their 64 MiB limit.
+
+## Phase 45
+Track adjustments and ruler positioning require stopped playback. Double-tap uses Android gesture timing. Waveform editing retains its 8 MiB limit. Pocket DAW uses its own editors, file formats and navigation. Full behavioral parity with FL Studio Mobile has not been verified.

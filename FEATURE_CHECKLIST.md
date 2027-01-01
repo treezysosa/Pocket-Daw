@@ -197,3 +197,8 @@
 - [x] Launch into the channel rack, recorder or full studio and switch from Home.
 - [x] Raise project media capacity to 128 MiB and MIDI track data to 32 MiB with bounded parsing.
 - [ ] Measure dense MIDI editing and large file playback on low-memory devices.
+
+## Phase 45
+- [x] Playlist startup in Both and transport below the main editors.
+- [x] Track header mixer, hold for track settings, clip actions, double-tap editor and hold to insert.
+- [ ] Verify physical-device touch timing and accessibility across screen sizes.

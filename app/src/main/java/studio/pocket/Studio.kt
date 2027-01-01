@@ -50,7 +50,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
     if(mode==null) {
         ModePicker(project) {
             selection=it
-            page=if(it==StudioMode.Beat) Workspace.Create else Workspace.Home
+            page=when(it) { StudioMode.Beat -> Workspace.Create; StudioMode.Song -> Workspace.Home; StudioMode.Both -> Workspace.Arrange }
             recorder=it==StudioMode.Song
         }
         return
@@ -216,46 +216,6 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         Text(if (advanced) "Advanced" else "Simple")
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(when { library.playRange.end>0 -> "LOOP"; library.playRange.active -> "FROM CURSOR"; else -> "BAR  /  BEAT" }, color = Mist, fontSize = 11.sp, letterSpacing = 1.sp)
-                        Text("%03d · %02d".format(wholeBeat / beats + 1, wholeBeat % beats + 1),
-                            fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
-                    TextButton({timing=true},Modifier.semantics { contentDescription="Edit tempo" },
-                        contentPadding=PaddingValues(horizontal=4.dp)) {
-                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                            Text("$displayedTempo",fontWeight=FontWeight.Bold,fontSize=18.sp)
-                            Text("BPM",fontSize=10.sp)
-                        }
-                    }
-                    FilledIconButton({ library.edit(project.copy(mute = !mute)) }, Modifier.size(48.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {
-                        Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
-                            if (mute) "Unmute metronome" else "Mute metronome")
-                    }
-                    if(!compact && mode!=StudioMode.Beat) FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
-                        colors=IconButtonDefaults.filledIconButtonColors(containerColor=Ink)) {
-                        Box(Modifier.size(20.dp).background(Color(0xFFFF647C),androidx.compose.foundation.shape.CircleShape)
-                            .semantics { contentDescription="Open recorder" })
-                    }
-                    FilledIconButton(stop, Modifier.size(48.dp), enabled = open,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = androidx.compose.ui.graphics.lerp(Panel,Mist,.15f))) {
-                        Box(Modifier.size(16.dp).background(Mist, RoundedCornerShape(3.dp))
-                            .semantics { contentDescription = "Stop" })
-                    }
-                    FilledIconButton({
-                        disconnected = false
-                        NativeEngine.configure(beats, level)
-                        toggle(bpm)
-                    }, Modifier.size(52.dp)) {
-                        if (!open || held) Icon(Icons.Default.PlayArrow, if (held) "Resume" else "Play", Modifier.size(32.dp))
-                        else Text("Ⅱ", Modifier.semantics { contentDescription = "Pause" }, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                    }
-                }
                 if (rate < 0 || disconnected) {
                     Text("Audio unavailable. Check the output and press Play to retry.",
                         Modifier.padding(12.dp), color = Color(0xFFFFA69D))
@@ -349,6 +309,46 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                         }
                     }
                     if (diagnostics) Diagnostics(rate, beats, bpm, frame)
+                }
+                Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(when { library.playRange.end>0 -> "LOOP"; library.playRange.active -> "FROM CURSOR"; else -> "BAR  /  BEAT" }, color = Mist, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Text("%03d · %02d".format(wholeBeat / beats + 1, wholeBeat % beats + 1),
+                            fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton({timing=true},Modifier.semantics { contentDescription="Edit tempo" },
+                        contentPadding=PaddingValues(horizontal=4.dp)) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("$displayedTempo",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                            Text("BPM",fontSize=10.sp)
+                        }
+                    }
+                    FilledIconButton({ library.edit(project.copy(mute = !mute)) }, Modifier.size(48.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = if (mute) Ink else Lilac, contentColor = if (mute) Mist else Ink)) {
+                        Icon(if (mute) Icons.Default.Close else Icons.Default.Notifications,
+                            if (mute) "Unmute metronome" else "Mute metronome")
+                    }
+                    if(!compact && mode!=StudioMode.Beat) FilledIconButton({ recorder=true },Modifier.size(48.dp),enabled=!open,
+                        colors=IconButtonDefaults.filledIconButtonColors(containerColor=Ink)) {
+                        Box(Modifier.size(20.dp).background(Color(0xFFFF647C),androidx.compose.foundation.shape.CircleShape)
+                            .semantics { contentDescription="Open recorder" })
+                    }
+                    FilledIconButton(stop, Modifier.size(48.dp), enabled = open,
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = androidx.compose.ui.graphics.lerp(Panel,Mist,.15f))) {
+                        Box(Modifier.size(16.dp).background(Mist, RoundedCornerShape(3.dp))
+                            .semantics { contentDescription = "Stop" })
+                    }
+                    FilledIconButton({
+                        disconnected = false
+                        NativeEngine.configure(beats, level)
+                        toggle(bpm)
+                    }, Modifier.size(52.dp)) {
+                        if (!open || held) Icon(Icons.Default.PlayArrow, if (held) "Resume" else "Play", Modifier.size(32.dp))
+                        else Text("Ⅱ", Modifier.semantics { contentDescription = "Pause" }, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    }
                 }
                 if (!rail) NavigationBar(containerColor = Panel, windowInsets = WindowInsets(0)) {
                     tabs.forEach { tab ->

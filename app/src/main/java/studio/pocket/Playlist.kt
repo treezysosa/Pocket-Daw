@@ -140,11 +140,57 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
         }
     } else Text("Stop playback to edit the arrangement.", color = Mint)
 
+    if(!open && !multi && c!=null) {
+            Tools {
+                Tool("Edit") { dialog = "Edit" }
+                if(c.source.isNotEmpty()) p.assets.find { it.hash==c.source }?.let { asset ->
+                    Tool("Waveform",asset !in library.missing) { library.openWave(asset,r,selected) }
+                }
+                Tool("Duplicate", canAdd && c.end <= END - c.length) { add(c.copy(start = c.end)) }
+                Tool("Split", canAdd && c.length > 1) {
+                    val at = if (cursor in c.start + 1 until c.end) cursor else c.start + c.length / 2
+                    track(t.copy(clips = t.clips.toMutableList().apply { removeAt(selected); addAll(selected, c.split(at)) }))
+                    selected++
+                    cursor = at
+                }
+                Tool("Copy") { copied = c }
+                Tool(if (c.muted) "Unmute" else "Mute") { update(c.copy(muted = !c.muted)) }
+                Tool("Cut") {
+                    copied=c
+                    track(t.copy(clips=t.clips.filterIndexed { i,_ -> i!=selected }))
+                    selected=-1
+                }
+                Tool("Delete") {
+                    track(t.copy(clips = t.clips.toMutableList().apply { removeAt(selected) }))
+                    selected = -1
+                }
+            }
+    }
     val range=library.playRange
     Timeline(range,p, r, selected, cursor, snap, zoom, scroll, open, beat, waves, multi, picks,
         { delta -> if(c!=null) update(c.resizeBy(delta)) },
         { scroll = it.coerceIn(0f, maxTime.toFloat()) }, { zoom = it.coerceIn(5f, 42f) },
-        { lane,index,time ->
+        action={ lane,index,time,action ->
+            select(lane,index,time)
+            when(action) {
+                GridAction.Mix -> dialog="Mixer"
+                GridAction.Settings -> dialog="Track"
+                GridAction.Insert -> dialog="Insert"
+                GridAction.Seek -> library.playRange=PlayRange(time)
+                GridAction.Open -> {
+                    val clip=a.tracks[lane].clips[index]
+                    if(clip.source.isEmpty()) {
+                        if(clip.notes!=null || clip.length<=NOTE_LIMIT) roll=true
+                        else library.message="Split the pattern before opening the piano roll."
+                    } else {
+                        val asset=p.assets.find { it.hash==clip.source }
+                        if(asset==null || asset in library.missing) library.message="Relink the WAV in Projects."
+                        else library.openWave(asset,lane,index)
+                    }
+                }
+            }
+        },
+        select={ lane,index,time ->
             if(!open) {
                 if(multi) {
                     select(lane,-1,time)
@@ -203,25 +249,6 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
         Label("${t.name}   /   BAR ${cursor / bar + 1}   ·   STEP ${cursor % bar + 1}")
         if (c != null) {
             Tools {
-                Tool("Edit") { dialog = "Edit" }
-                if(c.source.isNotEmpty()) p.assets.find { it.hash==c.source }?.let { asset ->
-                    Tool("Waveform",asset !in library.missing) { library.openWave(asset,r,selected) }
-                }
-                Tool("Duplicate", canAdd && c.end <= END - c.length) { add(c.copy(start = c.end)) }
-                Tool("Split", canAdd && c.length > 1) {
-                    val at = if (cursor in c.start + 1 until c.end) cursor else c.start + c.length / 2
-                    track(t.copy(clips = t.clips.toMutableList().apply { removeAt(selected); addAll(selected, c.split(at)) }))
-                    selected++
-                    cursor = at
-                }
-                Tool("Copy") { copied = c }
-                Tool(if (c.muted) "Unmute" else "Mute") { update(c.copy(muted = !c.muted)) }
-                Tool("Delete") {
-                    track(t.copy(clips = t.clips.toMutableList().apply { removeAt(selected) }))
-                    selected = -1
-                }
-            }
-            Tools {
                 Tool("← Move", c.start >= snap) { update(c.copy(start = c.start - snap)) }
                 Tool("Move →", c.end <= END - snap) { update(c.copy(start = c.start + snap)) }
                 Tool("Shorten", c.length > 1) { update(c.copy(length = max(1, c.length - snap))) }
@@ -241,13 +268,45 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
             }
             Tool("Marker", a.markers.size < 512 || cursor in a.markers) { dialog = "Marker" }
         }
-        Text("Tap a lane to place the cursor. Hold and drag a clip to move it or its selected right edge to resize. Swipe the grid to scroll or pinch to zoom.",
+        Text("Tap the ruler to set playback start. Tap a track name to mix or hold for settings. Double-tap a clip to edit. Hold empty space to insert or paste. Hold and drag a clip or its selected right edge to move or resize.",
             color = Mist, fontSize = 13.sp)
     }
     val close = { dialog = "" }
     when (dialog) {
         "Pattern", "Edit" -> ClipDialog(if (dialog == "Edit" && c != null) c else Clip(cursor, bar),
             dialog == "Edit", close) { if (dialog == "Edit") update(it) else add(it); close() }
+        "Mixer" -> Editor("Track mixer",close,"Done") {
+            Text(t.name,color=colors[t.color],fontWeight=FontWeight.Bold)
+            Tools {
+                FilterChip(t.mute,{ track(t.copy(mute=!t.mute)) },{ Text("Mute") })
+                FilterChip(t.solo,{ track(t.copy(solo=!t.solo)) },{ Text("Solo") })
+            }
+            var gain by remember(t.gain) { mutableFloatStateOf(t.gain.toFloat()) }
+            var pan by remember(t.pan) { mutableFloatStateOf(t.pan.toFloat()) }
+            Text("Level  ${gain.roundToInt()}%")
+            Slider(gain,{gain=it},valueRange=0f..150f,
+                onValueChangeFinished={ track(t.copy(gain=gain.roundToInt())) })
+            Text("Pan  ${pan.roundToInt()}")
+            Slider(pan,{pan=it},valueRange=-100f..100f,
+                onValueChangeFinished={ track(t.copy(pan=pan.roundToInt())) })
+            Tool("Track settings") { dialog="Track" }
+        }
+        "Insert" -> Editor("Insert on ${t.name}",close) {
+            Text("Bar ${cursor/bar+1}  ·  Step ${cursor%bar+1}")
+            copied?.let { clip ->
+                Tool("Paste",canAdd && cursor<=END-clip.length) {
+                    add(clip.copy(start=cursor))
+                    close()
+                }
+            }
+            Tool("New piano roll",canAdd && cursor<=END-bar) {
+                add(Clip(cursor,bar,steps=0,notes=emptyList()))
+                close()
+                roll=true
+            }
+            Tool("New pattern",canAdd && cursor<=END-bar) { dialog="Pattern" }
+            Tool("Audio clip",canAdd) { dialog="Audio" }
+        }
         "Playback" -> Editor("Playback range",close) {
             fun choose(start:Int,end:Int=0) {
                 library.playRange=PlayRange(start,end)
@@ -399,11 +458,14 @@ private fun TrackDialog(a: SongLayout, r: Int, close: () -> Unit, apply: (SongLa
     }
 }
 
+private enum class GridAction { Mix, Settings, Insert, Open, Seek }
+
 @Composable
 private fun Timeline(
     range:PlayRange, project: Project, lane: Int, index: Int, cursor: Int, snap: Int, zoom: Float, scroll: Float,
     open: Boolean, beat: Double, waves:Map<String,SampleMap>, multi:Boolean, picks:Set<ClipRef>,
     resize:(Int)->Unit, pan: (Float) -> Unit, scale: (Float) -> Unit,
+    action:(Int,Int,Int,GridAction)->Unit,
     select: (Int, Int, Int) -> Unit, move: (Int, Int, Int, Int) -> Unit
 ) {
     val a = project.arrangement
@@ -419,6 +481,7 @@ private fun Timeline(
     var origin by remember(a,open,multi,snap,index,lane) { mutableStateOf<Offset?>(null) }
     var resizing by remember { mutableStateOf(false) }
     fun snappedDelta()=(drag.x/(d*currentZoom*snap)).roundToInt()*snap
+    val onAction by rememberUpdatedState(action)
     val onSelect by rememberUpdatedState(select)
     val onResize by rememberUpdatedState(resize)
     val sections=remember(a.markers) { a.markers.toSortedMap().entries.toList() }
@@ -431,17 +494,31 @@ private fun Timeline(
     Canvas(Modifier.fillMaxWidth().height((45 + 64 * a.tracks.size).dp)
         .background(Panel, RoundedCornerShape(12.dp))
         .semantics { contentDescription = "Timeline, ${a.tracks.size} tracks, ${a.tracks.sumOf { it.clips.size }} clips" }
-        .pointerInput(a, snap, lane, cursor) {
-            detectTapGestures { pt ->
-                onSelect(if (pt.y < top) lane else laneAt(pt), hit(pt),
-                    if (pt.x < header) cursor else snapped(time(pt)))
+        .pointerInput(a,snap,lane,cursor,open,multi) {
+            fun tap(pt:Offset,double:Boolean) {
+                if(open) return
+                val row=if(pt.y<top) lane else laneAt(pt)
+                val i=hit(pt)
+                val at=if(pt.x<header) cursor else snapped(time(pt))
+                when {
+                    multi -> onSelect(row,i,at)
+                    pt.x<header && pt.y>=top -> onAction(row,-1,at,GridAction.Mix)
+                    pt.y<top && pt.x>=header -> onAction(row,-1,at,GridAction.Seek)
+                    double && i>=0 -> onAction(row,i,at,GridAction.Open)
+                    else -> onSelect(row,i,at)
+                }
             }
+            detectTapGestures(onDoubleTap={tap(it,true)},onTap={tap(it,false)})
         }
-        .pointerInput(a, snap, open,multi,index,lane) {
+        .pointerInput(a, snap, open,multi,index,lane,cursor) {
             if (!open && !multi) detectDragGesturesAfterLongPress(
                 onDragStart = { point ->
                     val i=hit(point)
-                    if(i>=0) {
+                    if(point.y>=top && i<0) {
+                        val headerPress=point.x<header
+                        onAction(laneAt(point),-1,if(headerPress) cursor else snapped(time(point)),
+                            if(headerPress) GridAction.Settings else GridAction.Insert)
+                    } else if(i>=0) {
                         val r=laneAt(point)
                         val clip=a.tracks[r].clips[i]
                         resizing=r==lane && i==index && (clip.end-time(point))*currentZoom <= min(16f,clip.length*currentZoom*.35f)

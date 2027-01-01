@@ -2,7 +2,7 @@
 
 Produce. Write. Record. Mix. Anywhere.
 
-**0.3.0-alpha24 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
+**0.3.0-alpha25 · Internal testing**. Read the [install and signing guide](RELEASE.md), [hardware test matrix](HARDWARE.md), [feature checklist](FEATURE_CHECKLIST.md) and [known limitations](KNOWN_ISSUES.md) before upgrading.
 
 Android 10+ development build. Sequence drums and instruments in the Channel Rack alongside Playlist synth patterns and PCM WAV clips. The Piano Roll adds polyphonic notes and MIDI file exchange. Assign one of eight instruments per Playlist track. Record dry mono or stereo takes into the Playlist. Export a mix, stems, MIDI or a portable project from Projects → Export. Rename the app through app/src/main/res/values/strings.xml.
 
@@ -12,7 +12,7 @@ A fresh launch opens the mode chooser for the current project. Rotating the devi
 
 - **Make A Beat** opens the channel rack. Tap steps and press Play. Home has MIDI import, keyboard, pads, instruments and sample shortcuts.
 - **Record A Song** opens recording setup. To sing over an instrumental, tap **‹ Studio → Backing WAV**, choose a file, then tap **Record**. Use headphones. Home also includes lyrics, effects, channels and export.
-- **Both** opens the complete studio with all five tabs and customizable shortcuts.
+- **Both** opens the Playlist with all five tabs. Home retains customizable shortcuts.
 
 Use **+** to import 16-bit mono or stereo PCM WAV or type 0/1 MIDI at the song start. Project audio can total 128 MiB across 64 files. MIDI imports can contain 32 MiB of track data and 32,768 notes in the merged clip. Use shorter excerpts in the sample editor.
 
@@ -393,3 +393,14 @@ A normal save repairs a missing or damaged previous index when the current index
 Stop playback, open **Settings → Playback settings** and select **Adaptive**. Device default remains the initial choice. Adaptive checks the active output every half second. After 20 consecutive checks below 50% callback load without new underruns or missed deadlines, it requests one burst less, down to two bursts. Paused playback does not count.
 
 A new underrun, or two successive checks with both a new missed deadline and at least 75% load, requests one extra burst up to the device limit. After either event the policy avoids shrinking again until you stop. The output may decline a request. Reopen Playback settings while playing to inspect the actual frame count. Buffer duration is only one part of touch-to-sound latency. Recording uses separate settings.
+
+## Phase 45 touch controls
+
+Choose **Both** to start on the song timeline. The transport sits below the editor. Stop playback before editing.
+
+- Tap a track name to open its mixer. Mute and Solo apply immediately. Release a slider to commit level or pan. Hold a track name for settings.
+- Tap a clip for the action row above the grid. Double-tap to open its piano roll or waveform. Hold and drag a clip to move it.
+- Copy or cut a clip and hold a blank spot to paste at the snapped position. Hold empty space to create a pattern or piano roll or place attached audio.
+- Tap the ruler to set the next playback start. This replaces any loop. Clear range restores playback from the beginning.
+
+Interaction reference: [Image-Line's Playlist manual](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/FL%20Studio%20Mobile_Playlist.htm).

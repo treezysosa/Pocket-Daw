@@ -178,3 +178,6 @@ Use the song tempo map for start positions and exclusive loop ends. Split callba
 ## Phase 44 studio modes and import capacity
 
 Keep the project and transport shared across focused workspaces. Exercise the three entry paths, rotation, mode switching and project reopen. Bound MIDI reads per track and verify large WAV import through persistent storage. Profile dense clips and memory use on physical devices.
+
+## Phase 45 Playlist interaction
+Open Both on the arrangement, keep transport below editors and expose clip and channel actions directly from the timeline. Retain focused beat and recording entry points. Exercise gestures on Android 10 and 15.
