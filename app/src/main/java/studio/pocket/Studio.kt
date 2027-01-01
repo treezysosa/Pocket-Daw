@@ -205,7 +205,7 @@ internal fun Studio(rate: Int, held: Boolean, toggle: (Int) -> Unit, stop: () ->
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("BAR  /  BEAT", color = Mist, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Text(when { library.playRange.end>0 -> "LOOP"; library.playRange.active -> "FROM CURSOR"; else -> "BAR  /  BEAT" }, color = Mist, fontSize = 11.sp, letterSpacing = 1.sp)
                         Text("%03d · %02d".format(wholeBeat / beats + 1, wholeBeat % beats + 1),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }

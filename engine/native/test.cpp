@@ -11,6 +11,25 @@ int main() {
         song.setup(48000,120);
         assert(song.regions[0].begin==24000 && song.regions[0].end==72000);
         assert(song.timeline.tick(48000)==1440);
+        pocket::Metronome loop(48000,120);
+        loop.setWindow(song.timeline,240,1440);
+        const int length=48000-6000;
+        std::vector<float> passes(4*length);
+        for(int i=0;i<2*length;) {
+            const int n=loop.chunk(std::min(179,2*length-i));
+            assert(n>0);
+            loop.render(passes.data()+2*i,n,1,&song.timeline);
+            loop.wrap(song.timeline);
+            i+=n;
+        }
+        assert(loop.position()==6000 && passes[2]==0 && passes[2*18001]!=0);
+        assert(std::equal(passes.begin(),passes.begin()+2*length,passes.begin()+2*length));
+        loop.setWindow(song.timeline,1440,0);
+        assert(loop.position()==48000 && loop.chunk(257)==257);
+        pocket::Metronome muted(48000,120);
+        muted.setWindow(song.timeline,960,1440);
+        muted.render(passes.data(),128,0,&song.timeline);
+        assert(std::all_of(passes.begin(),passes.begin()+256,[](float x){ return x==0; }));
         pocket::Metronome click(48000,120);
         std::vector<float> out(146000);
         click.render(out.data(),73000,1,&song.timeline);

@@ -72,6 +72,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         private set
     var recording by mutableStateOf<RecordingSession?>(null)
         private set
+    var playRange by mutableStateOf(PlayRange())
     var arm by mutableIntStateOf(-1)
     fun recoverTake(source: PendingAudio,row: Int) = transaction("Takes recovered.",source.folder) { old ->
         listOf(source.recover(store,old.first(),row))+old.drop(1)
@@ -176,7 +177,7 @@ class Library(app: Application) : AndroidViewModel(app) {
         val session=performance
         val snapshot=if(session?.backing==false) current.copy(arrangement=SongLayout()) else current
         val comparison=reference
-        background({ store.prepare(snapshot,live=session?.patch,reference=comparison,streamClips=true) }) { session?.sources=it; done() }
+        background({ store.prepare(snapshot,live=session?.patch,reference=comparison,streamClips=session!=null || !playRange.active) }) { session?.sources=it; done() }
     }
 
     fun waveLength(asset: Asset, done: (Int) -> Unit) {
@@ -250,7 +251,7 @@ class Library(app: Application) : AndroidViewModel(app) {
                     past.clear()
                     future.clear()
                 }
-                if(before.firstOrNull()?.id!=next.first().id) arm=-1
+                if(before.firstOrNull()?.id!=next.first().id) { arm=-1; playRange=PlayRange() }
                 items = next
                 afterSave()
                 missing = lost

@@ -8,6 +8,31 @@ import java.nio.file.Files
 import org.junit.Test
 
 class StreamingTest {
+    @Test fun playbackWrapsInSongTime() {
+        val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val root=Files.createTempDirectory(cache.toPath(),"loop").toFile()
+        try {
+            ProjectStore(root).prepare(Project())
+            NativeEngine.configure(4,0)
+            check(NativeEngine.startRange(120,6,6)==0)
+            check(NativeEngine.startRange(120,4,6)>0)
+            var previous=960L
+            var wraps=0
+            for(i in 1..300) {
+                Thread.sleep(10)
+                val tick=NativeEngine.songTick()
+                check(tick in 960L until 1440L)
+                if(tick<previous && ++wraps==2) break
+                previous=tick
+            }
+            check(wraps==2)
+        } finally {
+            NativeEngine.stop()
+            NativeEngine.configure(4,100)
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun loudnessMatchedWave() {
         val cache=InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
         val root=Files.createTempDirectory(cache.toPath(),"matched").toFile()

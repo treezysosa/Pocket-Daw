@@ -85,7 +85,9 @@ class MainActivity : ComponentActivity() {
 
     private fun startOutput(bpm: Int) {
         rate = if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            NativeEngine.start(bpm)
+            val range=library.playRange
+            if(library.performance==null && range.active) NativeEngine.startRange(bpm,range.start,range.end)
+            else NativeEngine.start(bpm)
         } else 0
         if(rate>0) managePlaybackBuffer()
         if (rate == 0) {

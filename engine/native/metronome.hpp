@@ -6,6 +6,7 @@ namespace pocket {
 class Metronome {
     int rate, bpm, meter;
     float gain = 1.f;
+    bool initial = true;
     int64_t frame = 0, next = 0, beat = 0;
     int64_t lead=0,leadBeats=0,punchBeats=0,loopBeats=0,loopFrames=0;
     int age = 0;
@@ -19,9 +20,29 @@ public:
         loopBeats=std::llround(map.tick(punch+length)/ppq)-punchBeats;
         loopFrames=length;
     }
+private:
+    int64_t loopStart=0, loopEnd=0;
+    void seek(const TempoMap& map,int64_t tick) noexcept {
+        frame=map.frame(tick);
+        beat=(tick+ppq-1)/ppq;
+        next=map.frame(beat*ppq);
+        age=rate/40;
+    }
+public:
+    void setWindow(const TempoMap& map,int64_t start,int64_t end) noexcept {
+        loopStart=start;
+        loopEnd=end ? map.frame(end) : 0;
+        seek(map,start);
+    }
+    int chunk(int count) const noexcept {
+        return loopEnd && frame+count>loopEnd ? int(loopEnd-frame) : count;
+    }
+    void wrap(const TempoMap& map) noexcept {
+        if(loopEnd && frame==loopEnd) seek(map,loopStart);
+    }
     int64_t position() const { return frame; }
     void render(float* stereo, int count, float target = 1.f,const TempoMap* map=nullptr) noexcept {
-        if (frame == 0) gain = target;
+        if (initial) { gain = target; initial = false; }
         const int length = rate / 40;
         for (int i = 0; i < count; ++i, ++frame) {
             if (frame == next) {

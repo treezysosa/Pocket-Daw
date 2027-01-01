@@ -66,15 +66,16 @@ public:
         if (paused.load()) {
             std::fill_n(samples, count * 2, 0.f);
         } else {
-            const auto first = clock.position();
-            clock.render(samples, count, volume.load() / 100.f,&song.timeline);
+            const float click=volume.load()/100.f;
             std::array<float*,64> lanes{};
             for(int i=0;i<song.lanes;++i) lanes[i]=console.audio[i].data();
             auto& bus=console.audio[pocket::mix::master];
             auto& key=console.audio[pocket::mix::rack];
             for(int offset=0;offset<count;) {
-                const auto local=capture.songFrame(first+offset);
-                const int n=capture.chunk(local,std::min(256,count-offset));
+                const auto local=capture.songFrame(clock.position());
+                const int n=capture.chunk(local,clock.chunk(std::min(256,count-offset)));
+                clock.render(samples+2*offset,n,click,&song.timeline);
+                clock.wrap(song.timeline);
                 if(local<0) { offset+=n; continue; }
                 console.clear(n,song.lanes);
                 rack.render(key.data(),n,local,outputRate,tempo,&song.timeline);
@@ -162,7 +163,7 @@ public:
         return result ? result.value() : -1;
     }
 
-    int start(int bpm, pocket::CaptureClock timeline={}, int mask=-1) {
+    int start(int bpm, pocket::CaptureClock timeline={}, int mask=-1, int64_t startTick=0, int64_t endTick=0) {
         close();
         if (bpm < 20 || bpm > 400) return 0;
         capture=timeline;
@@ -201,6 +202,11 @@ public:
         try {
             song.setup(rate, bpm);
             if(recording) clock.captureTiming(song.timeline,capture.lead,capture.punch,capture.length);
+            else if(startTick || endTick) {
+                clock.setWindow(song.timeline,startTick,endTick);
+                position.store(clock.position());
+                songTick.store(startTick);
+            }
             console.prepare(rate,bpm);
             for(auto& insert:inserts) insert.prepare(rate,bpm);
             for(const auto& w:song.waves) if(w.stream) ++streams;
@@ -218,6 +224,12 @@ Output output;
 extern "C" JNIEXPORT jint JNICALL
 Java_studio_pocket_NativeEngine_start(JNIEnv*, jobject, jint bpm) {
     return output.start(bpm);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_studio_pocket_NativeEngine_startRange(JNIEnv*,jobject,jint bpm,jint start,jint end) {
+    if(start<0 || start>=16000000 || end<0 || end>16000000 || (end && end<=start)) return 0;
+    return output.start(bpm,{},-1,start*240LL,end*240LL);
 }
 
 extern "C" JNIEXPORT void JNICALL

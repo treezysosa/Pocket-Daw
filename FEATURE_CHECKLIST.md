@@ -187,3 +187,8 @@
 - [x] Opt-in adaptive buffer sizing with quiet windows, overload protection and capacity limits.
 - [x] Compare stereo mixer output, stems and peak values against Phase 41.
 - [ ] Measure low-end Android touch latency, temperature and underruns.
+
+## Phase 43
+- [x] Start from the Playlist cursor and loop fixed bars, clip spans, marker sections or custom ranges.
+- [x] Split native playback at the exclusive end and align metronome beats to song time.
+- [ ] Verify device memory use and audible seams with long multitrack sessions.

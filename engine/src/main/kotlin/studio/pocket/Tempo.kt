@@ -46,6 +46,7 @@ object NativeEngine {
     external fun live(token: Int, group: Int=0, packet: IntArray?=null): Boolean
     external fun expression(bend: Int, mod: Int)
     external fun start(bpm: Int): Int
+    external fun startRange(bpm: Int, start: Int, end: Int): Int
     external fun configure(beats: Int, level: Int)
     external fun pause(hold: Boolean)
     external fun songTick():Long

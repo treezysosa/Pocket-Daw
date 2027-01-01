@@ -38,6 +38,12 @@ internal fun Tool(name: String, enabled: Boolean = true, click: () -> Unit) {
             containerColor = Panel, contentColor = Mint)) { Text(name) }
 }
 
+// Sixteenth steps. A zero end plays forward without wrapping.
+data class PlayRange(val start:Int=0,val end:Int=0) {
+    init { require(start in 0 until END && (end==0 || end in (start+1)..END)) }
+    val active get()=start!=0 || end!=0
+}
+
 @Composable
 internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:String="", lane:Int=0) {
     val p = library.current
@@ -134,7 +140,8 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
         }
     } else Text("Stop playback to edit the arrangement.", color = Mint)
 
-    Timeline(p, r, selected, cursor, snap, zoom, scroll, open, beat, waves, multi, picks,
+    val range=library.playRange
+    Timeline(range,p, r, selected, cursor, snap, zoom, scroll, open, beat, waves, multi, picks,
         { delta -> if(c!=null) update(c.resizeBy(delta)) },
         { scroll = it.coerceIn(0f, maxTime.toFloat()) }, { zoom = it.coerceIn(5f, 42f) },
         { lane,index,time ->
@@ -166,6 +173,13 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
         zoom=next
     }
     Tools {
+        if(!open) Tool("Playback") { dialog="Playback" }
+        if(range.active) {
+            fun location(step:Int)="${step/bar+1}.${step%bar+1}"
+            Text(if(range.end>0) "Loop ${location(range.start)} → ${location(range.end)}"
+                else "From ${location(range.start)}",color=Mint)
+            if(!open) Tool("Clear range") { library.playRange=PlayRange() }
+        }
         Tool("Snap 1/${16 / snap}") { snap = when (snap) { 4 -> 2; 2 -> 1; else -> 4 } }
         Tool("Zoom −", zoom > 5f) { zoomAtCursor(max(5f, zoom / 1.5f)) }
         Tool("Zoom +", zoom < 42f) { zoomAtCursor(min(42f, zoom * 1.5f)) }
@@ -234,6 +248,30 @@ internal fun Playlist(library: Library, beat: Double, open: Boolean, entry:Strin
     when (dialog) {
         "Pattern", "Edit" -> ClipDialog(if (dialog == "Edit" && c != null) c else Clip(cursor, bar),
             dialog == "Edit", close) { if (dialog == "Edit") update(it) else add(it); close() }
+        "Playback" -> Editor("Playback range",close) {
+            fun choose(start:Int,end:Int=0) {
+                library.playRange=PlayRange(start,end)
+                close()
+            }
+            Text("Cursor at bar ${cursor/bar+1}, step ${cursor%bar+1}. Press Play after choosing.")
+            TextButton({ choose(cursor) }) { Text("Play from cursor") }
+            for(bars in listOf(1,2,4,8)) {
+                val end=cursor+bars*bar
+                TextButton({ choose(cursor,end) },enabled=end<=END) {
+                    Text(if(bars==1) "Loop 1 bar" else "Loop $bars bars")
+                }
+            }
+            c?.let { clip ->
+                TextButton({ choose(clip.start,clip.start+clip.length) }) { Text("Loop selected clip") }
+            }
+            a.markers.keys.filter { it>cursor }.minOrNull()?.let { next ->
+                TextButton({ choose(cursor,next) }) { Text("Loop to ${a.markers[next]}") }
+            }
+            if(cursor>range.start) TextButton({ choose(range.start,cursor) }) {
+                Text("Loop from range start to cursor")
+            }
+            if(range.active) TextButton({ choose(0) }) { Text("Clear range") }
+        }
         "Audio" -> Editor("Add WAV clip", close) {
             Text("Attach a 16-bit PCM WAV in Projects, then choose it here.")
             p.assets.forEach { file ->
@@ -363,7 +401,7 @@ private fun TrackDialog(a: SongLayout, r: Int, close: () -> Unit, apply: (SongLa
 
 @Composable
 private fun Timeline(
-    project: Project, lane: Int, index: Int, cursor: Int, snap: Int, zoom: Float, scroll: Float,
+    range:PlayRange, project: Project, lane: Int, index: Int, cursor: Int, snap: Int, zoom: Float, scroll: Float,
     open: Boolean, beat: Double, waves:Map<String,SampleMap>, multi:Boolean, picks:Set<ClipRef>,
     resize:(Int)->Unit, pan: (Float) -> Unit, scale: (Float) -> Unit,
     select: (Int, Int, Int) -> Unit, move: (Int, Int, Int, Int) -> Unit
@@ -464,6 +502,11 @@ private fun Timeline(
         } else scroll
         fun x(step: Int) = header + (step - x0) * unit
         drawRect(Panel, size=Size(size.width,top))
+        if(range.active) {
+            val left=max(header,x(range.start))
+            val right=if(range.end==0) size.width else min(size.width,x(range.end))
+            if(right>left) drawRect(Mint,Offset(left,0f),Size(right-left,4*d))
+        }
         text("BAR", 10*d, 31*d, Mint)
         a.tracks.forEachIndexed { i, track ->
             val y = top + h * i

@@ -47,7 +47,8 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
     val control=controls.find { it.id==target } ?: controls.first()
     val original=song.automation.find { it.channel==id && it.target==control.id } ?: Lane(id,control.id)
     val tick=(beat*PPQ).toInt().coerceIn(0,MAX_TICK)
-    var mode by remember { mutableStateOf(Ride.Read) }
+    val looping=library.playRange.end>0
+    var mode by remember(looping) { mutableStateOf(Ride.Read) }
     var curve by remember { mutableStateOf(Curve.Linear) }
     var recordCurve by remember { mutableStateOf(Curve.Linear) }
     var grid by remember { mutableIntStateOf(STEP) }
@@ -113,7 +114,7 @@ internal fun AutomationPanel(library:Library,open:Boolean,paused:Boolean,beat:Do
         }) { target=it }
     }
     Tools {
-        if(control.id==TEMPO_LANE) Text("Draw tempo while stopped") else Ride.entries.forEach { m ->
+        if(looping) Text("Clear the Playlist loop to write automation") else if(control.id==TEMPO_LANE) Text("Draw tempo while stopped") else Ride.entries.forEach { m ->
             Tool(if(m==mode) "✓ $m" else m.name,!open) { mode=m }
         }
         Text("${lane.points.size} points",color=Mint)

@@ -170,3 +170,7 @@ Audit recovery, media integrity and archive import. Validate local backup repair
 ## Phase 42 playback performance
 
 Adapt buffer requests to observed load and missed deadlines without changing the default route policy. Reduce redundant smoothing and send processing on tracks with fixed stereo placement. Compare PCM, stems and meters with Phase 41 using `bash tests/compare-mixer.sh 2849555`. Test physical-device latency separately.
+
+## Phase 43 Playlist playback
+
+Use the song tempo map for start positions and exclusive loop ends. Split callbacks at each boundary, keep recording independent and verify repeated passes with a mid-loop tempo change. Check long WAV projects and loop seams on physical devices before release.
